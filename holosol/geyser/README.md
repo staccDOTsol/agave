@@ -72,12 +72,13 @@ python3 holosol/geyser/tests/snapshot.py \
 
 For each final account write, the encoder uses the previous value of the same public key in the volume. It XORs the bytes over their shared length and copies the remainder of the new value. The decoder reconstructs the new value before recording it as the next reference. A deterministic 64 MiB accounting budget charges value bytes and per-key overhead. Least-recently-used entries are evicted. Signed transaction wires and account metadata keep their original bytes and order. The resulting stream goes through the independent repairable E8-LZ4 page writer.
 
-Sealing reads and verifies each source pack and rereads the volume before publishing its descriptor. Verification recomputes the logical pack hash for every root. Expansion reconstructs the original encoding and original manifest bytes in a separate directory, then publishes that directory after verification. Reads that require only one root can require decoding earlier roots in its volume. The numeric endpoints in the filename identify the range.
+Sealing reads and verifies each source pack and rereads the volume before publishing its descriptor. Verification recomputes the logical pack hash for every root. Expansion reconstructs the original encoding and original manifest bytes in a separate directory, then publishes that directory after verification. The transaction command can return one signed wire directly from a volume. It retains the selected wire in memory while verifying every root and the enclosing stream, so a historical lookup needs no expanded copy on disk. The numeric endpoints in the filename identify the range.
 
 ```sh
 reader=holosol-geyser-read
 volume=$("$reader" compact "$ARCHIVE" "$COLD" {475089180..475089243})
 "$reader" verify-volume "$volume"
+"$reader" transaction "$volume" 475089243 0 > transaction.bin
 "$reader" expand "$volume" "$RESTORED"
 "$reader" verify "$RESTORED/archive-475089243.holo"
 ```

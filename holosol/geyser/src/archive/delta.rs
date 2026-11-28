@@ -199,16 +199,22 @@ fn xor(data: &mut [u8], previous: &[u8]) {
     }
 }
 
-enum Direction {
+struct TransactionLookup {
+    slot: u64,
+    index: u64,
+    wire: Option<Vec<u8>>,
+}
+
+enum Direction<'a> {
     Encode,
-    Decode,
+    Decode(Option<&'a mut TransactionLookup>),
 }
 fn records(
     r: &mut impl Read,
     w: &mut impl Write,
     root: &Root,
     cache: &mut Cache,
-    dir: Direction,
+    mut dir: Direction<'_>,
 ) -> io::Result<()> {
     // Limit each root independently; an embedded length cannot consume the
     // next root's framing, even in a damaged or adversarial volume.
@@ -262,6 +268,12 @@ fn records(
         let n = usize::try_from(index).map_err(|_| invalid("transaction index out of range"))?;
         w.write_all(&transaction_header(n, wire.len())?)?;
         w.write_all(&wire)?;
+        if let Direction::Decode(Some(lookup)) = &mut dir
+            && lookup.slot == root.slot
+            && lookup.index == index
+        {
+            lookup.wire = Some(wire);
+        }
     }
     if r.limit() != 0 {
         return Err(invalid("root records do not consume declared pack length"));
@@ -343,18 +355,27 @@ pub fn compact(source: &Path, slots: &[u64], output: &Path) -> io::Result<PathBu
     let meta = json!({"format":FORMAT,"first_slot":first,"last_slot":last,"root_count":slots.len(),"pack_hash":pack.hash.to_string(),"pack_bytes":pack.bytes});
     // End-to-end sealing reads the native stream back and checks every
     // reconstructed pack against its original manifest before publishing.
-    if unpack_manifest(&path, &meta, None)? != slots {
+    if unpack_manifest(&path, &meta, None, None)? != slots {
         return Err(invalid("sealed volume does not reproduce its source roots"));
     }
     publish(&path, &file::encode(&serde_json::to_vec(&meta)?, 64, 4))?;
     Ok(path)
 }
 
-fn unpack(path: &Path, out: Option<&Path>) -> io::Result<Vec<u64>> {
-    unpack_manifest(path, &parse(&manifest_bytes(path)?)?, out)
+fn unpack(
+    path: &Path,
+    out: Option<&Path>,
+    lookup: Option<&mut TransactionLookup>,
+) -> io::Result<Vec<u64>> {
+    unpack_manifest(path, &parse(&manifest_bytes(path)?)?, out, lookup)
 }
 
-fn unpack_manifest(path: &Path, meta: &Value, out: Option<&Path>) -> io::Result<Vec<u64>> {
+fn unpack_manifest(
+    path: &Path,
+    meta: &Value,
+    out: Option<&Path>,
+    mut lookup: Option<&mut TransactionLookup>,
+) -> io::Result<Vec<u64>> {
     let first = field(meta, "first_slot")?;
     let last = field(meta, "last_slot")?;
     let count = field(meta, "root_count")?;
@@ -395,7 +416,13 @@ fn unpack_manifest(path: &Path, meta: &Value, out: Option<&Path>) -> io::Result<
         }
         if let Some(out) = out {
             let mut w = PackWriter::with_codec(out, codec)?;
-            records(&mut reader, &mut w, &item, &mut cache, Direction::Decode)?;
+            records(
+                &mut reader,
+                &mut w,
+                &item,
+                &mut cache,
+                Direction::Decode(None),
+            )?;
             let got = w.finish(out)?;
             if got.hash != item.pack.hash || got.bytes != item.pack.bytes {
                 return Err(invalid("reconstructed root pack hash mismatch"));
@@ -406,7 +433,13 @@ fn unpack_manifest(path: &Path, meta: &Value, out: Option<&Path>) -> io::Result<
             }
         } else {
             let mut hash = blake3::Hasher::new();
-            records(&mut reader, &mut hash, &item, &mut cache, Direction::Decode)?;
+            records(
+                &mut reader,
+                &mut hash,
+                &item,
+                &mut cache,
+                Direction::Decode(lookup.as_deref_mut()),
+            )?;
             if hash.finalize().as_bytes() != &item.pack.hash.0 {
                 return Err(invalid("reconstructed root pack hash mismatch"));
             }
@@ -422,7 +455,22 @@ fn unpack_manifest(path: &Path, meta: &Value, out: Option<&Path>) -> io::Result<
 
 /// Fully reconstruct and verify each native logical pack hash without writing.
 pub fn verify(volume: &Path) -> io::Result<Vec<u64>> {
-    unpack(volume, None)
+    unpack(volume, None, None)
+}
+
+/// Read one original signed transaction directly from the cold stream. The
+/// entire volume and every reconstructed root are authenticated before the
+/// result or a missing-record response is returned.
+pub fn transaction(volume: &Path, slot: u64, index: u64) -> io::Result<Vec<u8>> {
+    let mut lookup = TransactionLookup {
+        slot,
+        index,
+        wire: None,
+    };
+    unpack(volume, None, Some(&mut lookup))?;
+    lookup
+        .wire
+        .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "transaction not in volume"))
 }
 
 /// Atomically publish all reconstructed packs and original manifests after
@@ -441,7 +489,7 @@ pub fn expand(volume: &Path, destination: &Path) -> io::Result<Vec<u64>> {
         .filter(|p| !p.as_os_str().is_empty())
         .unwrap_or(Path::new("."));
     let staging = TempDir::new_in(parent)?;
-    let slots = unpack(volume, Some(staging.path()))?;
+    let slots = unpack(volume, Some(staging.path()), None)?;
     fs::rename(staging.path(), destination)?;
     File::open(parent)?.sync_all()?;
     Ok(slots)
@@ -450,6 +498,29 @@ pub fn expand(volume: &Path, destination: &Path) -> io::Result<Vec<u64>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn signed_wire(slot: u64) -> Vec<u8> {
+        use ed25519_dalek::{Signer, SigningKey};
+        use solana_message::{Message, MessageHeader, VersionedMessage};
+        use solana_transaction::versioned::VersionedTransaction;
+
+        let signer = SigningKey::from_bytes(&[5; 32]);
+        let message = VersionedMessage::Legacy(Message {
+            header: MessageHeader {
+                num_required_signatures: 1,
+                ..Default::default()
+            },
+            account_keys: vec![signer.verifying_key().to_bytes().into()],
+            recent_blockhash: Site::of(&slot.to_le_bytes()).0.into(),
+            ..Default::default()
+        });
+        let sig = signer.sign(&wincode::serialize(&message).unwrap());
+        wincode::serialize(&VersionedTransaction {
+            signatures: vec![sig.to_bytes().into()],
+            message,
+        })
+        .unwrap()
+    }
 
     fn write_root(source: &Path, slot: u64, parent: u64, codec: PackCodec, data: &[u8]) {
         let key = Site::of(b"test account");
@@ -465,7 +536,7 @@ mod tests {
         };
         out.write_all(&account.header(slot, 3).unwrap()).unwrap();
         out.write_all(data).unwrap();
-        let wire = [slot as u8; 99];
+        let wire = signed_wire(slot);
         out.write_all(&transaction_header(0, wire.len()).unwrap())
             .unwrap();
         out.write_all(&wire).unwrap();
@@ -585,6 +656,77 @@ mod tests {
         assert!(compact(&source, &[], &cold).is_err());
         assert!(compact(&source, &[1; 65], &cold).is_err());
         assert!(read_bytes(&mut &u32::MAX.to_le_bytes()[..]).is_err());
+    }
+
+    #[test]
+    fn reads_signed_wire_and_authenticates_subsequent_roots_and_trailing_bytes() {
+        let base = tempfile::tempdir().unwrap();
+        let source = base.path().join("roots");
+        fs::create_dir(&source).unwrap();
+        write_root(&source, 2, 1, PackCodec::E8, b"first");
+        write_root(&source, 4, 2, PackCodec::E8Lz4, b"second");
+        let cold = base.path().join("cold");
+        let manifest = compact(&source, &[2, 4], &cold).unwrap();
+        let wire = transaction(&manifest, 2, 0).unwrap();
+        assert_eq!(wire, signed_wire(2));
+        assert!(holosol::tx::Transaction::parse(&wire).unwrap().verify());
+        assert_eq!(transaction(&manifest, 4, 0).unwrap(), signed_wire(4));
+        assert_eq!(
+            transaction(&manifest, 3, 0).unwrap_err().kind(),
+            io::ErrorKind::NotFound
+        );
+        assert_eq!(
+            transaction(&manifest, 2, u64::MAX).unwrap_err().kind(),
+            io::ErrorKind::NotFound
+        );
+
+        let original_manifest = manifest_bytes(&manifest).unwrap();
+        let mut meta = parse(&original_manifest).unwrap();
+        let original = pack_from_manifest(&meta).unwrap();
+        let mut bytes = Vec::new();
+        PackReader::open(&cold, &original)
+            .unwrap()
+            .read_to_end(&mut bytes)
+            .unwrap();
+        // These variants each have a valid outer hash. The first damages an
+        // unrequested, later root. The second adds an unexpected logical byte.
+        for tail in [false, true] {
+            let mut changed = bytes.clone();
+            if tail {
+                changed.push(255);
+            } else {
+                *changed.last_mut().unwrap() ^= 1;
+            }
+            let mut writer = PackWriter::with_codec(&cold, PackCodec::E8Lz4).unwrap();
+            writer.write_all(&changed).unwrap();
+            let mutated = writer.finish(&cold).unwrap();
+            meta["pack_hash"] = json!(mutated.hash.to_string());
+            meta["pack_bytes"] = json!(mutated.bytes);
+            fs::write(
+                &manifest,
+                file::encode(&serde_json::to_vec(&meta).unwrap(), 64, 4),
+            )
+            .unwrap();
+            assert_eq!(
+                transaction(&manifest, 2, 0).unwrap_err().kind(),
+                io::ErrorKind::InvalidData
+            );
+            assert_eq!(
+                transaction(&manifest, 3, 0).unwrap_err().kind(),
+                io::ErrorKind::InvalidData
+            );
+        }
+        fs::write(&manifest, original_manifest).unwrap();
+        fs::OpenOptions::new()
+            .append(true)
+            .open(original.path(&cold))
+            .unwrap()
+            .write_all(&[1])
+            .unwrap();
+        assert_eq!(
+            transaction(&manifest, 2, 0).unwrap_err().kind(),
+            io::ErrorKind::InvalidData
+        );
     }
 
     #[test]

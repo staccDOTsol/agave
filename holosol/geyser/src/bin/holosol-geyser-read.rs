@@ -14,7 +14,7 @@ use {
 type Error = Box<dyn std::error::Error>;
 const ROOT: &str = "holosol-rooted-archive-v1";
 const BASE: &str = "holosol-account-base-v1";
-const USAGE: &str = "usage: holosol-geyser-read MANIFEST | verify MANIFEST | records MANIFEST | transaction MANIFEST INDEX | account PUBKEY BASE [ROOT ...] | compact SOURCE_DIRECTORY NEW_VOLUME_DIRECTORY SLOT ... | verify-volume VOLUME_MANIFEST | expand VOLUME_MANIFEST NEW_OUTPUT_DIRECTORY";
+const USAGE: &str = "usage: holosol-geyser-read MANIFEST | verify MANIFEST | records MANIFEST | transaction MANIFEST INDEX | transaction VOLUME_MANIFEST SLOT INDEX | account PUBKEY BASE [ROOT ...] | compact SOURCE_DIRECTORY NEW_VOLUME_DIRECTORY SLOT ... | verify-volume VOLUME_MANIFEST | expand VOLUME_MANIFEST NEW_OUTPUT_DIRECTORY";
 
 fn visit(
     path: &Path,
@@ -178,6 +178,11 @@ fn read() -> Result<(), Error> {
                 writeln!(out)?;
                 Ok(())
             })?;
+        }
+        [cmd, volume, slot, index] if cmd == "transaction" => {
+            let wire =
+                archive::delta::transaction(Path::new(volume), slot.parse()?, index.parse()?)?;
+            out.write_all(&wire)?;
         }
         [cmd, path, index] if cmd == "transaction" => {
             let index: u64 = index.parse()?;
