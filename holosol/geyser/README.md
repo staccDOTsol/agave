@@ -75,6 +75,21 @@ python3 holosol/geyser/tests/snapshot.py \
   --reader holosol/geyser/target/release/holosol-geyser-read
 ```
 
+## Parallel snapshot encoding
+
+Set `"parallel_snapshot_encoding": true` in the Geyser JSON configuration to use two encoder threads while capturing startup accounts. The default is `false`. One writer receives the callback stream, collects sixteen 16 KiB pages per batch, and emits encoded batches in submission order. At most four batches can be outstanding. The writer waits for the earliest result before accepting another batch at that limit. It drains every result before syncing and publishing the pack. A worker or file error aborts publication, and unloading the plugin joins the workers. Rooted-bank capture continues to use its ordinary pack writer.
+
+The following test used the first 15,661 complete records of the original slot 475,056,179 account base. The 8,281,339-byte slice has BLAKE3 `d1b5a36ff2b936a9576cb64f7b02f8e6e71436b277b27c10595639045348c860`. The writer received each account header and payload separately, replaying the slice six times per pack. Both writers produced identical E8-LZ4 files. Each row reports medians over eight alternating pairs on the same Ryzen Threadripper PRO 7965WX, with inputs in memory and output on tmpfs. CPU includes all threads. Extra RSS measures process high-water growth after loading the fixture.
+
+| Allowed Linux CPUs | Inline wall | Parallel wall | Inline CPU | Parallel CPU | Parallel extra RSS |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 12–13 | 86.92 ms | 57.86 ms | 86.92 ms | 90.73 ms | 4.12 MiB |
+| 12–15 | 85.68 ms | 32.07 ms | 85.66 ms | 89.06 ms | 3.94 MiB |
+| 12–19 | 85.52 ms | 33.98 ms | 85.44 ms | 90.58 ms | 3.75 MiB |
+| 16–19 | 86.24 ms | 51.30 ms | 86.23 ms | 116.64 ms | 3.94 MiB |
+
+CPUs 12–15 share one L3 cache. CPUs 16–19 span two L3 caches. On that second four-CPU placement, elapsed time fell by 40.5% and total CPU rose by 35.3%. These measurements cover encoding and publishing a bounded pack after account loading. A private validator separately restored a full snapshot and a warm checkpoint using the parallel encoder, verified the base account state, and recovered a withheld 215-byte signed transaction.
+
 ## Sealing finalized history
 
 `holosol-geyser-read compact SOURCE VOLUME_DIRECTORY SLOT ...` writes a self-contained volume of one to 64 rooted banks. Supply their slots in parent order. Skipped Solana slots are valid when the recorded parent slot and blockhash agree. Each volume starts with an empty account dictionary, so recovery needs only its descriptor and data pack. [Volume codec and tests](src/archive/delta.rs)

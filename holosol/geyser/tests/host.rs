@@ -117,15 +117,20 @@ fn transaction(plugin: &dyn GeyserPlugin, bank: u64) -> std::result::Result<(), 
 
 #[test]
 fn archive_only_the_complete_rooted_bank_and_preserve_it_on_replay() {
-    exercise_host(None);
+    exercise_host(None, false);
 }
 
 #[test]
 fn compact_snapshot_and_rooted_packs_survive_native_replay_and_extraction() {
-    exercise_host(Some("e8-lz4"));
+    exercise_host(Some("e8-lz4"), false);
 }
 
-fn exercise_host(codec: Option<&str>) {
+#[test]
+fn parallel_snapshot_survives_native_replay_and_extraction() {
+    exercise_host(Some("e8-lz4"), true);
+}
+
+fn exercise_host(codec: Option<&str>, parallel: bool) {
     let lib = env::current_exe().unwrap().with_file_name(format!(
         "{}holosol_geyser{}",
         env::consts::DLL_PREFIX,
@@ -135,6 +140,9 @@ fn exercise_host(codec: Option<&str>) {
     let dir = tempfile::tempdir().unwrap();
     let config = dir.path().join("config.json");
     let mut settings = json!({"libpath": lib, "output_dir": "archive"});
+    if parallel {
+        settings["parallel_snapshot_encoding"] = json!(true);
+    }
     if let Some(codec) = codec {
         settings["archive_codec"] = json!(codec);
     }

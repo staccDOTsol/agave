@@ -7,7 +7,7 @@ use {
         GeyserPlugin, GeyserPluginError, ReplicaAccountInfoVersions, ReplicaBlockInfoVersions,
         ReplicaTransactionInfoV5, ReplicaTransactionInfoVersions, Result, SlotStatus,
     },
-    archive::{Account, Pack, PackCodec, PackWriter},
+    archive::{Account, Pack, PackCodec, PackWriter, SnapshotPackWriter},
     holosol::{
         diamond::{Kind, Relation},
         file,
@@ -380,7 +380,7 @@ fn persist(dir: &Path, name: &str, payload: &[u8]) -> io::Result<()> {
 
 #[derive(Debug)]
 struct StartupStream {
-    writer: PackWriter,
+    writer: SnapshotPackWriter,
     recent: Option<((u64, u64), Option<Site>)>,
     count: u64,
     max_slot: u64,
@@ -651,15 +651,29 @@ impl GeyserPlugin for Plugin {
                 });
             }
         };
+        let parallel = match config.get("parallel_snapshot_encoding") {
+            None => false,
+            Some(Value::Bool(enabled)) => *enabled,
+            _ => {
+                return Err(GeyserPluginError::ConfigFileReadError {
+                    msg: "parallel_snapshot_encoding must be a boolean".into(),
+                });
+            }
+        };
         if !reload && !self.skip_snapshot_capture {
             self.lock()?.startup = Startup::Awaiting(StartupStream {
-                writer: PackWriter::with_codec(&self.output, self.archive_codec)?,
+                writer: SnapshotPackWriter::new(&self.output, self.archive_codec, parallel)?,
                 recent: None,
                 count: 0,
                 max_slot: 0,
             });
         }
         Ok(())
+    }
+
+    fn on_unload(&mut self) {
+        let banks = self.banks.get_mut().unwrap_or_else(|e| e.into_inner());
+        banks.startup = Startup::Disabled;
     }
 
     fn account_data_snapshot_notifications_enabled(&self) -> bool {

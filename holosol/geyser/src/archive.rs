@@ -18,6 +18,8 @@ use {
 };
 
 pub mod delta;
+mod ordered;
+pub(crate) use ordered::SnapshotPackWriter;
 
 const MAX_ACCOUNT: usize = 10 * 1024 * 1024;
 const MAX_WIRE: usize = 64 * 1024;
@@ -64,19 +66,7 @@ impl PackWriter {
 
     pub fn finish(mut self, dir: &Path) -> io::Result<Pack> {
         self.flush_page()?;
-        let pack = Pack {
-            hash: Site(*self.hash.finalize().as_bytes()),
-            bytes: self.bytes,
-        };
-        self.temp.as_file().sync_all()?;
-        if let Err(err) = self.temp.persist_noclobber(pack.path(dir)) {
-            if err.error.kind() != io::ErrorKind::AlreadyExists {
-                return Err(err.error);
-            }
-            PackReader::open(dir, &pack)?.verify()?;
-        }
-        File::open(dir)?.sync_all()?;
-        Ok(pack)
+        publish_pack(self.temp, self.hash, self.bytes, dir)
     }
 
     fn flush_page(&mut self) -> io::Result<()> {
@@ -87,6 +77,27 @@ impl PackWriter {
         }
         Ok(())
     }
+}
+
+fn publish_pack(
+    temp: NamedTempFile,
+    hash: blake3::Hasher,
+    bytes: u64,
+    dir: &Path,
+) -> io::Result<Pack> {
+    let pack = Pack {
+        hash: Site(*hash.finalize().as_bytes()),
+        bytes,
+    };
+    temp.as_file().sync_all()?;
+    if let Err(err) = temp.persist_noclobber(pack.path(dir)) {
+        if err.error.kind() != io::ErrorKind::AlreadyExists {
+            return Err(err.error);
+        }
+        PackReader::open(dir, &pack)?.verify()?;
+    }
+    File::open(dir)?.sync_all()?;
+    Ok(pack)
 }
 
 impl Write for PackWriter {
