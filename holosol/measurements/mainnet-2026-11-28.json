@@ -39,7 +39,23 @@
     "last_slot": 475104697,
     "index": "stock in-memory",
     "archive_codec": "e8-lz4",
-    "own_leader_slots": 0
+    "own_leader_slots": 0,
+    "signed_transactions_per_second": 2229.177777777778,
+    "produced_roots_per_second": 4.655555555555556,
+    "validator_cgroup_device_MB_per_second": {
+      "system_and_ledger_mirror": {
+        "read": 0.0008920176664786018,
+        "write": 36.01937299911009
+      },
+      "native_accounts_nvme": {
+        "read": 1.2833039465457665,
+        "write": 10.220442600326509
+      },
+      "holosol_archive_nvme": {
+        "read": 0.0,
+        "write": 17.400260940038972
+      }
+    }
   },
   "original_full_bank_startup": {
     "snapshot_slot": 474987563,
