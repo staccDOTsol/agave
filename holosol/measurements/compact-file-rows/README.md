@@ -6,7 +6,7 @@ The file representation lets Linux reclaim clean row pages. A later lookup may h
 
 ## Measured working sets
 
-These native tests replayed 300,000 actual account locators, using the same bin offset (178). The ordered workload added 9,101 keys and checked 69,021 accesses. The mixed workload checked 3,165 read/update/flush operations over 64 rooted batches. Measurements ran on Linux ext4 on local NVMe, pinned to one logical CPU. Warm compact comparisons are medians of four alternating pairs. Each stock control and hard cgroup scenario ran once.
+The paired measurements below used implementation `e05796edf7`. These native tests replayed 300,000 actual account locators, using the same bin offset (178). The ordered workload added 9,101 keys and checked 69,021 accesses. The mixed workload checked 3,165 read/update/flush operations over 64 rooted batches. Measurements ran on Linux ext4 on local NVMe, pinned to one logical CPU. Warm compact comparisons are medians of four alternating pairs. Each stock control and hard cgroup scenario ran once.
 
 | 8,192 bins, warm | Resident compact | File-backed compact | Stock 25GB |
 | --- | ---: | ---: | ---: |
@@ -38,7 +38,7 @@ The two-bin result demonstrates a lower feasible memory limit for this workload.
 
 ## Growth, cleanup and failure
 
-Each touched bin owns one unlinked temporary file and one live mapping, selected round-robin from the configured index directories. The mapping starts at 4 KiB, doubles initially, and grows by at most 4 MiB per step. With 8,192 touched bins, budget up to 8,192 additional file descriptors and steady-state mappings. A resize briefly needs a replacement mapping. A disk-backed filesystem allows clean pages to leave memory. A RAM-backed index directory charges those pages as memory.
+On Unix the file opener verifies that the newly opened descriptor has zero directory links before the first writable mapping. This covers filesystems where the temporary-file library creates a mode-0600 name and then unlinks it. Each touched bin owns one unlinked temporary file and one live mapping, selected round-robin from the configured index directories. The mapping starts at 4 KiB, doubles initially, and grows by at most 4 MiB per step. With 8,192 touched bins, budget up to 8,192 additional file descriptors and steady-state mappings. A resize briefly needs a replacement mapping. A disk-backed filesystem allows clean pages to leave memory. A RAM-backed index directory charges those pages as memory.
 
 On Linux the writer reserves filesystem blocks before publishing a larger mapping or hash-table entry. An allocation error preserves existing rows and stops the requested insertion. The native index write interface surfaces this as a fatal error. A failed optional shrink leaves the larger mapping intact. Removing the last row releases its mapping and file. Normal exit or process death closes the private files. On restart, native startup rebuilds the row files from the account state.
 
