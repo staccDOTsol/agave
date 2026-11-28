@@ -19,6 +19,8 @@
 //! The header, which names the payload's length and hash, is stored at both
 //! ends. With groups of sixteen a file costs about 4.4 bytes per byte.
 
+pub mod pack;
+
 use {crate::e8, std::fmt};
 
 const MAGIC: &[u8; 4] = b"HOLO";
@@ -37,28 +39,66 @@ const OFFSET: u8 = 0b0000_0011;
 /// CRC-16/XMODEM. It is linear: the checksum of a sum of records is the sum of
 /// their checksums, so a sum ring checks out like any other.
 fn crc16(bytes: &[u8]) -> u16 {
-    let mut crc = 0u16;
-    for byte in bytes {
-        crc ^= u16::from(*byte) << 8;
-        for _ in 0..8 {
-            crc = match crc & 0x8000 {
-                0 => crc << 1,
-                _ => (crc << 1) ^ 0x1021,
-            };
+    // Table n advances one input byte through n additional zero bytes.
+    const TABLE: [[u16; 256]; 8] = {
+        let mut table = [[0; 256]; 8];
+        let mut i = 0;
+        while i < 256 {
+            let mut crc = (i as u16) << 8;
+            let mut bit = 0;
+            while bit < 8 {
+                crc = if crc & 0x8000 == 0 {
+                    crc << 1
+                } else {
+                    (crc << 1) ^ 0x1021
+                };
+                bit += 1;
+            }
+            table[0][i] = crc;
+            i += 1;
         }
+        let mut depth = 1;
+        while depth < 8 {
+            let mut i = 0;
+            while i < 256 {
+                let crc = table[depth - 1][i];
+                table[depth][i] = (crc << 8) ^ table[0][(crc >> 8) as usize];
+                i += 1;
+            }
+            depth += 1;
+        }
+        table
+    };
+    let mut crc = 0u16;
+    let mut chunks = bytes.chunks_exact(8);
+    for block in &mut chunks {
+        let [hi, lo] = crc.to_be_bytes();
+        crc = TABLE[7][usize::from(block[0] ^ hi)]
+            ^ TABLE[6][usize::from(block[1] ^ lo)]
+            ^ TABLE[5][usize::from(block[2])]
+            ^ TABLE[4][usize::from(block[3])]
+            ^ TABLE[3][usize::from(block[4])]
+            ^ TABLE[2][usize::from(block[5])]
+            ^ TABLE[1][usize::from(block[6])]
+            ^ TABLE[0][usize::from(block[7])];
     }
-    crc
+    chunks.remainder().iter().fold(crc, |crc, byte| {
+        (crc << 8) ^ TABLE[0][usize::from((crc >> 8) as u8 ^ byte)]
+    })
 }
 
-/// One ring at rest: `record` and its checksum as points, offset.
+/// Include the checksum in the cyclic relation across the end of the record.
+fn append_ring(record: &[u8], out: &mut Vec<u8>) {
+    let check = crc16(record).to_be_bytes();
+    let last = e8::append_points(record, check[1], OFFSET, out);
+    e8::append_points(&check, last, OFFSET, out);
+}
+
+#[cfg(test)]
 fn ring(record: &[u8]) -> Vec<u8> {
-    let mut bytes = record.to_vec();
-    bytes.extend(crc16(record).to_be_bytes());
-    let mut stored = e8::encode(&bytes);
-    for byte in &mut stored {
-        *byte ^= OFFSET;
-    }
-    stored
+    let mut out = Vec::new();
+    append_ring(record, &mut out);
+    out
 }
 
 /// Reads a ring back. `None` if it is beyond repair or its checksum fails.
@@ -215,34 +255,34 @@ pub fn encode(payload: &[u8], record: usize, group: usize) -> Vec<u8> {
         group,
         len: payload.len(),
         hash: *blake3::hash(payload).as_bytes(),
+    };
+    let (records, length) = header.layout().expect("encoded file length overflow");
+    let mut stored = Vec::with_capacity(length);
+    append_ring(&header.to_bytes(), &mut stored);
+    let mut scratch = vec![0; record];
+    for (index, place) in order(records, group) {
+        let start = index * group * record;
+        let chunk = &payload[start..][..(group * record).min(payload.len() - start)];
+        if place == chunk.len().div_ceil(record) {
+            scratch.fill(0);
+            for bytes in chunk.chunks(record) {
+                for (sum, byte) in scratch.iter_mut().zip(bytes) {
+                    *sum ^= byte;
+                }
+            }
+            append_ring(&scratch, &mut stored);
+        } else {
+            let tail = &chunk[place * record..];
+            if tail.len() >= record {
+                append_ring(&tail[..record], &mut stored);
+            } else {
+                scratch[..tail.len()].copy_from_slice(tail);
+                scratch[tail.len()..].fill(0);
+                append_ring(&scratch, &mut stored);
+            }
+        }
     }
-    .to_bytes();
-    // Every group's rings: its records, then their sum.
-    let groups: Vec<Vec<Vec<u8>>> = payload
-        .chunks(record * group)
-        .map(|chunk| {
-            let mut sum = vec![0u8; record];
-            let mut rings: Vec<Vec<u8>> = chunk
-                .chunks(record)
-                .map(|bytes| {
-                    let mut bytes = bytes.to_vec();
-                    bytes.resize(record, 0);
-                    for (sum, byte) in sum.iter_mut().zip(&bytes) {
-                        *sum ^= byte;
-                    }
-                    ring(&bytes)
-                })
-                .collect();
-            rings.push(ring(&sum));
-            rings
-        })
-        .collect();
-
-    let mut stored = ring(&header);
-    for (index, place) in order(payload.len().div_ceil(record), group) {
-        stored.extend(&groups[index][place]);
-    }
-    stored.extend(ring(&header));
+    stored.extend_from_within(..HEADER_RING);
     stored
 }
 
