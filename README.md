@@ -4,7 +4,15 @@ This fork builds a Solana validator with a relational E8 archive and cumulative 
 
 ## Mainnet measurements
 
-**2,229 signed transactions/s · 4.66 finalized blocks/s** on live mainnet with one compact E8 archive writer.
+**Compact-index full Bank replay · 2,895 signed transactions/s · 1.50× mainnet pace**
+
+| CPU and RAM limit | Peak process RSS | Restored Bank | 2,048 successor blocks |
+| --- | ---: | ---: | ---: |
+| **8 cores · 192 GiB · zero swap** | **87.95 GiB** | **59 min 22 s** | **292 s** for **439 s** of chain time |
+
+Holosol restored mainnet Bank **475,074,379**, archived **1.244 billion startup records**, and replayed **845,229 signed transactions** through Bank **475,076,427**. All 2,048 Bank hashes and archive manifests matched the originals. Replay timing includes archive writes, checkpoint creation and shutdown. The compact index occupied **73.70 GiB** and rules out a **64 GiB zero-swap** box for this build. Smaller caps are under test. This was an offline replay on a host also running the live validator. [Full measurements](holosol/measurements/mainnet-2026-11-28.json) · [Replay commands](holosol/geyser/README.md#recovering-archived-roots-from-a-retained-ledger)
+
+**Live mainnet with the stock index and one compact archive writer · 2,229 signed transactions/s · 4.66 finalized blocks/s**
 
 | Average CPU | Peak process RSS | Archive NVMe writes | Hot archive growth |
 | ---: | ---: | ---: | ---: |
@@ -13,8 +21,6 @@ This fork builds a Solana validator with a relational E8 archive and cumulative 
 The Frankfurt validator archived all 4,190 blocks in a 15-minute window on 28 November 2026. Sampled lag peaked at one slot. CPU peaked at 3.11 cores over a 20-second interval. Validator UDP traffic averaged 84.24 Mb/s in and 18.69 Mb/s out. The stock-index process ran at the live tip. Its cgroup charged a median **350.36 GiB**, including **198.63 GiB of file cache** that Linux can reclaim under pressure. A longer capture of **16,384 finalized blocks** occupied **52.44 GB in 58 min 37 s**, equivalent to **1.29 TB/day** of hot history. [Workload, disk layout and measurement method](holosol/README.md#what-the-archive-costs-on-mainnet)
 
 **Archive overhead and read performance.** Against ordinary hashed files, writing compact repairable pages cost **1.19 extra writer-thread CPU-seconds per GiB** and **1.98× the physical disk space** on the same 64 blocks. Sealing **4,096 live blocks** reduced their physical storage by **55.1%** (**13.31 GB → 5.97 GB**). One logical CPU kept up at **2.31× mainnet pace**. Expansion reproduced **all 12,288 original files** byte for byte. The reader verified compact pages at **767 MiB/s on one logical CPU** with a warm file cache. [Storage comparisons](holosol/README.md#what-the-archive-costs-on-mainnet) · [Read benchmark](holosol/geyser/README.md#sealing-finalized-history)
-
-**Full-bank hardware sizing.** With an **8-core, 192 GiB, zero-swap** limit, Holosol restored mainnet Bank **475,074,379** and matched its original hash in **59 min 22 s**. The archive captured **1.244 billion** startup account records. The resident compact index used **73.70 GiB for 1.242 billion entries**. Their populated fields alone rule out a **64 GiB** box for this build. Replay of the successor blocks is underway. The lower-cap trials use a matched window of 959,969 transactions and 441 seconds of chain time. [Restore and replay measurements](holosol/measurements/mainnet-2026-11-28.json)
 
 The mainnet-beta validator identity is `EimgziyPcdpPeQArPdAf1FBLh8G4Mtw8payWdEaXn7cv`. Its vote account is `MJnfCZPZFDjKVMDSiNAug4gdeURDM1CpJQtFyL23NL9`. The vote account has a registered BLS key and was created with 0% staking-reward commission. [Validator identity](https://explorer.solana.com/address/EimgziyPcdpPeQArPdAf1FBLh8G4Mtw8payWdEaXn7cv) · [Vote account and delegation target](https://explorer.solana.com/address/MJnfCZPZFDjKVMDSiNAug4gdeURDM1CpJQtFyL23NL9)
 

@@ -1149,7 +1149,9 @@
         "records": 1243902790,
         "slot": 475074379
       },
-      "file_length": 795740274312
+      "file_length": 795740274312,
+      "physical_extent_bytes": 360659738624,
+      "extent_method": "Btrfs zstd:1; per-file compressed extent bytes; filesystem metadata excluded"
     },
     "cgroup": {
       "samples": 1725,
@@ -1164,5 +1166,92 @@
     },
     "parent_linked_witness_sha256": "7473ab8d74ffbfe2b33970aab52d27eedb19331e603fbcb6d65dffd264fbab28",
     "frozen_bank_fields_witness_sha256": "ca947bd4635578359c08ef072e778bd332dd880f4080d0b76f67363b1c2cbae9"
+  },
+  "compact_full_bank_replay": {
+    "from_bank": 475074379,
+    "to_bank": 475076427,
+    "count": 2048,
+    "original_replay_fields_sha256": "dbde457158862630f3b81cc3631fafb88132c5616a90f81e15b0e5a133c7059b",
+    "original_source_sha256": "ca947bd4635578359c08ef072e778bd332dd880f4080d0b76f67363b1c2cbae9",
+    "checked_per_bank": [
+      "frozen bank hash",
+      "blockhash",
+      "capitalization",
+      "signature count",
+      "AccountsLtHash checksum"
+    ],
+    "root_manifests": 2048,
+    "start_to_replay_s": 3562.1345484256744,
+    "native_replay_plus_shutdown_s": 291.9240427017212,
+    "first_freeze_to_last_freeze_s": 270.29400515556335,
+    "final_native_freeze_to_shutdown_s": 21.011724710464478,
+    "mainnet_reference_seconds": 439,
+    "whole_interval_native_roots_per_sec": 7.015523562382911,
+    "running_on_physical_host": "Isolated offline replay on 8 distinct physical core IDs with an eight-core quota, 160 GiB memory.high, 192 GiB memory.max, zero swap; production validator co-resident. Reported wall spans native replay entry through the post-return timing stamp, including Geyser, checkpoint creation and shutdown. The external archive audit runs separately.",
+    "signed_transactions_per_second_including_shutdown": 2895.3730298385476,
+    "pace_relative_to_chain": 1.5038158417412586,
+    "archive_manifest_check": {
+      "from_bank": 475074379,
+      "through_bank": 475076427,
+      "byte_identical_original_manifests": 2048,
+      "all_packs_present": true,
+      "all_manifest_parents_and_blockhashes_match_native_witness": true,
+      "workload": {
+        "changed_accounts": 3008059,
+        "transactions": 845229,
+        "failed_transactions": 339989,
+        "pack_bytes": 15204327076
+      },
+      "manifest_sequence_sha256": "8c21a464bc09d86733f64f6daf76508e68ee17158c63e1159c1f357c7e69aea7"
+    },
+    "native_checkpoint_accounts_btrfs_extent_bytes": 522941765318,
+    "all_native": {
+      "cpu_seconds": 6824.573846,
+      "mean_cpu_cores": 1.770749894981788,
+      "sampled_component_peaks_bytes": {
+        "anon": 92589154304,
+        "file": 158975684608,
+        "kernel": 3756515328,
+        "shmem": 1835659264,
+        "file_dirty": 5223362560,
+        "file_writeback": 174325760
+      },
+      "accounted_memory_peak_since_unit_start": 171799916544,
+      "sample_peak_charged_bytes": 171798667264,
+      "observed_process_VmHWM_peak_kib": 92224928,
+      "swap_peak_since_unit_start": 0,
+      "memory_event_deltas": {
+        "high": 26786,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0
+      }
+    },
+    "steady_and_drain": {
+      "cpu_seconds": 443.054573,
+      "mean_cpu_cores": 1.5206729045152108,
+      "sampled_component_peaks_bytes": {
+        "anon": 92589154304,
+        "file": 81297518592,
+        "kernel": 3756515328,
+        "shmem": 1835659264,
+        "file_dirty": 880099328,
+        "file_writeback": 174325760
+      },
+      "accounted_memory_peak_since_unit_start": 171799916544,
+      "sample_peak_charged_bytes": 171798331392,
+      "observed_process_VmHWM_peak_kib": 92224928,
+      "swap_peak_since_unit_start": 0,
+      "memory_event_deltas": {
+        "high": 979,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0
+      }
+    }
   }
 }
