@@ -590,7 +590,34 @@
           "max_live_lag": 1,
           "max_live_io_psi": 3.76
         }
+      },
+      {
+        "utc": "2026-11-28T22:21:58.869546+00:00",
+        "phase": "measured",
+        "mirror_read_cap_MiB_s": 320,
+        "primary_write_cap_MiB_s": 1536,
+        "observed": {
+          "seconds": 40.010582380000415,
+          "trial_write_MB_s": 1353.7322508725613,
+          "trial_read_MB_s": 0.23187465535711366,
+          "mirror_read_MB_s": 333.15177193378963,
+          "cpu_cores": 2.664338348978536,
+          "device_busy_pct": 23.866185973771625,
+          "device_mean_completion_ms": 0.09359549269863171,
+          "live_root_advance": 184,
+          "storage_slots_per_s": 1057.195308937654,
+          "max_live_rpc_ms": 1.2672409993683686,
+          "max_live_lag": 1,
+          "max_live_io_psi": 7.39
+        }
       }
-    ]
+    ],
+    "completed_extraction": {
+      "full_untar_seconds": 1257.4,
+      "incremental_untar_seconds": 4.7,
+      "chosen_mirror_read_MiB_s": 320,
+      "chosen_primary_write_MiB_s": 1536,
+      "reason": "Last measured full-snapshot extraction window before changing workload. Later step overlapped index generation and is excluded from comparison."
+    }
   }
 }
