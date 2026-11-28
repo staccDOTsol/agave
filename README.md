@@ -6,11 +6,11 @@ This fork builds a Solana validator with a relational E8 archive and cumulative 
 
 **2,229 signed transactions/s · 4.66 finalized blocks/s** on live mainnet with one compact E8 archive writer.
 
-| Average CPU | Peak validator RAM | Archive NVMe writes | Hot archive growth |
+| Average CPU | Peak process RSS | Archive NVMe writes | Hot archive growth |
 | ---: | ---: | ---: | ---: |
 | **2.08 cores** | **151.89 GiB RSS** | **17.40 MB/s** | **1.30 TB/day** |
 
-The Frankfurt validator archived all 4,190 blocks in a 15-minute window on 28 November 2026. Sampled lag peaked at one slot. CPU peaked at 3.11 cores over a 20-second interval. Validator UDP traffic averaged 84.24 Mb/s in and 18.69 Mb/s out. This was replay at the live tip with the stock in-memory accounts index. [Workload, disk layout and measurement method](holosol/README.md#what-the-archive-costs-on-mainnet)
+The Frankfurt validator archived all 4,190 blocks in a 15-minute window on 28 November 2026. Sampled lag peaked at one slot. CPU peaked at 3.11 cores over a 20-second interval. Validator UDP traffic averaged 84.24 Mb/s in and 18.69 Mb/s out. The stock-index process ran at the live tip. Its cgroup charged a median **350.36 GiB**, including **198.63 GiB of file cache** that Linux can reclaim under pressure. [Workload, disk layout and measurement method](holosol/README.md#what-the-archive-costs-on-mainnet)
 
 **Archive overhead and read performance.** Against ordinary hashed files, writing compact repairable pages cost **1.19 extra writer-thread CPU-seconds per GiB** and **1.98× the physical disk space** on the same 64 blocks. Encoding each account relative to its previous value saved **57–59%** in two matched sealed-volume tests. The reader verified compact pages at **767 MiB/s on one logical CPU** with a warm file cache. [Storage comparisons](holosol/README.md#what-the-archive-costs-on-mainnet) · [Read benchmark](holosol/geyser/README.md#sealing-finalized-history)
 
