@@ -33,6 +33,8 @@ An earlier native restart left one additional missing root, **475,095,603**, bef
 
 ### What the archive costs on mainnet
 
+The Frankfurt host has a 24-core AMD Threadripper PRO 7965WX and 512 GiB of installed RAM. With the stock in-memory index and original E8 archive enabled, its first successful restore loaded the full snapshot at slot 474,987,563 and the incremental at 475,056,179. The frozen bank appeared **72 min 45 s** after the snapshot load started. Native metrics attributed 98.69 s to unpacking the full snapshot, 2.46 s to unpacking the incremental and 4,262.69 s to rebuilding the bank. The startup archive contains 1,243,311,224 callbacks, including older versions. Its 491.68 GB of records became a 2.12 TB E8 file occupying **400.71 GB of physical Btrfs extents**. The hot archive rate below measures subsequent finalized history. [Node measurements and timing endpoints](measurements/mainnet-2026-11-28.json)
+
 On 28 November 2026 the Frankfurt validator archived **4,190 finalized mainnet blocks in 15 minutes** with compact E8, including 2,006,260 signed transactions and 6,437,147 changed-account records. Both windows cover replay at the live tip and include Geyser in the validator’s CPU usage. The independent historical replay was idle. Cold restore, catch-up and local leader duties require separate measurements.
 
 | Live measurement | Original E8 | Compact E8 |

@@ -14,7 +14,7 @@ On 28 November 2026 the Frankfurt validator followed slots 475,100,508–475,104
 
 **Sealed history used 57–59% less disk** in two 64-root comparisons when each account was encoded relative to its previous value. Both sides used the same records, grouping, page codec and filesystem. [Matched storage measurements](holosol/geyser/README.md#sealing-finalized-history)
 
-**Compact-index full-bank replay.** The sizing run starts from mainnet snapshot 475,062,579 with startup account capture enabled. Its first 10,586 rooted successors took 37 min 38 s on mainnet. That is the wall-clock target for replay after startup. The minimum RAM and CPU for this configuration are still under measurement.
+**Full-bank startup took 72 min 45 s** with the stock index and original E8 archive. The startup pack holds 1.24 billion account records in 400.71 GB on disk. The compact-index sizing run uses mainnet snapshot 475,062,579 and captures its startup accounts. Its first 10,586 rooted successors took 37 min 38 s on mainnet. The minimum RAM and CPU for compact-index replay are still under measurement. [Run data and mainnet timing references](holosol/measurements/mainnet-2026-11-28.json)
 
 The mainnet-beta validator identity is `EimgziyPcdpPeQArPdAf1FBLh8G4Mtw8payWdEaXn7cv`. Its vote account is `MJnfCZPZFDjKVMDSiNAug4gdeURDM1CpJQtFyL23NL9`. The vote account has a registered BLS key and was created with 0% staking-reward commission. [Validator identity](https://explorer.solana.com/address/EimgziyPcdpPeQArPdAf1FBLh8G4Mtw8payWdEaXn7cv) · [Vote account and delegation target](https://explorer.solana.com/address/MJnfCZPZFDjKVMDSiNAug4gdeURDM1CpJQtFyL23NL9)
 

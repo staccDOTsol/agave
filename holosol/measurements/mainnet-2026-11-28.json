@@ -1,0 +1,141 @@
+{
+  "network": "mainnet-beta",
+  "hardware": {
+    "cpu": "AMD Ryzen Threadripper PRO 7965WX",
+    "physical_cores": 24,
+    "logical_cpus": 48,
+    "installed_ram_GiB": 512
+  },
+  "live_archive_window": {
+    "start": "2026-11-28T21:12:58Z",
+    "end": "2026-11-28T21:27:58Z",
+    "duration_seconds": 900.0,
+    "largest_manifest_lag": 1,
+    "native_cpu_aggregate_cores": 2.0832532522897353,
+    "native_cpu_20_second_cores": {
+      "min": 1.5922093231114445,
+      "median": 2.0424349144171723,
+      "p95": 2.603346413409915,
+      "peak": 3.1063027167672153
+    },
+    "rss_gib": {
+      "min": 150.37978744506836,
+      "median": 151.08587837219238,
+      "p95": 151.74526977539062,
+      "peak": 151.88669967651367
+    },
+    "native_udp_avg_Mbps": {
+      "network_in_bytes": 84.24476175305895,
+      "network_out_bytes": 18.6899477730812
+    },
+    "canonical_roots": 4190,
+    "files": 12570,
+    "transactions": 2006260,
+    "changed_accounts": 6437147,
+    "physical_file_extent_bytes": 13563462673,
+    "extent_TB_per_day_at_window_rate": 1.302092254142838,
+    "whole_mount_delta_bytes_including_other_activity": 15692111872,
+    "first_slot": 475100508,
+    "last_slot": 475104697,
+    "index": "stock in-memory",
+    "archive_codec": "e8-lz4",
+    "own_leader_slots": 0
+  },
+  "original_full_bank_startup": {
+    "snapshot_slot": 474987563,
+    "incremental_slot": 475056179,
+    "snapshot_load_started_utc": "2026-11-28T18:42:23.656197899Z",
+    "restored_bank_frozen_utc": "2026-11-28T19:55:08.612137815Z",
+    "seconds_from_load_start_to_frozen_bank": 4364.95594,
+    "restored_bank_hash": "8pkTTk444NxzweXEeTtRHCaV2kZqDs1TqwAxePSyMSbM",
+    "unpack_full_snapshot_us": 98688352,
+    "unpack_incremental_snapshot_us": 2462053,
+    "rebuild_bank_us": 4262686871,
+    "startup_index_and_callbacks_us": 4259575297,
+    "startup_archive_record_count": 1243311224,
+    "startup_archive_logical_record_bytes": 491681315744,
+    "startup_archive_encoded_pack_file_bytes": 2121335989920,
+    "startup_archive_pack_physical_extent_bytes": 400712048640,
+    "startup_archive_pack_hash": "2HVtVcLAn45tY4aA3Su3QeN4ozaypDNYACtiCyE5BsG7",
+    "physical_method": "compsize -b, one original E8 base pack, Btrfs zstd:1; excludes manifest and filesystem metadata",
+    "index": "stock in-memory",
+    "startup_archive_codec": "e8"
+  },
+  "network_pace": [
+    {
+      "from": 475062579,
+      "through": 475073165,
+      "produced_successors": 10586,
+      "seconds_between_block_time": 2258,
+      "chain_roots_per_second": 4.688219663418955,
+      "endpoints": [
+        {
+          "slot": 475062579,
+          "parent_slot": 475062578,
+          "blockhash": "GDAZUmStGEVHsdghqKcFqakGScQTaeSU7PwRoQ78mifk",
+          "bank_hash": "DyToubmnobRScUjStfCSvwYfvouDf8BC4VQPQKT2R2KS",
+          "block_height": 453075000,
+          "block_time": 1795892265
+        },
+        {
+          "slot": 475073165,
+          "parent_slot": 475073164,
+          "blockhash": "8HEMk51DCHhST9qAyj1agAZyTv2BSk3Z8PfGFKkHDSRC",
+          "bank_hash": "6XceGtskUXJqM4ia4UKei6SL5Sm5nxFosvUfKvDrts2c",
+          "block_height": 453085586,
+          "block_time": 1795894523
+        }
+      ]
+    },
+    {
+      "from": 475073165,
+      "through": 475075213,
+      "produced_successors": 2048,
+      "seconds_between_block_time": 440,
+      "chain_roots_per_second": 4.654545454545454,
+      "endpoints": [
+        {
+          "slot": 475073165,
+          "parent_slot": 475073164,
+          "blockhash": "8HEMk51DCHhST9qAyj1agAZyTv2BSk3Z8PfGFKkHDSRC",
+          "bank_hash": "6XceGtskUXJqM4ia4UKei6SL5Sm5nxFosvUfKvDrts2c",
+          "block_height": 453085586,
+          "block_time": 1795894523
+        },
+        {
+          "slot": 475075213,
+          "parent_slot": 475075212,
+          "blockhash": "AkGntpYEpekqCHgMXqnkLSJyC7UGboL3Au7CeGsFfUun",
+          "bank_hash": "9sD4MvTAvSC6bLXhxVGJ2S4EzFNEtzAAevsMWs6A36Xg",
+          "block_height": 453087634,
+          "block_time": 1795894963
+        }
+      ]
+    },
+    {
+      "from": 475095387,
+      "through": 475095605,
+      "produced_successors": 218,
+      "seconds_between_block_time": 48,
+      "chain_roots_per_second": 4.541666666666667,
+      "endpoints": [
+        {
+          "slot": 475095387,
+          "parent_slot": 475095386,
+          "blockhash": "41vuGfR4oxa8mqxJFTrVexYR1v1hjCjD7nfaZNavQSmr",
+          "bank_hash": "91zKryeKf37cc5bWdXQg8Zix5gykAZT8usBYc8T4iT7o",
+          "block_height": 453107800,
+          "block_time": 1795899282
+        },
+        {
+          "slot": 475095605,
+          "parent_slot": 475095604,
+          "blockhash": "AzwtkRMp9KHh94LQ9dPM1v6GWRdZnGrrXWdgfWhpPTJp",
+          "bank_hash": "2urFb5iYFdZ3tZUZrTYu8LxkBammM4vEfW8ciCqw2FaD",
+          "block_height": 453108018,
+          "block_time": 1795899330
+        }
+      ]
+    }
+  ]
+}
