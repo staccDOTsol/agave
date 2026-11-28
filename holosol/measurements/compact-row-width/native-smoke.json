@@ -1,0 +1,65 @@
+{
+  "source_commit": "cfb8744d4992a32cddea80562b9369b1d1a327c6",
+  "feature_commit": "e66c690f4453da69c3c818b4c833b618475fa305",
+  "base_compact_commit": "d2d650a3af5660eae070250571fab23d24b31328",
+  "optional_diagnostic_difference": "The base checks restored locators after startup duplicate materialization when --verify-accounts-index is selected. The matched mainnet controls omit this flag.",
+  "ledger_tool_sha256": "960a785850748c9097a09db41bcb6a8360c6d355430015a59c91645e392b2666",
+  "version": "agave-ledger-tool 5.0.0-alpha.1 (src:cfb8744d; feat:bd855ff0, client:Holosol)",
+  "build": "cargo build --locked --release --manifest-path ledger-tool/Cargo.toml --bin agave-ledger-tool -j2",
+  "target": "x86_64-unknown-linux-gnu",
+  "rustc": "1.99.1 (58cf8f9c3 2026-10-13)",
+  "cargo": "1.99.1 (5f94df478 2026-08-27)",
+  "rustflags": [
+    "-Ctarget-cpu=x86-64-v2"
+  ],
+  "validator_sha256": "718f1afe5adf3a28610dfd1b8df32704069e09b2ba4388efcbb5e0f753d7d454",
+  "geyser_sha256": "bf5c021b7caf95b70b4f05f543febfcb964ce3de46593ff19ef43fafaae73b1a",
+  "reader_sha256": "07a6fe05f59b9afcaeab72aed506d61726ebbf02525698c96f5e2372699d4f12",
+  "fixture_sha256": {
+    "holosol/geyser/tests/witnessed_replay.py": "79c6f2bf7571f5da7c8fd2533187cda58261e28549a74983bb648395235f9b52",
+    "holosol/geyser/tests/snapshot.py": "e69f7c9501c36fc1d074861ad32254d82632be533dfb6d28d14a1e8d0bc9e686",
+    "holosol/geyser/verify_replayed_archive.py": "2ccc5d0acb913882242092896fc7e8678141414b23eedf2cdd37cad493fbc173"
+  },
+  "fixture_stdout_sha256": "3ea42e597b7071ec42ba77fb741c8491f07832d93f7a28a90e1e1dcc9da0cf14",
+  "fixture": {
+    "base": 100,
+    "tip": 137,
+    "byte_exact_overlap": 36,
+    "verified_previously_missing": [
+      133
+    ],
+    "verified_wire_bytes": 215,
+    "withheld_slot_changed_accounts": 9,
+    "warm_checkpoint_slot": 135,
+    "warm_with_and_without_capture_verified_slots": [
+      136,
+      137
+    ],
+    "warm_final_bank_hash": "BoFDDcJcL4A7aZnK6SmVh7z4YXczYT6K1euUSyMjo4L1",
+    "archive_codec": "e8-lz4",
+    "native_index": "compact",
+    "cold_base_records": 350,
+    "cold_base_account": {
+      "data_base64": "AQID",
+      "executable": false,
+      "kind": "account",
+      "lamports": 25000000,
+      "owner": "11111111111111111111111111111111",
+      "pubkey": "3Ev3nG4fEZam1zRezKjMi7gHphyHboPvX5WXHF2NxBSR",
+      "rent_epoch": 0,
+      "source_slot": 0,
+      "write_version": 180
+    },
+    "warm_base_account": {
+      "data_base64": "AQID",
+      "executable": false,
+      "kind": "account",
+      "lamports": 26000000,
+      "owner": "11111111111111111111111111111111",
+      "pubkey": "3Ev3nG4fEZam1zRezKjMi7gHphyHboPvX5WXHF2NxBSR",
+      "rent_epoch": 18446744073709551615,
+      "source_slot": 133,
+      "write_version": 2
+    }
+  }
+}
