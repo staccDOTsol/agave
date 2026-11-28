@@ -90,6 +90,8 @@ Two trials used disjoint 64-root intervals on the Frankfurt Btrfs archive. The c
 | 475,089,180–475,089,243 | 207,236,690 | 63,648,317 | 69.3% |
 | 475,099,648–475,099,711 | 225,349,349 | 74,207,803 | 67.1% |
 
+To isolate the effect of representing an account relative to its earlier value, a second comparison kept the root grouping, embedded manifests, page codec and Btrfs mount identical. For slots 475,089,180–243, a single E8-LZ4 pack containing complete account values occupied **155,967,488** physical bytes. Using the previous value of each key brought the data pack to **63,647,744 bytes**, a **59.2% reduction**. The second interval went from **171,577,344** to **74,207,232 bytes**, a **56.8% reduction**. These four counts exclude the small volume descriptor. With only filesystem compression on the same two framed streams, the corresponding savings were 18.1% and 32.8%. The page codec and the filesystem therefore affect how much of the repeated data turns into disk savings.
+
 The operation writes a separate volume and preserves the source files. Retention cost depends on how many hot packs an operator keeps alongside their sealed history. A volume preserves the banks supplied to it. The original startup base and every intermediate parent are still needed for account reconstruction across longer intervals.
 
 ## Recovering archived roots from a retained ledger
