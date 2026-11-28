@@ -490,6 +490,7 @@ impl<FG: ForkGraph> TransactionBatchProcessor<FG> {
         let mut error_metrics = TransactionErrorMetrics::default();
         let mut execute_timings = ExecuteTimings::default();
         let mut processing_results = Vec::with_capacity(sanitized_txs.len());
+        let mut reference_fees = crate::reference_fees::BatchReferenceFees::default();
 
         // Determine a capacity for the internal account cache. This
         // over-allocates but avoids ever reallocating, and spares us from
@@ -627,7 +628,7 @@ impl<FG: ForkGraph> TransactionBatchProcessor<FG> {
                     }
                     loaded_missing |= replenish_result.loaded_missing;
 
-                    let executed_tx = self.execute_loaded_transaction(
+                    let (mut executed_tx, attempted) = self.execute_loaded_transaction(
                         callbacks,
                         tx,
                         &sysvar_cache,
@@ -639,27 +640,10 @@ impl<FG: ForkGraph> TransactionBatchProcessor<FG> {
                         config,
                     );
 
-                    match (
+                    let include = match (
                         &executed_tx.execution_details.status,
                         config.drop_on_failure,
                     ) {
-                        // Successful transactions need to update the account loader cache as future
-                        // transactions in the batch may depend on them.
-                        (Ok(_), _) => {
-                            account_loader.update_accounts_for_successful_tx(
-                                tx,
-                                &executed_tx.loaded_transaction.accounts,
-                                &executed_tx.loaded_transaction.touched_flags,
-                                self.slot,
-                            );
-                            // Also update local program cache with modifications made by the
-                            // transaction, if it executed successfully.
-                            program_cache_for_tx_batch.merge(&executed_tx.programs_modified_by_tx);
-
-                            Ok(ProcessedTransaction::Executed(Box::new(executed_tx)))
-                        }
-                        // Bail-out is a leader-side condition; a follower
-                        // replaying a block should never see it.
                         (
                             Err(TransactionError::InstructionError(_, InstructionError::BailOut)),
                             _,
@@ -667,20 +651,33 @@ impl<FG: ForkGraph> TransactionBatchProcessor<FG> {
                             debug_assert!(config.drop_bail_out_transactions);
                             Err(TransactionError::BailOut)
                         }
-                        // If the transaction failed & drop on failure is set then we don't want to
-                        // update the accounts as this transaction will be dropped from the batch.
                         (Err(err), true) => Err(err.clone()),
-                        // Unsuccessful transactions will still update rollback accounts (fee payer,
-                        // nonce, etc).
-                        (Err(_), false) => {
+                        _ => Ok(()),
+                    };
+                    include.and_then(|()| {
+                        reference_fees.charge(
+                            callbacks,
+                            tx,
+                            &mut executed_tx,
+                            attempted,
+                            &environment.rent,
+                        )?;
+                        if executed_tx.was_successful() {
+                            account_loader.update_accounts_for_successful_tx(
+                                tx,
+                                &executed_tx.loaded_transaction.accounts,
+                                &executed_tx.loaded_transaction.touched_flags,
+                                self.slot,
+                            );
+                            program_cache_for_tx_batch.merge(&executed_tx.programs_modified_by_tx);
+                        } else {
                             account_loader.update_accounts_for_failed_tx(
                                 &executed_tx.loaded_transaction.rollback_accounts,
                                 self.slot,
                             );
-
-                            Ok(ProcessedTransaction::Executed(Box::new(executed_tx)))
                         }
-                    }
+                        Ok(ProcessedTransaction::Executed(Box::new(executed_tx)))
+                    })
                 }
             });
             execution_us = execution_us.saturating_add(single_execution_us);
@@ -1106,7 +1103,7 @@ impl<FG: ForkGraph> TransactionBatchProcessor<FG> {
         program_cache_for_tx_batch: &mut ProgramCacheForTxBatch,
         environment: &TransactionProcessingEnvironment,
         config: &TransactionProcessingConfig,
-    ) -> ExecutedTransaction {
+    ) -> (ExecutedTransaction, usize) {
         let transaction_accounts = std::mem::take(&mut loaded_transaction.accounts);
 
         // Ensure the length of accounts matches the expected length from tx.account_keys().
@@ -1179,6 +1176,7 @@ impl<FG: ForkGraph> TransactionBatchProcessor<FG> {
             .map_err(|(index, err)| TransactionError::InstructionError(index, err));
         process_message_time.stop();
 
+        let attempted = invoke_context.attempted_outer_instructions();
         drop(invoke_context);
 
         execute_timings.execute_accessories.process_message_us += process_message_time.as_us();
@@ -1280,18 +1278,22 @@ impl<FG: ForkGraph> TransactionBatchProcessor<FG> {
             None
         };
 
-        ExecutedTransaction {
-            execution_details: TransactionExecutionDetails {
-                status,
-                log_messages,
-                inner_instructions,
-                return_data,
-                executed_units,
-                accounts_deltas,
+        (
+            ExecutedTransaction {
+                reference_fees: Vec::new(),
+                execution_details: TransactionExecutionDetails {
+                    status,
+                    log_messages,
+                    inner_instructions,
+                    return_data,
+                    executed_units,
+                    accounts_deltas,
+                },
+                loaded_transaction,
+                programs_modified_by_tx: program_cache_for_tx_batch.drain_modified_entries(),
             },
-            loaded_transaction,
-            programs_modified_by_tx: program_cache_for_tx_batch.drain_modified_entries(),
-        }
+            attempted,
+        )
     }
 
     /// Extract an ExecutionRecord and an InnerInstructionsList from a TransactionContext
@@ -1817,7 +1819,7 @@ mod tests {
         let mock_bank = MockBankCallback::default();
         let sysvar_cache = batch_processor.sysvar_cache();
 
-        let executed_tx = batch_processor.execute_loaded_transaction(
+        let (executed_tx, _) = batch_processor.execute_loaded_transaction(
             &mock_bank,
             &sanitized_transaction,
             &sysvar_cache,
@@ -1832,7 +1834,7 @@ mod tests {
 
         processing_config.log_messages_bytes_limit = Some(2);
 
-        let executed_tx = batch_processor.execute_loaded_transaction(
+        let (executed_tx, _) = batch_processor.execute_loaded_transaction(
             &mock_bank,
             &sanitized_transaction,
             &sysvar_cache,
@@ -1850,7 +1852,7 @@ mod tests {
         processing_config.recording_config.enable_cpi_recording = true;
         processing_config.log_messages_bytes_limit = None;
 
-        let executed_tx = batch_processor.execute_loaded_transaction(
+        let (executed_tx, _) = batch_processor.execute_loaded_transaction(
             &mock_bank,
             &sanitized_transaction,
             &sysvar_cache,

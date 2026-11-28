@@ -391,6 +391,7 @@ impl Bank {
         distribution_starting_block_height: u64,
         stake_rewards: Arc<PartitionedStakeRewards>,
     ) {
+        self.clear_reference_reward_balances();
         self.epoch_reward_status =
             EpochRewardStatus::Active(EpochRewardPhase::Calculation(StartBlockHeightAndRewards {
                 distribution_starting_block_height,

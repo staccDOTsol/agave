@@ -20,7 +20,7 @@ use {
     solana_clock::Slot,
     solana_cost_model::block_cost_limits::MAX_BLOCK_UNITS,
     solana_ledger::shred::get_data_shred_bytes_per_batch_typical,
-    solana_runtime_transaction::transaction_with_meta::TransactionWithMeta,
+    solana_runtime_transaction::transaction_with_meta::{TransactionWithMeta, scheduling_locks},
     std::num::Saturating,
 };
 
@@ -152,6 +152,7 @@ impl<Tx: TransactionWithMeta> Scheduler<Tx> for GreedyScheduler<Tx> {
             match try_schedule_transaction(
                 transaction_state,
                 &mut self.common.account_locks,
+                self.common.program_write_locks,
                 schedulable_threads,
                 |thread_set| {
                     select_thread(
@@ -251,22 +252,13 @@ impl<Tx: TransactionWithMeta> Scheduler<Tx> for GreedyScheduler<Tx> {
 fn try_schedule_transaction<Tx: TransactionWithMeta>(
     transaction_state: &mut TransactionState<Tx>,
     account_locks: &mut ThreadAwareAccountLocks,
+    program_write_locks: bool,
     schedulable_threads: ThreadSet,
     thread_selector: impl Fn(ThreadSet) -> ThreadId,
 ) -> Result<TransactionSchedulingInfo<Tx>, TransactionSchedulingError> {
     // Schedule the transaction if it can be.
     let transaction = transaction_state.transaction();
-    let account_keys = transaction.account_keys();
-    let transaction_account_locks = account_keys
-        .iter()
-        .enumerate()
-        .map(|(index, key)| (key, transaction.is_writable(index)))
-        .chain(
-            transaction
-                .implicit_read_locks()
-                .iter()
-                .map(|key| (key, false)),
-        );
+    let transaction_account_locks = scheduling_locks(transaction, program_write_locks);
 
     let thread_id = match account_locks.try_lock_accounts(
         transaction_account_locks,

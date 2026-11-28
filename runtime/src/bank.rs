@@ -255,6 +255,9 @@ mod fee_distribution;
 mod metrics;
 pub(crate) mod partitioned_epoch_rewards;
 mod recent_blockhashes_account;
+pub mod reference_counts;
+mod reference_settlement;
+use reference_counts::ReferenceCounts;
 mod sysvar_cache;
 pub(crate) mod tests;
 
@@ -525,6 +528,7 @@ pub enum VATHealthError {
         accounts_data_len(pub),
         versioned_epoch_stakes(pub),
         accounts_lt_hash(pub),
+        reference_counts(pub),
         bank_hash_stats(pub),
         block_id(pub),
     )
@@ -557,6 +561,7 @@ pub struct BankFieldsToDeserialize {
     pub(crate) is_delta: bool,
     pub(crate) accounts_data_len: u64,
     pub(crate) accounts_lt_hash: AccountsLtHash,
+    pub(crate) reference_counts: Option<Box<ReferenceCounts>>,
     pub(crate) bank_hash_stats: BankHashStats,
     pub(crate) block_id: Option<BlockId>, // Option wrapper can be removed in version after v4.1
 }
@@ -590,6 +595,7 @@ impl Default for BankFieldsToDeserialize {
             is_delta: bool::default(),
             accounts_data_len: u64::default(),
             accounts_lt_hash: AccountsLtHash(LtHash::identity()),
+            reference_counts: None,
             bank_hash_stats: BankHashStats::default(),
             block_id: Option::<BlockId>::default(),
         }
@@ -631,6 +637,7 @@ pub struct BankFieldsToSerialize {
     pub accounts_data_len: u64,
     pub versioned_epoch_stakes: HashMap<u64, VersionedEpochStakes>,
     pub accounts_lt_hash: AccountsLtHash,
+    pub reference_counts: Option<Box<ReferenceCounts>>,
     pub block_id: BlockId,
 }
 
@@ -684,6 +691,7 @@ impl PartialEq for Bank {
             epoch_stakes,
             is_delta,
             accounts_lt_hash,
+            reference_counts,
             is_alpenglow,
             // TODO: Confirm if all these fields are intentionally ignored!
             rewards: _,
@@ -702,6 +710,7 @@ impl PartialEq for Bank {
             accounts_data_size_delta_off_chain: _,
             epoch_reward_status: _,
             transaction_processor: _,
+            reference_credits: _,
             collector_fee_details: _,
             compute_budget: _,
             transaction_account_lock_limit: _,
@@ -748,6 +757,19 @@ impl PartialEq for Bank {
             && *stakes_cache.stakes() == *other.stakes_cache.stakes()
             && epoch_stakes == &other.epoch_stakes
             && is_delta.load(Relaxed) == other.is_delta.load(Relaxed)
+            && reference_counts
+                .read()
+                .unwrap()
+                .as_deref()
+                .cloned()
+                .unwrap_or_default()
+                == other
+                    .reference_counts
+                    .read()
+                    .unwrap()
+                    .as_deref()
+                    .cloned()
+                    .unwrap_or_default()
             && *accounts_lt_hash.lock().unwrap() == *other.accounts_lt_hash.lock().unwrap()
             && *block_id.read().unwrap() == *other.block_id.read().unwrap()
             && is_alpenglow.load(Relaxed) == other.is_alpenglow()
@@ -785,6 +807,7 @@ impl BankFieldsToSerialize {
             accounts_data_len: u64::default(),
             versioned_epoch_stakes: HashMap::default(),
             accounts_lt_hash: AccountsLtHash(LtHash([0x7E57; LtHash::NUM_ELEMENTS])),
+            reference_counts: None,
             block_id: BlockId::default(),
         }
     }
@@ -979,6 +1002,7 @@ pub struct Bank {
     transaction_processor: TransactionBatchProcessor<BankForks>,
 
     /// Collected fee details
+    reference_credits: Mutex<reference_settlement::Credits>,
     collector_fee_details: RwLock<CollectorFeeDetails>,
 
     /// The compute budget to use for transaction execution.
@@ -994,6 +1018,8 @@ pub struct Bank {
     ///
     /// The value is only meaningful after freezing.
     accounts_lt_hash: Mutex<AccountsLtHash>,
+    /// Allocated on first use after reference-fee activation.
+    reference_counts: RwLock<Option<Box<ReferenceCounts>>>,
 
     /// Track progress of the asynchronous accounts lt hashing for this Bank.
     accounts_lt_hash_async_progress: Arc<AccountsLtHashAsyncProgress>,
@@ -1266,11 +1292,13 @@ impl Bank {
             accounts_data_size_delta_off_chain: AtomicI64::new(0),
             epoch_reward_status: EpochRewardStatus::default(),
             transaction_processor: TransactionBatchProcessor::default(),
+            reference_credits: Mutex::default(),
             collector_fee_details: RwLock::new(CollectorFeeDetails::default()),
             compute_budget: None,
             transaction_account_lock_limit: None,
             fee_structure: FeeStructure::default(),
             accounts_lt_hash: Mutex::new(AccountsLtHash(LtHash::identity())),
+            reference_counts: RwLock::default(),
             accounts_lt_hash_async_progress: Arc::new(AccountsLtHashAsyncProgress::new()),
             block_id: RwLock::new(None),
             expected_bank_hash: RwLock::new(None),
@@ -1332,7 +1360,14 @@ impl Bank {
 
         #[cfg(feature = "dev-context-only-utils")]
         {
-            bank.feature_set = Arc::new(feature_set.unwrap_or_default());
+            let mut features = feature_set.unwrap_or_default();
+            let reference_fees = &feature_set::holosol_reference_fees::ID;
+            if features.is_active(reference_fees)
+                && !crate::genesis_utils::genesis_feature_provisioned(genesis_config, reference_fees)
+            {
+                features.deactivate(reference_fees);
+            }
+            bank.feature_set = Arc::new(features);
         }
 
         #[cfg(not(feature = "dev-context-only-utils"))]
@@ -1515,11 +1550,13 @@ impl Bank {
             accounts_data_size_delta_off_chain: AtomicI64::new(0),
             epoch_reward_status: parent.epoch_reward_status.clone(),
             transaction_processor,
+            reference_credits: Mutex::default(),
             collector_fee_details: RwLock::new(CollectorFeeDetails::default()),
             compute_budget: parent.compute_budget,
             transaction_account_lock_limit: parent.transaction_account_lock_limit,
             fee_structure: parent.fee_structure.clone(),
             accounts_lt_hash: Mutex::new(parent.accounts_lt_hash.lock().unwrap().clone()),
+            reference_counts: RwLock::new(parent.child_reference_counts(slot)),
             accounts_lt_hash_async_progress: Arc::new(AccountsLtHashAsyncProgress::new()),
             block_id: RwLock::new(None),
             expected_bank_hash: RwLock::new(None),
@@ -2273,11 +2310,13 @@ impl Bank {
             epoch_reward_status: EpochRewardStatus::default(),
             transaction_processor: TransactionBatchProcessor::default(),
             // collector_fee_details is not serialized to snapshot
+            reference_credits: Mutex::default(),
             collector_fee_details: RwLock::new(CollectorFeeDetails::default()),
             compute_budget: runtime_config.compute_budget,
             transaction_account_lock_limit: runtime_config.transaction_account_lock_limit,
             fee_structure: FeeStructure::default(),
             accounts_lt_hash: Mutex::new(fields.accounts_lt_hash),
+            reference_counts: RwLock::new(fields.reference_counts),
             accounts_lt_hash_async_progress: Arc::new(AccountsLtHashAsyncProgress::new()),
             block_id: RwLock::new(fields.block_id),
             bank_hash_stats: AtomicBankHashStats::new(&fields.bank_hash_stats),
@@ -2375,6 +2414,7 @@ impl Bank {
             accounts_data_len: self.load_accounts_data_size(),
             versioned_epoch_stakes: self.epoch_stakes.clone(),
             accounts_lt_hash: self.accounts_lt_hash.lock().unwrap().clone(),
+            reference_counts: self.reference_snapshot(),
             block_id: self.block_id().expect("block id must be set"),
         }
     }
@@ -3273,6 +3313,7 @@ impl Bank {
         if *hash == Hash::default() {
             // finish up any deferred changes to account state
             self.distribute_transaction_fee_details();
+            self.settle_reference_credits();
             self.update_slot_history();
             self.run_incinerator();
 
@@ -3925,9 +3966,18 @@ impl Bank {
                 Err(e) => Err(e),
             });
 
-        self.rc
-            .accounts
-            .lock_accounts(txs.iter(), tx_results, tx_account_lock_limits)
+        self.rc.accounts.lock_accounts_with_program_locks(
+            txs.iter(),
+            tx_results,
+            tx_account_lock_limits,
+            self.requires_program_write_locks(),
+        )
+    }
+
+    /// Whether scheduling must serialize transactions that invoke the same outer program.
+    pub fn requires_program_write_locks(&self) -> bool {
+        self.feature_set
+            .is_active(&agave_feature_set::holosol_reference_fees::ID)
     }
 
     /// Prepare a locked transaction batch from a list of sanitized transactions.
@@ -4090,6 +4140,7 @@ impl Bank {
 
                 match processed_tx {
                     ProcessedTransaction::Executed(executed_tx) => {
+                        let fee = executed_tx.fee_details_for_status().total_fee();
                         let details = executed_tx.execution_details;
                         let post_simulation_accounts = executed_tx
                             .loaded_transaction
@@ -4100,7 +4151,7 @@ impl Bank {
                         (
                             post_simulation_accounts,
                             details.status,
-                            Some(executed_tx.loaded_transaction.fee_details.total_fee()),
+                            Some(fee),
                             details.log_messages,
                             details.return_data,
                             details.inner_instructions,
@@ -4191,7 +4242,10 @@ impl Bank {
         &self,
         txs_and_results: impl Iterator<Item = (&'a Tx, &'a Result<()>)> + Clone,
     ) {
-        self.rc.accounts.unlock_accounts(txs_and_results)
+        self.rc.accounts.unlock_accounts_with_program_locks(
+            txs_and_results,
+            self.requires_program_write_locks(),
+        )
     }
 
     pub fn mark_banks_removed(&self, slots: &[(Slot, BankId)]) {
@@ -4642,6 +4696,7 @@ impl Bank {
         let ((), update_transaction_statuses_us) =
             measure_us!(self.update_transaction_statuses(sanitized_txs, &processing_results));
 
+        self.commit_reference_fees(sanitized_txs, &processing_results);
         self.filter_program_errors_and_collect_fee_details(&processing_results);
 
         timings.saturating_add_in_place(ExecuteTimingType::StoreUs, store_accounts_us);
@@ -4671,10 +4726,10 @@ impl Bank {
                 match processing_result {
                     ProcessedTransaction::Executed(executed_tx) => {
                         let successful = executed_tx.was_successful();
+                        let fee_details = executed_tx.fee_details_for_status();
                         let execution_details = executed_tx.execution_details;
                         let LoadedTransaction {
                             accounts: loaded_accounts,
-                            fee_details,
                             rollback_accounts,
                             ..
                         } = executed_tx.loaded_transaction;
@@ -5568,6 +5623,7 @@ impl Bank {
             hash = hard_forked_hash;
         }
 
+        hash = self.bind_reference_counts(b"holosol/bank/reference-counts/v1", hash);
         let bank_hash_stats = self.bank_hash_stats.load();
 
         let total_us = measure_total.end_as_us();
@@ -5785,7 +5841,10 @@ impl Bank {
     ///
     /// This fn is used at startup to verify the bank was rebuilt correctly.
     pub fn get_snapshot_hash(&self) -> SnapshotHash {
-        SnapshotHash::new(self.accounts_lt_hash.lock().unwrap().0.checksum())
+        let accounts = SnapshotHash::new(self.accounts_lt_hash.lock().unwrap().0.checksum());
+        SnapshotHash(
+            self.bind_reference_counts(b"holosol/snapshot/reference-counts/v1", accounts.0),
+        )
     }
 
     /// Verifies bank hash and accounts after starting up from a snapshot.
@@ -6162,6 +6221,12 @@ impl Bank {
     }
 
     pub fn activate_feature(&mut self, id: &Pubkey) {
+        if *id == feature_set::holosol_reference_fees::ID
+            && !self.feature_set.is_active(id)
+            && !self.network_stake_provisioned(false)
+        {
+            return;
+        }
         let mut feature_set = Arc::make_mut(&mut self.feature_set).clone();
         feature_set.activate(id, 0);
         self.feature_set = Arc::new(feature_set);
@@ -6479,6 +6544,14 @@ impl Bank {
             if let Some(account) = self.get_account(feature_id)
                 && let Some(feature) = feature::state::from_account(&account)
             {
+                if *feature_id == feature_set::holosol_reference_fees::ID {
+                    let restoring_active = feature.activated_at.is_some_and(|start| start <= slot)
+                        && self.reference_counts.read().unwrap().is_some();
+                    if !self.network_stake_provisioned(restoring_active) {
+                        inactive.insert(*feature_id);
+                        continue;
+                    }
+                }
                 match feature.activated_at {
                     None if include_pending => {
                         // Feature activation is pending
@@ -6512,6 +6585,11 @@ impl Bank {
             return None;
         }
         // Feature will be active at the next epoch boundary
+        if *feature_id == feature_set::holosol_reference_fees::ID
+            && !self.network_stake_provisioned(false)
+        {
+            return None;
+        }
         let active_epoch = self.epoch + 1;
         Some(self.epoch_schedule.get_first_slot_in_epoch(active_epoch))
     }
@@ -6857,6 +6935,11 @@ impl AccountLoadCallback for Bank {
 }
 
 impl TransactionProcessingCallback for Bank {
+    fn reference_fee_counts(&self, program: &Pubkey, payer: &Pubkey) -> Option<(u64, u64)> {
+        self.requires_program_write_locks()
+            .then(|| self.reference_counts(payer, program))
+    }
+
     fn get_account_shared_data_if(
         &self,
         pubkey: &Pubkey,
@@ -6889,7 +6972,7 @@ impl Bank {
     fn new_from_fields_for_tests(
         bank_rc: BankRc,
         fields: BankFieldsToDeserialize,
-        feature_set: FeatureSet,
+        mut feature_set: FeatureSet,
         epoch_stakes: HashMap<Epoch, VersionedEpochStakes>,
         leader: SlotLeader,
         stakes_cache: StakesCache,
@@ -6934,11 +7017,19 @@ impl Bank {
         bank.epoch_stakes = epoch_stakes;
         bank.is_delta = AtomicBool::new(fields.is_delta);
         bank.cluster_type = Some(ClusterType::Development);
-        bank.feature_set = Arc::new(feature_set);
+
         bank.freeze_started = AtomicBool::new(fields.hash != Hash::default());
         bank.accounts_data_size_initial = accounts_data_size_initial;
         bank.transaction_processor = TransactionBatchProcessor::new_uninitialized(slot, epoch);
         bank.accounts_lt_hash = Mutex::new(fields.accounts_lt_hash);
+        let reference_fees = &feature_set::holosol_reference_fees::ID;
+        if feature_set.is_active(reference_fees)
+            && !bank.network_stake_provisioned(fields.reference_counts.is_some())
+        {
+            feature_set.deactivate(reference_fees);
+        }
+        bank.feature_set = Arc::new(feature_set);
+        bank.reference_counts = RwLock::new(fields.reference_counts);
         bank.bank_hash_stats = AtomicBankHashStats::new(&fields.bank_hash_stats);
         bank.refresh_slot_params_with_baseline(SlotParams::genesis_baseline(
             bank.ns_per_slot,

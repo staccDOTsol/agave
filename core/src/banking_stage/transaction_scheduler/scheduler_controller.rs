@@ -268,6 +268,10 @@ where
                 });
             }
             if bank_transition_status == BankTransitionStatus::Transitioned {
+                // All batches from the previous bank have released their locks.
+                self.scheduler.scheduling_common_mut().program_write_locks = decision
+                    .bank()
+                    .is_some_and(|bank| bank.requires_program_write_locks());
                 self.container.flush_held_transactions();
                 cost_pacer = decision.bank().map(|b| {
                     let cost_tracker = b.read_cost_tracker().unwrap();

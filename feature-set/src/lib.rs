@@ -1678,6 +1678,15 @@ pub mod loaderv3_programdata_size_floor {
     solana_pubkey::declare_id!("8whkDenELnfwYLirBc4Wb4H2Z1z5K7tiykpdxJS7cWg1");
 }
 
+/// Reference fees for attempted outer instructions, settled in native stake.
+pub mod holosol_reference_fees {
+    solana_pubkey::declare_id!("At8NA9X8k6bGp3PtHdhp1kMJKzia5wwK2DiCQKo1XdFr");
+    pub const REGISTRY: solana_pubkey::Pubkey =
+        solana_pubkey::pubkey!("48VmcJqcBoZFoiFw4CpgPzND2eMYtPHb67L69ptwcUW2");
+    pub const NETWORK_STAKE: solana_pubkey::Pubkey =
+        solana_pubkey::pubkey!("9t5JYz4VbCC4wFiWaTiBoSdkjbVRoaHHBX7veeBw3Bnp");
+}
+
 pub static FEATURE_NAMES: LazyLock<AHashMap<Pubkey, &'static str>> = LazyLock::new(|| {
     [
         (secp256k1_program_enabled::id(), "secp256k1 program"),
@@ -2824,6 +2833,7 @@ pub static FEATURE_NAMES: LazyLock<AHashMap<Pubkey, &'static str>> = LazyLock::n
             loaderv3_programdata_size_floor::id(),
             "Apply a minimum loaded data size to loader-v3 ProgramData accounts",
         ),
+        (holosol_reference_fees::id(), "Holosol v1 cumulative outer-instruction reference fees"),
         /*************** ADD NEW FEATURES HERE ***************/
         /***** ADD NEW FEATURE BOOL TO `FeatureSnapshot` *****/
     ]

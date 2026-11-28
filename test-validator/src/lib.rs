@@ -1429,14 +1429,19 @@ mod test {
     }
 
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-    async fn test_all_features_active_by_default() {
+    async fn test_provisioned_features_active_by_default() {
         let (test_validator, _payer) = TestValidatorGenesis::default_for_tests()
             .start_async()
             .await;
         let rpc_client = test_validator.get_async_rpc_client();
 
-        let active_features = FEATURE_NAMES.keys().copied().collect::<Vec<_>>();
-        assert_feature_accounts(&rpc_client, &active_features, &[]).await;
+        let reference_fees = agave_feature_set::holosol_reference_fees::ID;
+        let active_features: Vec<_> = FEATURE_NAMES
+            .keys()
+            .copied()
+            .filter(|id| *id != reference_fees)
+            .collect();
+        assert_feature_accounts(&rpc_client, &active_features, &[reference_fees]).await;
     }
 
     #[test]
@@ -1505,6 +1510,7 @@ mod test {
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn test_deactivate_features() {
         let mut control = FeatureSet::default().inactive().clone();
+        control.remove(&agave_feature_set::holosol_reference_fees::ID);
         let mut deactivate_features = Vec::new();
         [
             agave_feature_set::deprecate_rewards_sysvar::id(),

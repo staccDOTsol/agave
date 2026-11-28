@@ -3476,6 +3476,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "holosol-registry-interface"
+version = "0.1.0"
+
+[[package]]
 name = "home"
 version = "0.5.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -10177,6 +10181,7 @@ dependencies = [
  "crossbeam-queue",
  "crossbeam-utils",
  "dashmap",
+ "holosol-registry-interface",
  "imbl",
  "itertools 0.15.0",
  "libc",
@@ -10833,6 +10838,7 @@ dependencies = [
  "ahash 0.8.12",
  "env_logger",
  "libsecp256k1",
+ "holosol-registry-interface",
  "log",
  "prost 0.14.6",
  "protosol",

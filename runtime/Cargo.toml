@@ -53,6 +53,7 @@ stable-abi = [
 shuttle-test = ["dep:shuttle"]
 
 [dependencies]
+holosol-registry-interface = { path = "../holosol/registry/interface" }
 agave-bls-cert-verify = { workspace = true }
 agave-feature-set = { workspace = true }
 agave-fs = { workspace = true }

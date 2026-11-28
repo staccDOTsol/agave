@@ -1,7 +1,9 @@
 #[cfg(feature = "dev-context-only-utils")]
 use qualifier_attr::qualifiers;
 use {
-    solana_account::{AccountSharedData, ReadableAccount, state_traits::StateMutWincode as _},
+    solana_account::{
+        AccountSharedData, ReadableAccount, WritableAccount, state_traits::StateMutWincode as _,
+    },
     solana_instruction_error::InstructionError,
     solana_pubkey::Pubkey,
     solana_stake_interface::{
@@ -53,6 +55,21 @@ impl<T> StakeAccount<T> {
 }
 
 impl StakeAccount<Delegation> {
+    /// Rebuild the calculation view of a delegated account before a native
+    /// reference-fee deposit. Credits observed and stake authorities are retained.
+    pub(crate) fn with_reward_balances(&self, lamports: u64, principal: u64) -> Self {
+        let mut view = self.clone();
+        let StakeStateV2::Stake(_, stake, _) = &mut view.stake_state else {
+            unreachable!("StakeAccount<Delegation> contains delegated stake")
+        };
+        stake.delegation.stake = principal;
+        view.account.set_lamports(lamports);
+        view.account
+            .set_state(&view.stake_state)
+            .expect("same-size stake state");
+        view
+    }
+
     #[inline]
     #[cfg_attr(feature = "dev-context-only-utils", qualifiers(pub))]
     pub(crate) fn delegation(&self) -> &Delegation {

@@ -15,7 +15,7 @@ use {
     crossbeam_channel::{Receiver, Sender, TryRecvError},
     itertools::izip,
     solana_clock::Slot,
-    solana_runtime_transaction::transaction_with_meta::TransactionWithMeta,
+    solana_runtime_transaction::transaction_with_meta::{TransactionWithMeta, scheduling_locks},
 };
 
 const MAX_RECYCLED_BATCHES: usize = 1024;
@@ -168,6 +168,7 @@ pub(crate) struct SchedulingCommon<Tx> {
     pub(crate) finished_consume_work_receiver: Receiver<FinishedConsumeWork<Tx>>,
     pub(crate) in_flight_tracker: InFlightTracker,
     pub(crate) account_locks: ThreadAwareAccountLocks,
+    pub(crate) program_write_locks: bool,
     pub(crate) batches: Batches<Tx>,
 }
 
@@ -192,6 +193,7 @@ impl<Tx> SchedulingCommon<Tx> {
             finished_consume_work_receiver,
             in_flight_tracker: InFlightTracker::new(num_threads),
             account_locks: ThreadAwareAccountLocks::new(num_threads),
+            program_write_locks: false,
         }
     }
 
@@ -306,17 +308,7 @@ impl<Tx: TransactionWithMeta> SchedulingCommon<Tx> {
     fn complete_batch(&mut self, batch_id: TransactionBatchId, transactions: &[Tx]) {
         let thread_id = self.in_flight_tracker.complete_batch(batch_id);
         for transaction in transactions {
-            let account_keys = transaction.account_keys();
-            let account_locks = account_keys
-                .iter()
-                .enumerate()
-                .map(|(index, key)| (key, transaction.is_writable(index)))
-                .chain(
-                    transaction
-                        .implicit_read_locks()
-                        .iter()
-                        .map(|key| (key, false)),
-                );
+            let account_locks = scheduling_locks(transaction, self.program_write_locks);
             self.account_locks.unlock_accounts(account_locks, thread_id);
         }
     }

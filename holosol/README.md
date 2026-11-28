@@ -1,0 +1,151 @@
+# Holosol
+
+Give a byte two coordinates. One says what it contains. The other says how it differs from its neighbour. Lose the first and the neighbour can help recover it. Holosol uses that idea to store observations from a Solana validator. It uses another kind of relation to price execution. Two different payers who call the same program in one slot share a place in that program’s call sequence.
+
+This repository contains an Agave validator fork, a Geyser plugin, a standalone RPC reader and an sBPF beneficiary registry. Agave supplies networking, signature verification, execution, block production and consensus. The fork adds a reloadable leader filter and a feature-gated Bank accounting rule. The plugin and reader expose the relational representation. Validators can preserve Solana's signed transaction format throughout. The public feature, registry and network stake addresses were all absent from mainnet-beta at finalized slot **475,042,503** on 28 November 2026. This fork’s native Solana CLI also reported an inactive feature and `featureActivationAllowed: false` in a read-only mainnet check that day.
+
+## Who gets to change a balance?
+
+Consider two leaders in consecutive slots. The first declines a transaction. Other validators can verify its block without knowing what was in its inbox. The second includes a transaction and debits its payer another 45 lamports. Now every validator replaying that block must know why the debit is 45, who ultimately receives it, and which accounts and private counters to commit. A scheduler preference can explain the first block. The second requires agreement on the state transition.
+
+A SIMD provides a public record for specifying, debating and coordinating changes. Upstream's process calls for a SIMD for substantial protocol changes. A validator does not fetch a proposal, check an editorial approval or inspect a separate governance ballot before executing an instruction. This build announces Holosol under fork-local gossip client ID 0x484f. Upstream clients can carry that numeric ID as unknown. Readiness uses the separate feature-set identifier. Operators can distribute a fork independently, and other client teams can implement the same rule. That is the route around the formal proposal process. It puts the specification, cross-client testing, release coordination and consequences of a split directly in the hands of those operators. [SIMD-0001](https://github.com/solana-foundation/solana-improvement-documents/blob/main/proposals/0001-simd-process.md)
+
+```mermaid
+flowchart LR
+    message[Signed transaction] --> leader[Scheduled leader]
+    leader -->|Local filter| omit[Omit from this block]
+    leader -->|Include in chosen order| entries[Ledger entries]
+    gate[Feature state at this epoch] --> bank
+    entries --> bank[Each validator replays its Bank]
+    bank -->|Same counts, debits and credits| hash[Same bank hash]
+    hash --> votes[Stake-backed votes and finality]
+    bank -->|Different state transition| fork[Divergent fork]
+```
+
+| Stage | What the client actually does |
+| --- | --- |
+| An operator installs Holosol | The validator can observe immediately. The local ingress filter applies in its own leader slots. The compiled fee gate stays dormant on the current public ledger. |
+| Operators prepare a release | They agree on the gate ID, exact arithmetic, snapshot format and recipient invariants. They fund and delegate the published network stake account, remove its spend authorities and publish the registry program. Each client needs an implementation that reproduces the same Bank hash. |
+| Operators measure adoption | This checkout’s standard Solana feature CLI compares its feature-set identifier with identifiers reported by visible nodes. Its ordinary readiness check requires **at least 95% of active stake and at least 95% of visible RPC nodes** on the matching set. Advertising an identifier is evidence of readiness. It is neither a proof of executable contents nor a stake ballot recorded in each block. The CLI also has a force path, so this check is operational. [Agave feature CLI](../cli/src/feature.rs) |
+| The feature authority acts | The holder of the gate key signs a Solana feature activation. A pending feature account is ledger state. At an epoch transition the Bank processes pending features and records the activation slot. This fork also checks that the designated network stake has been provisioned. Downloads, contact-info counts or a run of winning leader slots do not themselves sign that transaction. [Bank feature transitions](../runtime/src/bank.rs) |
+| A scheduled leader builds the first affected block | Ordering chooses the ordinals. Replay executes the attempted calls and independently reproduces payer debits, stake credits, counters and bank hash. Validators running a different state transition can compute another hash and decline to vote for the block. Stake-weighted consensus determines which fork can make progress and finalize. |
+
+Readiness and leader scheduling answer different questions. The first estimates how much of the network can replay a change. The second tells a validator when it gets to publish an ordering. Skipping the standards meeting still leaves a release with the job of producing a block that a stake-backed network will finalize.
+
+To inspect both the gate and network readiness, build the Solana CLI from this checkout. Its feature table includes the release ID. The following command only reads cluster state.
+
+```sh
+cargo build --release --locked -p solana-cli --bin solana
+target/release/solana --url https://api.mainnet-beta.solana.com --output json feature status At8NA9X8k6bGp3PtHdhp1kMJKzia5wwK2DiCQKo1XdFr
+```
+
+## What is a reference?
+
+One reference is **one attempted outer instruction**, attributed to its signed message’s program ID. The same ID can appear several times in one transaction. Every outer program participates once the gate activates, including native programs, vote instructions and compute-budget instructions when execution reaches them. PDA registration affects only the allocation of proceeds.
+
+A router that invokes three programs by CPI contributes one outer call to the router. A transaction that directly invokes those three programs contributes three references. A failed outer instruction contributes one and stops the prefix. Instructions after it contribute zero. A transaction admitted as fees-only before entering the SVM contributes zero. An instruction failure normally keeps its ordinary fee and pays for the prefix it attempted using the rollback payer. If the actual post-execution surcharge is unaffordable the whole transaction is ineligible for inclusion. A rejected candidate advances neither counter. Simulating has no effect on the next transaction’s actual price.
+
+For each attempt, let **n** be the one-based ordinal for the program across the entire slot and **m** the one-based ordinal for this payer and program in the window. Window number is integer division of the slot number by 1,512,000. The slot count starts over on every new slot. The slow count starts over at the next window boundary, including across skipped slots. A fresh wallet calling a popular program inherits its global ordinal.
+
+| Release rule | Free region | Rate after the free region |
+| --- | --- | --- |
+| Global program in this slot | n ≤ 2 | min(10 × n², 10,000) basis points |
+| Payer and program in this window | m ≤ 16 | min(2 × m², 1,000) basis points |
+| Surcharge for this instruction | Take the larger rate | Round up (base signature fee × rate / 10,000) to whole lamports |
+
+The free regions apply independently. A payer’s seventeenth call in the window can cost money even if it is the first call in a fresh slot. The basis is the Bank’s signature fee, which includes chargeable precompile signatures. Priority bids and previously assessed surcharges stay outside the basis. A static fee quote for a signed message cannot know its final ordinal. Simulation reports a quote against the bank it ran on, and another transaction may land first. The fast coefficient of 10 is a release design choice. The fitting tool can explore other coefficients. Its output cannot change a running validator’s rule.
+
+**A worked slot.** Suppose the signature fee is 5,000 lamports and the slow rate is zero. Alice calls program A twice. Those attempts advance A to two at zero surcharge. Bob’s first transaction invokes A, B, A. Its three ordinals are A₃, B₁, A₄. The charges are 45, 0 and 80 lamports. Bob owes 125 in addition to his ordinary transaction fee. If A has an eligible stake beneficiary it receives 63 and network stake receives 62. If A has no eligible beneficiary, network stake receives all 125. Bob sends the same signed message in either case.
+
+**Two beneficiaries.** Suppose the actual instruction charges attributed to A and B total 45 and 80 respectively. The application pool is 63. A’s share is floor(63 × 45 / 125) = 22. B’s share is floor(63 × 80 / 125) = 40. Network stake gets 63, including the one-lamport division residue. If B has no eligible beneficiary, 103 goes to network stake and 22 to A. Splitting happens per transaction before slot totals are accumulated. There is no additional leader payment from this surcharge.
+
+## Making the order replayable
+
+A Solana instruction ordinarily declares a program read-only. Once an ordinal affects price, two transactions invoking that program have a shared write dependency even when their payers and data accounts are disjoint. The active Bank therefore treats the outer program as a writer **for scheduling**. It uses IDs already present in the sanitized message. Program execution still sees the original account permissions. In a worker batch, later transactions see the accepted prefix of the batch. Across batches the scheduler holds conflicting locks through record and commit. Disjoint sets of programs can still execute in parallel. Widely used outer programs now serialize far more traffic, which directly affects throughput. [Runtime transaction lock view](../runtime-transaction/src/transaction_with_meta.rs) · [SVM accounting](../svm/src/reference_fees.rs)
+
+The payer is debited against the execution result. The Bank holds routing credits in memory until the slot freezes, where destinations can be written safely without adding them to any signed instruction. It reads the canonical registration and checks the actual stake owner, withdraw authority and recorded minimum lockup before crediting it. A missing or invalid beneficiary sends its share to network stake. A delegated recipient’s delegated principal grows with the credit. An initialized recipient holds the new balance until its authority delegates. The fixed network stake becomes a protocol-reserved account when the feature activates. Freeze applies these credits once before finishing the accounts hash. [Bank settlement](../runtime/src/bank/reference_settlement.rs) · [Reserved accounts](../reserved-account-keys/src/lib.rs)
+
+Each fork owns its counts. A child Bank starts with fresh slot ordinals and inherits the parent’s weekly map while it is in the same window. Only admitted transactions advance those maps. During partitioned epoch rewards, accounts that receive a top-up retain their original reward-calculation balances until distribution completes. A restart can therefore reproduce the prior reward calculation while retaining the newly delegated principal. Active full and incremental snapshots carry ordered counts so a restart partway through the window has the same next ordinal. Domain-separated commitments bind the counts into both the Bank hash and the active snapshot identity. Dormant banks use the upstream hash path. The size of the weekly map grows with the distinct payer/program pairs in that window. Production limits for the weekly map and the full-byte archive still need measurements across a complete window at mainnet load. [Fork and snapshot state](../runtime/src/bank/reference_counts.rs)
+
+## Who receives the stake?
+
+| Release identity | Public key |
+| --- | --- |
+| Agave feature account | `At8NA9X8k6bGp3PtHdhp1kMJKzia5wwK2DiCQKo1XdFr` |
+| Beneficiary registry program | `48VmcJqcBoZFoiFw4CpgPzND2eMYtPHb67L69ptwcUW2` |
+| Network stake | `9t5JYz4VbCC4wFiWaTiBoSdkjbVRoaHHBX7veeBw3Bnp` |
+
+A keypair fixes an address. It supplies neither its account balance nor a vote delegation. Before public activation, an operator must fund the designated account to cover rent and delegated principal, delegate to the published vote account, and assign both its stake and withdrawal authorities to Solana’s incinerator. A zero or incinerator lockup custodian satisfies the release check. These details matter because stake credited to an ordinary wallet remains spendable. The registry deployment should be immutable so operators and applicants can verify its authority rules against the published program. [Release constants](../feature-set/src/lib.rs) · [Beneficiary program and client](registry/README.md)
+
+An existing upgradeable program’s authority can enroll it in a separate setup transaction. The registry verifies loader authority and creates a head PDA and an interval PDA. Knowing their seeds alone grants no right to someone else’s proceeds. Programs that support signing for the enrollment PDA can authorize the call via CPI. An immutable program with neither path can continue operating and paying the universal fee. Initial enrollment takes effect next slot. An exit requested in window j takes effect at the start of j + 2. The registry admits a new registration after one further full window and retains the old interval for historical checks. No trader or integrator has to add these PDAs to an existing transaction. [Registry instructions, seeds and worked commands](registry/README.md)
+
+**Why lamports?** Every priced transaction already identifies its fee payer, and native stake accepts SOL. An in-kind fee makes sense for a token transfer with a known mint, amount and source account. An arbitrary outer instruction might involve several mints or no tokens at all. Selecting a mint or converting inventory into native stake would require extra authority, a valuation rule and extra writable accounts. Charging both can charge the same action twice if a mint already applies its own transfer fee. This validator uses lamports for the universal rule. A wrapped SOL ATA holds tokens and plays a different role from a native stake account.
+
+## Jarett Dunn’s three proposals at the validator layer
+
+| Source | Detail carried into the validator |
+| --- | --- |
+| [Agave #16377](https://github.com/anza-xyz/agave/pull/16377) | The internal leader ingress workers merge a reloadable set with static filter keys. `AGAVE_BLOCKED_PROGRAM_IDS_FILE` names the env file whose `AGAVE_BLOCKED_PROGRAM_IDS` value contains comma- or whitespace-separated base58 keys. A bad key or unreadable file preserves the previous valid list. The native loader polls at five seconds. Lookup-table addresses participate. This changes admission at that leader and has no effect on replay validity. External block builders need their own filtering integration. |
+| [Token-2022 #1508](https://github.com/solana-program/token-2022/pull/1508) | The mint-level repetition schedule becomes a Bank-level schedule on attempted outer program calls. The mint-specific transfer amount gives way to a native signature-fee basis. Program beneficiary registration and stake-account validation carry over. |
+| [Token-wrap #694](https://github.com/solana-program/token-wrap/pull/694) | A share’s claim is its fraction of a reserve at the instant of conversion. Here the reserve is the transaction’s app pool, the supply is its total fee weight and each program holds its contributed weight. Checked integer arithmetic and floor division preserve the residual for network stake. The reference vault additionally implements wrap, unwrap, donations and burns at reserve/supply for comparison with the original proposal. [Registry arithmetic](registry/interface/src/lib.rs) · [Rate vault](src/policy/vault.rs) |
+
+### Reading the whole EIP-8429 discussion
+
+The 14 publicly returned posts run from 1 through 12, then 14 and 15. The opening proposal and authorship disclosure identify the mechanism and its empirical work. The next exchange distinguishes a client-maintained sequence across transactions from a gas-consuming loop inside one contract. The Multicall discussion explains why the Ethereum draft distinguished read-only calls. The revocation exchange replaces permanent enrollment with a public delayed exit and cooldown. The revert discussion establishes that a call can consume a live-state observation even when its writes roll back. The final exchanges address wallet rotation, ordinary traffic in a busy block, off-chain simulation and trades settled through batching or netting. [Complete discussion](https://ethereum-magicians.org/t/eip-8429-escalating-gas-for-repeated-calls/29798) · [Final author clarification](https://ethereum-magicians.org/t/eip-8429-escalating-gas-for-repeated-calls/29798/15)
+
+Holosol follows the final revision’s removal of the per-wallet exemption on the fast counter. Its Solana adaptation makes pricing universal and leaves only beneficiary enrollment optional. The EVM draft’s opted-in contract and call-depth rules therefore give different incidence. Solana’s outer-program boundary also means a CPI-heavy aggregator can settle many economic operations in a single counted instruction. The validator can price the instruction that landed. It cannot infer the number of intents netted off-chain. Two cheap calls can be an entire strategy. Any assessment of the economic effect has to include busy ordinary users and the chain’s actual slot cadence. [Pinned EIP revision](https://github.com/staccDOTsol/YIPs/blob/68c1fd601e707bdf73a9d2233d90a821c6b88e6b/EIPS/eip-8429.md)
+
+## The holographic representation
+
+Each nibble chooses one of sixteen codewords in the extended binary Hamming code H8. Construction A gives a scaled E8 lattice. The local coordinate holds H8(x). Its partner holds H8(x XOR previous), with the last nibble joined back to the first. The differences determine the ring up to a common four-bit translation. One anchor resolves that ambiguity. Minimum distance four allows single-bit correction per word, and intact neighbour relations sometimes recover a lost word. Checksummed records, interleaved parity groups and redundant headers let the file decoder repair some larger erasures. The raw codec costs four bytes per input byte before framing and parity. [Codec](src/e8.rs) · [File format](src/file.rs)
+
+A site is a 32-byte identity. Edges have a kind, source, destination and weight. A payer points to a transaction with the actual reported fee. Transactions point to the programs they invoke and accounts they request. Blocks point to parents. BLAKE3 expands a term into 1,024 little-endian 16-bit coordinates. Mixing a term in or out updates a lattice hash without rereading every relation. The screen has one factor for account terms and another for relational terms. A commitment lets the reader compare two sets of observations. Recovering individual items requires their stored records.
+
+The reader keeps candidate branches above its root. Finalization selects a parent-linked path, incorporates its edges and removes losing candidates. It saves the root and a previous generation in repairable files. RPC supplies availability, finality, lookup resolution and fee metadata. The reader verifies message signatures locally and checks parent hashes. The Geyser archive keeps complete native account fields and data, including deletions, and the exact signed transaction wire bytes in E8-encoded pages. The reader can extract one transaction by index or reconstruct an account from a startup base and its chain of rooted updates. Agave’s native AccountsDB and the public Solana network retain their native formats. [Screen](src/screen.rs) · [Forks and durable roots](src/store.rs) · [Geyser host, configuration and format](geyser/README.md)
+
+Bryce Weiner’s *Little Bangs* proposes an E8 × E8 encoding across scales. His causal-diamond paper describes information at the boundary of a region between two events. The two-coordinate code and the root-to-tip fork structure are engineering interpretations of those ideas. Their claims here can be tested with known vectors, damaged files and divergent banks. The physical rate in Weiner’s cosmological work also has a published correction. Holosol’s clock is the slot number. [Little Bangs](https://ipipublishing.org/index.php/ipil/article/view/177) · [Causal diamonds](https://ipipublishing.org/index.php/ipil/article/view/269) · [Erratum](https://doi.org/10.59973/ipil.324)
+
+There is a narrower lesson from the cryptography research. Anthropic’s HAWK result used structure particular to that signature scheme. OpenAI’s work on closest-vector problems studies hardness in a different representation. A change of coordinates can expose structure worth inspecting. Holosol uses that insight for encoding and repair. Transaction authentication continues to use Solana signatures. [Anthropic research](https://www.anthropic.com/research/discovering-cryptographic-weaknesses) · [OpenAI research](https://openai.com/index/ten-advances-in-mathematics/)
+
+## Why Agave, and where else this can run
+
+| Client or builder | Natural integration point |
+| --- | --- |
+| Agave | This checkout exposes both sides of the contract in Rust. BankingStage controls admission. SVM and Bank own debit, replay, settlement and snapshots. A Geyser plugin can observe those results independently. [Agave](https://github.com/anza-xyz/agave) |
+| Jito-Solana | Its Agave lineage makes the runtime port plausible. Its block engine and bundle paths also need identical intra-bundle ordinals and all-or-nothing rollback on rejection. A relay alone cannot change what a non-Jito validator computes. [Jito architecture](https://docs.jito.wtf/lowlatencytxnsend/) |
+| Harmonic | Salsa is its Agave fork and Samba its Firedancer fork. A builder can choose FIFO, fee-based or another order. Both validator back ends still need the same execution and snapshot semantics for whichever candidate the leader picks. [Harmonic’s clients](https://www.harmonic.gg/validators) |
+| Firedancer | The independent C client is already on mainnet. Its published FAQ identifies v26.11.1 and distinguishes full Firedancer from the earlier Frankendancer hybrid. A port needs C equivalents for locking, failed prefixes, fee reporting, stake updates, reward distribution and snapshot commitments. Shared wire and hash vectors are the acceptance test. [Firedancer FAQ](https://docs.firedancer.io/guide/faq.html) · [Mainnet validator report](https://reports.firedancer.io/) |
+| leansol | A useful example of independent execution and replay in Lean, with separate networking, verification and VM components. Comparing bank hashes across implementations is especially relevant here. A Holosol rule implemented by only one client still needs independent replay evidence. [leansol](https://leansvm.com/) · [Source](https://github.com/MidTermDev/lean-Solana-client) |
+
+## Run it from the repository root
+
+The following commands query data, exercise the local code or build binaries. The standalone CLI defaults to mainnet-beta for reads. Registry deployment, funding, voting and activation each require a separate operator action.
+
+```sh
+cargo test --locked --manifest-path holosol/Cargo.toml
+cargo run --locked --release --manifest-path holosol/Cargo.toml -- encode 4f4b
+cargo run --locked --release --manifest-path holosol/Cargo.toml -- feature-status
+cargo run --locked --release --manifest-path holosol/Cargo.toml -- follow --blocks 2 --state ./holosol-mainnet-state
+cargo run --locked --release --manifest-path holosol/Cargo.toml -- fit --target-bps 10000 --slots 3 --end-slot 475038042
+cargo build --locked --release --bin agave-validator
+```
+
+Repeat the follower command with the same state directory to resume. Use a separate directory per cluster. `--registry PROGRAM_ID` resolves finalized historical registrations from an actual deployment. `--programs FILE` accepts a JSON object mapping base58 program IDs to native stake addresses for a local scenario. Both modes estimate allocations. The native Bank authenticates settlement from the fork’s own account state. The reader’s short replay starts with empty slow counts, so exact historical pricing needs the beginning of the window or the native Bank snapshot. Use `--lamports-per-signature` when replaying a cluster with a different schedule. [Follower](src/follow.rs) · [Calibration](src/fit.rs)
+
+The three-slot mainnet sample ending at 475,038,042 contained **984 transactions and 2,687 attempted outer instructions**. With a budget equal to the sample’s total reported fees and the mainnet signature basis, fitting returned a fast coefficient of 1,112 bp and 12,532,123 modeled surcharge lamports. Of the payers with one, two, and at least three sampled calls, 14/22, 13/21 and 289/293 incurred a modeled charge. Those are sample counts under that fit. They establish neither a network-wide rate nor the amount collected on the public chain. The native release coefficient above is 10.
+
+Build the matching Geyser library with `cargo build --locked --release --manifest-path holosol/geyser/Cargo.toml`. The validator entry point is `holosol validator --archive DIR -- AGAVE_ARGUMENTS`. Put the validator identity, ledger, entrypoints and other ordinary Agave arguments after the separator. The launcher creates the Geyser configuration in the archive directory and starts the real validator. It looks beside its executable first. In a checkout it uses the matching debug or release validator and the release Geyser library. `HOLOSOL_VALIDATOR_BIN` and `HOLOSOL_GEYSER_LIB` select explicit builds. A service that already starts Agave can pass the documented configuration directly with `--geyser-plugin-config`. For the registry, the integration test runs a loopback validator and exercises an existing Memo program, stake-account checks, enrollment and exit. The native fee tests run inside this checkout’s Bank and SVM. [Geyser instructions](geyser/README.md) · [Registry instructions](registry/README.md)
+
+
+The checkout also includes a loopback acceptance test that provisions the release addresses in a disposable genesis, starts this fork’s actual validator, enrolls an unmodified Memo program and submits four Memo instructions in one signed transaction. It checks the RPC-reported fee, the payer balance, the beneficiary credit and the network allocation. Pass a matching Geyser library to recover and compare the exact signed bytes and changed stake account. Add `--follower /path/to/holosol` to start the active node through the validator launcher and independently reconstruct the 63-lamport allocation from finalized RPC. Python with `solders` and the `solana` CLI are required.
+
+```sh
+cargo build --locked -p agave-validator --bins
+python3 holosol/tests/native_validator.py --plugin holosol/geyser/target/release/libholosol_geyser.so
+```
+
+### Verification on 28 November 2026
+
+The running fork charged an ordinary 5,000-lamport signature fee plus 125 lamports on four top-level Memo instructions. The enrolled stake account gained 63. The network allocation was 62. The independent RPC reader estimated the same application credit, and Geyser returned the exact signed transaction and the updated stake account bytes. The fixture creates its own local SOL and never contacts a public cluster.
+
+The Agave runtime library finished with 837 tests passing and two ignored. Its existing bank-hash fixtures still match before activation. The banking-stage regression races two workers on one leader Bank, captures their PoH entries and replays them on an independent Bank with two workers. It checks payer balances, frozen bank hashes and rejection of an unaffordable entry. A separate cold-start test restored the full account archive from a slot-100 validator snapshot and compared the blockhash and a 1,024-byte account against finalized RPC. [Producer and replay test](../core/src/banking_stage/consumer.rs) · [Native acceptance test](tests/native_validator.py) · [Archive restart test](geyser/tests/snapshot.py)

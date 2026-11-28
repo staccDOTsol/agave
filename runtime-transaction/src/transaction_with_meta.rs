@@ -45,6 +45,40 @@ pub fn implicit_read_locks(account_keys: AccountKeys<'_>) -> impl Iterator<Item 
         .filter(move |address| !account_keys.iter().any(|key| key == address))
 }
 
+/// Account access for scheduling and inter-batch locking. An active global
+/// reference fee serializes outer invocations of each program. The runtime
+/// still enforces the writability encoded by the signed message in the SVM.
+pub fn scheduling_locks<T: TransactionWithMeta>(
+    transaction: &T,
+    program_write_locks: bool,
+) -> impl Iterator<Item = (&Pubkey, bool)> + Clone {
+    // Instruction account indices are u8. Scanning the instruction stream once
+    // avoids re-reading v1's variable-length instructions for every address.
+    let mut invoked = [0_u64; 4];
+    if program_write_locks {
+        for ix in transaction.instructions_iter() {
+            let index = usize::from(ix.program_id_index);
+            invoked[index / 64] |= 1 << (index % 64);
+        }
+    }
+    transaction
+        .account_keys()
+        .iter()
+        .enumerate()
+        .map(move |(index, key)| {
+            let program = invoked
+                .get(index / 64)
+                .is_some_and(|bits| bits & (1 << (index % 64)) != 0);
+            (key, transaction.is_writable(index) || program)
+        })
+        .chain(
+            transaction
+                .implicit_read_locks()
+                .iter()
+                .map(|key| (key, false)),
+        )
+}
+
 pub fn writable_accounts(transaction: &impl SVMMessage) -> impl Iterator<Item = &Pubkey> + Clone {
     transaction
         .account_keys()

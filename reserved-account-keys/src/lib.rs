@@ -168,6 +168,10 @@ static RESERVED_ACCOUNTS: std::sync::LazyLock<Vec<ReservedAccount>> =
             ReservedAccount::new_active(sysvar::slot_history::id()),
             ReservedAccount::new_active(sysvar::stake_history::id()),
             // other
+            ReservedAccount::new_pending(
+                agave_feature_set::holosol_reference_fees::NETWORK_STAKE,
+                agave_feature_set::holosol_reference_fees::ID,
+            ),
             ReservedAccount::new_active(native_loader::id()),
             ReservedAccount::new_active(sysvar::id()),
         ]

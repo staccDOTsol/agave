@@ -849,6 +849,214 @@ mod tests {
     }
 
     #[test]
+    fn test_reference_fee_record_and_replay() {
+        use {
+            solana_entry::{entry::Entry, poh::Poh},
+            solana_ledger::blockstore_processor::{
+                BlockstoreProcessorError, process_entries_for_tests,
+            },
+            solana_runtime::{
+                genesis_utils::provision_reference_network_stake,
+                installed_scheduler_pool::{
+                    BankWithScheduler, InstalledSchedulerPool, SchedulingContext,
+                },
+            },
+            solana_unified_scheduler_pool::DefaultSchedulerPool,
+            std::{
+                sync::Barrier,
+                thread,
+                time::{Duration, Instant},
+            },
+        };
+
+        let GenesisConfigInfo {
+            mut genesis_config,
+            voting_keypair,
+            validator_pubkey,
+            ..
+        } = create_genesis_config_with_leader(
+            100_000_000,
+            &Pubkey::new_unique(),
+            bootstrap_validator_stake_lamports(),
+        );
+        provision_reference_network_stake(&mut genesis_config, &voting_keypair.pubkey());
+        const BASE: u64 = 5_000;
+        const BALANCE: u64 = 10_000_000;
+        genesis_config.fee_rate_governor = solana_fee_calculator::FeeRateGovernor::new(BASE, 0);
+        let payers = [
+            Keypair::new(),
+            Keypair::new(),
+            Keypair::new(),
+            Keypair::new(),
+        ];
+        let poor = Keypair::new();
+        for payer in payers.iter().chain([&poor]) {
+            genesis_config.accounts.insert(
+                payer.pubkey(),
+                solana_account::Account::empty(BALANCE, &system_program::id()),
+            );
+        }
+        let make_child = || {
+            let (parent, forks) = Bank::new_with_bank_forks_for_tests(&genesis_config);
+            let leader = SlotLeader {
+                id: validator_pubkey,
+                vote_address: voting_keypair.pubkey(),
+            };
+            let bank = Bank::new_from_parent_with_bank_forks(&forks, parent, leader, 1);
+            (bank, forks)
+        };
+        let (producer, _producer_forks) = make_child();
+        let (replay, _replay_forks) = make_child();
+        let (sender, mut receiver) = record_channels(true);
+        receiver.restart(producer.bank_id());
+        let barrier = Barrier::new(2);
+        // Race two real banking consumers with disjoint signed account sets. Their shared
+        // outer program orders the batches through record and commit. Either worker can win.
+        thread::scope(|scope| {
+            for pair in payers.chunks_exact(2) {
+                let sender = sender.clone();
+                let producer = &producer;
+                let barrier = &barrier;
+                scope.spawn(move || {
+                    let transactions = sanitize_transactions(
+                        pair.iter()
+                            .map(|payer| {
+                                system_transaction::transfer(
+                                    payer,
+                                    &Pubkey::new_unique(),
+                                    1_000_000,
+                                    producer.last_blockhash(),
+                                )
+                            })
+                            .collect(),
+                    );
+                    let consumer = Consumer::new(
+                        Committer::new(None, None),
+                        TransactionRecorder::new(sender),
+                        None,
+                    );
+                    barrier.wait();
+                    let deadline = Instant::now() + Duration::from_secs(10);
+                    loop {
+                        let details = consumer
+                            .process_and_record_transactions(producer, &transactions)
+                            .execute_and_commit_transactions_output
+                            .commit_transactions_result
+                            .unwrap();
+                        if details.iter().all(|status| {
+                            matches!(
+                                status,
+                                CommitTransactionDetails::Committed { result: Ok(()), .. }
+                            )
+                        }) {
+                            break;
+                        }
+                        assert!(
+                            details.iter().all(|status| matches!(
+                                status,
+                                CommitTransactionDetails::NotCommitted(
+                                    TransactionError::AccountInUse
+                                )
+                            )),
+                            "{details:?}"
+                        );
+                        assert!(Instant::now() < deadline);
+                        thread::yield_now();
+                    }
+                });
+            }
+        });
+
+        // The transaction can spend its balance after the base fee, but does not cover
+        // the fifth system-program call. A leader excludes it from the recorded stream.
+        let invalid = system_transaction::transfer(
+            &poor,
+            &Pubkey::new_unique(),
+            BALANCE - BASE,
+            producer.last_blockhash(),
+        );
+        let consumer = Consumer::new(
+            Committer::new(None, None),
+            TransactionRecorder::new(sender),
+            None,
+        );
+        let rejected = consumer
+            .process_and_record_transactions(
+                &producer,
+                &sanitize_transactions(vec![invalid.clone()]),
+            )
+            .execute_and_commit_transactions_output
+            .commit_transactions_result
+            .unwrap();
+        assert_eq!(
+            rejected,
+            vec![CommitTransactionDetails::NotCommitted(
+                TransactionError::InsufficientFundsForFee
+            )]
+        );
+        receiver.shutdown();
+        let mut poh = Poh::new(producer.last_blockhash(), None);
+        let mut entries: Vec<_> = receiver
+            .drain()
+            .map(|record| {
+                let entry = poh.record(record.mixin).unwrap();
+                Entry {
+                    num_hashes: entry.num_hashes,
+                    hash: entry.hash,
+                    transactions: record.transactions,
+                }
+            })
+            .collect();
+        assert_eq!(entries.len(), 2);
+        let mut previous = producer.last_blockhash();
+        for entry in &entries {
+            assert!(entry.verify(&previous));
+            previous = entry.hash;
+        }
+        let pool = DefaultSchedulerPool::new_for_verification(Some(2), None, None, None);
+        let replay_entries = |replay: &Arc<Bank>, entries| {
+            let scheduler = pool
+                .take_scheduler(SchedulingContext::new(replay.clone()))
+                .unwrap();
+            let bank = BankWithScheduler::new(replay.clone(), Some(scheduler));
+            process_entries_for_tests(&bank, entries)
+        };
+        replay_entries(&replay, entries.clone()).unwrap();
+        let mut txs = entries.iter().flat_map(|e| &e.transactions);
+        for charge in [0, 0, 45, 80] {
+            let payer = txs.next().unwrap().message.static_account_keys()[0];
+            assert_eq!(
+                producer.get_balance(&payer),
+                BALANCE - 1_000_000 - BASE - charge
+            );
+            assert_eq!(replay.get_balance(&payer), producer.get_balance(&payer));
+        }
+        assert!(txs.next().is_none());
+        producer.freeze();
+        replay.freeze();
+        assert_eq!(producer.hash(), replay.hash());
+
+        // A correctly signed, hash-valid ledger entry containing the same rejected
+        // candidate invalidates replay of that slot.
+        let invalid_entry = Entry::new(&previous, 1, vec![invalid.clone()]);
+        assert!(invalid_entry.verify(&previous));
+        let (invalid_fork, _forks) = make_child();
+        entries.push(invalid_entry);
+        assert_matches!(
+            replay_entries(&invalid_fork, entries),
+            Err(BlockstoreProcessorError::InvalidTransaction(
+                TransactionError::InsufficientFundsForFee
+            ))
+        );
+        assert!(
+            invalid_fork
+                .get_signature_status(&invalid.signatures[0])
+                .is_none()
+        );
+        assert_eq!(invalid_fork.get_balance(&poor.pubkey()), BALANCE);
+    }
+
+    #[test]
     fn test_bank_nonce_update_blockhash_queried_before_transaction_record() {
         let TestFrame {
             mint_keypair,

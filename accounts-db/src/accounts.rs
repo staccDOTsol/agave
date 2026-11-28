@@ -21,7 +21,7 @@ use {
     solana_clock::Slot,
     solana_message::v0::LoadedAddresses,
     solana_pubkey::Pubkey,
-    solana_runtime_transaction::transaction_with_meta::TransactionWithMeta,
+    solana_runtime_transaction::transaction_with_meta::{TransactionWithMeta, scheduling_locks},
     solana_slot_hashes::SlotHashes,
     solana_svm_transaction::message_address_table_lookup::SVMMessageAddressTableLookup,
     solana_transaction::sanitized::SanitizedTransaction,
@@ -38,32 +38,6 @@ use {
 };
 
 pub type PubkeyAccountSlot = (Pubkey, AccountSharedData, Slot);
-
-struct TransactionAccountLocksIterator<'a, T: TransactionWithMeta> {
-    transaction: &'a T,
-}
-
-impl<'a, T: TransactionWithMeta> TransactionAccountLocksIterator<'a, T> {
-    pub(crate) fn new(transaction: &'a T) -> Self {
-        Self { transaction }
-    }
-
-    pub(crate) fn accounts_with_is_writable(
-        &self,
-    ) -> impl Iterator<Item = (&'a Pubkey, bool)> + Clone + use<'a, T> {
-        self.transaction
-            .account_keys()
-            .iter()
-            .enumerate()
-            .map(|(index, key)| (key, self.transaction.is_writable(index)))
-            .chain(
-                self.transaction
-                    .implicit_read_locks()
-                    .iter()
-                    .map(|key| (key, false)),
-            )
-    }
-}
 
 /// This structure handles synchronization for db
 #[derive(Debug)]
@@ -463,6 +437,17 @@ impl Accounts {
         results: impl Iterator<Item = Result<()>>,
         tx_account_lock_limits: TransactionAccountLockLimits,
     ) -> Vec<Result<()>> {
+        self.lock_accounts_with_program_locks(txs, results, tx_account_lock_limits, false)
+    }
+
+    #[must_use]
+    pub fn lock_accounts_with_program_locks<'a>(
+        &self,
+        txs: impl Iterator<Item = &'a (impl TransactionWithMeta + 'a)>,
+        results: impl Iterator<Item = Result<()>>,
+        tx_account_lock_limits: TransactionAccountLockLimits,
+        program_write_locks: bool,
+    ) -> Vec<Result<()>> {
         // Validate the account locks, then get keys and is_writable if successful validation.
         // We collect to fully evaluate before taking the account_locks mutex.
         let validated_batch_keys = txs
@@ -473,7 +458,7 @@ impl Accounts {
                         let limit = tx_account_lock_limits.for_version(tx.version())?;
                         validate_account_locks(tx.account_keys(), limit)
                     })
-                    .map(|_| TransactionAccountLocksIterator::new(tx).accounts_with_is_writable())
+                    .map(|_| scheduling_locks(tx, program_write_locks))
             })
             .collect::<Vec<_>>();
 
@@ -486,6 +471,14 @@ impl Accounts {
         &self,
         txs_and_results: impl Iterator<Item = (&'a Tx, &'a Result<()>)> + Clone,
     ) {
+        self.unlock_accounts_with_program_locks(txs_and_results, false)
+    }
+
+    pub fn unlock_accounts_with_program_locks<'a, Tx: TransactionWithMeta + 'a>(
+        &self,
+        txs_and_results: impl Iterator<Item = (&'a Tx, &'a Result<()>)> + Clone,
+        program_write_locks: bool,
+    ) {
         if !txs_and_results.clone().any(|(_, res)| res.is_ok()) {
             return;
         }
@@ -494,8 +487,7 @@ impl Accounts {
         debug!("bank unlock accounts");
         for (tx, res) in txs_and_results {
             if res.is_ok() {
-                let tx_account_locks = TransactionAccountLocksIterator::new(tx);
-                account_locks.unlock_accounts(tx_account_locks.accounts_with_is_writable());
+                account_locks.unlock_accounts(scheduling_locks(tx, program_write_locks));
             }
         }
     }
@@ -766,6 +758,45 @@ mod tests {
         let results =
             accounts.lock_accounts([tx].iter(), [Ok(())].into_iter(), TEST_ACCOUNT_LOCK_LIMITS);
         assert_eq!(results[0], Err(TransactionError::AccountLoadedTwice));
+    }
+
+    #[test_case::test_case(false; "ordinary_program_reads")]
+    #[test_case::test_case(true; "outer_program_writes")]
+    fn test_outer_program_lock_across_batches(program_write_locks: bool) {
+        let accounts = Accounts::new(Arc::new(AccountsDb::default_for_tests()));
+        let batch = [
+            sanitized_tx_from_metas(vec![]),
+            sanitized_tx_from_metas(vec![]),
+        ];
+        let next = [sanitized_tx_from_metas(vec![])];
+        // Distinct fee payers share only the invoked program. Execution still
+        // sees it readonly. References within a single batch execute in order.
+        assert!(!batch[0].is_writable(1));
+        let lock = |txs: &[RuntimeTransaction<SanitizedTransaction>]| {
+            accounts.lock_accounts_with_program_locks(
+                txs.iter(),
+                txs.iter().map(|_| Ok(())),
+                TEST_ACCOUNT_LOCK_LIMITS,
+                program_write_locks,
+            )
+        };
+        let locked = lock(&batch);
+        assert_eq!(locked, [Ok(()), Ok(())]);
+        let concurrent = lock(&next);
+        assert_eq!(
+            concurrent[0],
+            if program_write_locks {
+                Err(TransactionError::AccountInUse)
+            } else {
+                Ok(())
+            }
+        );
+        accounts
+            .unlock_accounts_with_program_locks(next.iter().zip(&concurrent), program_write_locks);
+        accounts.unlock_accounts_with_program_locks(batch.iter().zip(&locked), program_write_locks);
+        let retried = lock(&next);
+        assert_eq!(retried, [Ok(())]);
+        accounts.unlock_accounts_with_program_locks(next.iter().zip(&retried), program_write_locks);
     }
 
     #[test_case::test_case(None; "implicit_read_only")]

@@ -818,7 +818,7 @@ mod tests {
             check_result_sender,
             bank_forks.read().unwrap().sharable_banks(),
             SharedLeaderState::new(0, None, None),
-            filter_keys,
+            Arc::new(arc_swap::ArcSwap::new(filter_keys)),
         );
         let receive_and_buffer = TransactionViewReceiveAndBuffer::new(
             receiver,

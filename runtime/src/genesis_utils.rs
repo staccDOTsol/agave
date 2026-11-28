@@ -415,7 +415,7 @@ fn do_activate_all_features<const IS_ALPENGLOW: bool>(genesis_config: &mut Genes
     // Activate all features at genesis in development mode
     for feature_id in FeatureSet::default().inactive() {
         if IS_ALPENGLOW || *feature_id != agave_feature_set::alpenglow::id() {
-            activate_feature(genesis_config, *feature_id);
+            activate_provisioned_feature(genesis_config, *feature_id);
         }
     }
 }
@@ -437,6 +437,25 @@ pub fn deactivate_features(
     }
 }
 
+pub(crate) fn genesis_feature_provisioned(genesis: &GenesisConfig, feature_id: &Pubkey) -> bool {
+    use agave_feature_set::holosol_reference_fees::{ID, NETWORK_STAKE};
+    *feature_id != ID
+        || genesis.accounts.get(&NETWORK_STAKE).is_some_and(|stake| {
+            crate::bank::Bank::reference_stake_ready(stake, &genesis.rent, false, |voter| {
+                genesis
+                    .accounts
+                    .get(voter)
+                    .is_some_and(|vote| vote.lamports > 0 && vote.owner == solana_sdk_ids::vote::ID)
+            })
+        })
+}
+
+fn activate_provisioned_feature(genesis: &mut GenesisConfig, feature_id: Pubkey) {
+    if genesis_feature_provisioned(genesis, &feature_id) {
+        activate_feature(genesis, feature_id);
+    }
+}
+
 pub fn activate_feature(genesis_config: &mut GenesisConfig, feature_id: Pubkey) {
     genesis_config.accounts.insert(
         feature_id,
@@ -447,6 +466,26 @@ pub fn activate_feature(genesis_config: &mut GenesisConfig, feature_id: Pubkey) 
             std::cmp::max(genesis_config.rent.minimum_balance(Feature::size_of()), 1),
         )),
     );
+}
+
+/// Provisions the native locked stake and feature account needed for reference fee tests.
+#[cfg(any(test, feature = "dev-context-only-utils"))]
+pub fn provision_reference_network_stake(genesis: &mut GenesisConfig, vote: &Pubkey) {
+    use agave_feature_set::holosol_reference_fees::{ID, NETWORK_STAKE};
+    let vote_account = AccountSharedData::from(genesis.accounts[vote].clone());
+    let mut stake = stake_utils::create_stake_account(
+        &solana_sdk_ids::incinerator::ID,
+        vote,
+        &vote_account,
+        &genesis.rent,
+        LAMPORTS_PER_SOL,
+    );
+    if genesis.rent.minimum_balance(StakeStateV2::size_of()) == 0 {
+        use solana_account::WritableAccount;
+        stake.checked_add_lamports(1).unwrap();
+    }
+    genesis.accounts.insert(NETWORK_STAKE, stake.into());
+    activate_feature(genesis, ID);
 }
 
 pub fn bls_pubkey_to_compressed_bytes(
@@ -603,7 +642,7 @@ pub fn create_genesis_config_with_leader_ex(
     );
 
     for feature_id in feature_set.active().keys() {
-        activate_feature(&mut genesis_config, *feature_id);
+        activate_provisioned_feature(&mut genesis_config, *feature_id);
     }
     if feature_set.is_active(&agave_feature_set::alpenglow::id()) {
         configure_alpenglow_at_genesis(&mut genesis_config);
@@ -791,6 +830,30 @@ mod tests {
             create_genesis_config_with_vote_accounts(1_000_000, &[validator], vec![1])
                 .genesis_config;
         assert_alpenglow_genesis(&genesis_config);
+    }
+
+    #[test]
+    fn test_reference_feature_at_genesis_requires_funded_network_stake() {
+        use agave_feature_set::holosol_reference_fees::{ID, NETWORK_STAKE};
+        let GenesisConfigInfo {
+            mut genesis_config,
+            voting_keypair,
+            ..
+        } = create_genesis_config_with_leader(1_000_000, &Pubkey::new_unique(), LAMPORTS_PER_SOL);
+        assert!(!genesis_config.accounts.contains_key(&ID));
+        provision_reference_network_stake(&mut genesis_config, &voting_keypair.pubkey());
+        genesis_config.accounts.remove(&ID);
+        activate_all_features(&mut genesis_config);
+        assert!(genesis_config.accounts.contains_key(&ID));
+
+        genesis_config.accounts.remove(&ID);
+        genesis_config
+            .accounts
+            .get_mut(&NETWORK_STAKE)
+            .unwrap()
+            .lamports = 1;
+        activate_all_features(&mut genesis_config);
+        assert!(!genesis_config.accounts.contains_key(&ID));
     }
 
     #[test]

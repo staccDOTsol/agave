@@ -1,0 +1,865 @@
+//! Observes executed Agave banks. Only complete rooted observations reach disk.
+pub mod archive;
+
+use {
+    agave_geyser_plugin_interface::geyser_plugin_interface::{
+        GeyserPlugin, GeyserPluginError, ReplicaAccountInfoVersions, ReplicaBlockInfoVersions,
+        ReplicaTransactionInfoV5, ReplicaTransactionInfoVersions, Result, SlotStatus,
+    },
+    archive::{Account, Pack, PackWriter},
+    holosol::{
+        diamond::{Kind, Relation},
+        file,
+        screen::{LtHash, account_term},
+        site::Site,
+    },
+    serde_json::{Value, json},
+    std::{
+        collections::{BTreeMap, HashMap, VecDeque},
+        fs,
+        io::{self, Read, Seek, SeekFrom, Write},
+        path::{Path, PathBuf},
+        sync::{Mutex, MutexGuard},
+    },
+    tempfile::NamedTempFile,
+};
+
+type BankKey = (u64, u64); // (slot, process-local bank ID)
+type Error = Box<dyn std::error::Error + Send + Sync>;
+
+#[derive(Debug, PartialEq)]
+struct Block {
+    parent: u64,
+    parent_hash: Site,
+    hash: Site,
+    transactions: u64,
+}
+
+struct Receipt {
+    id: Site,
+    succeeded: bool,
+    term: LtHash,
+    edges: u64,
+}
+
+impl Receipt {
+    fn new(info: &ReplicaTransactionInfoV5) -> std::result::Result<Self, Error> {
+        let message = &info.transaction.message;
+        let meta = &info.transaction_status_meta;
+        let keys = message.static_account_keys();
+        let loaded = meta.loaded_addresses;
+        let signed = usize::from(message.header().num_required_signatures);
+        let signed_writable = signed
+            .checked_sub(message.header().num_readonly_signed_accounts.into())
+            .ok_or("invalid signed account count")?;
+        let static_writable_end = keys
+            .len()
+            .checked_sub(message.header().num_readonly_unsigned_accounts.into())
+            .ok_or("invalid static account count")?;
+        let id = Site::of(info.signature.as_ref());
+        let mut receipt = Self {
+            id,
+            succeeded: meta.status.is_ok(),
+            term: LtHash::default(),
+            edges: 0,
+        };
+        let mut relate = |kind, from, to, weight| {
+            let relation = Relation {
+                kind,
+                from,
+                to,
+                weight,
+            };
+            receipt
+                .term
+                .mix_in(&holosol::screen::relation_term(&relation));
+            receipt.edges += 1;
+        };
+        let payer = keys.first().ok_or("missing payer")?;
+        relate(Kind::Pays, Site(payer.to_bytes()), id, meta.fee);
+        for (index, key) in keys.iter().enumerate() {
+            let key = Site(key.to_bytes());
+            if index < signed {
+                relate(Kind::Signs, key, id, 0);
+            }
+            let writable =
+                index < signed_writable || (index >= signed && index < static_writable_end);
+            relate(
+                if writable { Kind::Writes } else { Kind::Reads },
+                id,
+                key,
+                0,
+            );
+        }
+        for key in &loaded.writable {
+            relate(Kind::Writes, id, Site(key.to_bytes()), 0);
+        }
+        for key in &loaded.readonly {
+            relate(Kind::Reads, id, Site(key.to_bytes()), 0);
+        }
+        let all_keys = solana_message::AccountKeys::new(keys, Some(loaded));
+        for instruction in message.instructions() {
+            let program = all_keys
+                .get(usize::from(instruction.program_id_index))
+                .ok_or("missing invoked program")?;
+            relate(Kind::Invokes, id, Site(program.to_bytes()), 0);
+        }
+        Ok(receipt)
+    }
+}
+
+impl<'a> TryFrom<ReplicaAccountInfoVersions<'a>> for Account<'a> {
+    type Error = GeyserPluginError;
+    fn try_from(info: ReplicaAccountInfoVersions<'a>) -> Result<Self> {
+        macro_rules! fields {
+            ($a:expr) => {
+                (
+                    $a.pubkey,
+                    $a.owner,
+                    $a.lamports,
+                    $a.executable,
+                    $a.rent_epoch,
+                    $a.write_version,
+                    $a.data,
+                )
+            };
+        }
+        let (key, owner, balance, executable, rent_epoch, version, data) = match info {
+            ReplicaAccountInfoVersions::V0_0_1(a) => fields!(a),
+            ReplicaAccountInfoVersions::V0_0_2(a) => fields!(a),
+            ReplicaAccountInfoVersions::V0_0_3(a) => fields!(a),
+            ReplicaAccountInfoVersions::V0_0_4(a) => fields!(a),
+            ReplicaAccountInfoVersions::V0_0_5(_) => {
+                return Err(GeyserPluginError::Custom(
+                    "Geyser V5 omits rent_epoch required by this archive".into(),
+                ));
+            }
+        };
+        let site = |bytes: &[u8]| {
+            <[u8; 32]>::try_from(bytes)
+                .map(Site)
+                .map_err(|_| GeyserPluginError::Custom("invalid account address".into()))
+        };
+        Ok(Self {
+            key: site(key)?,
+            owner: site(owner)?,
+            balance,
+            executable,
+            rent_epoch,
+            version,
+            data,
+        })
+    }
+}
+
+#[derive(Debug, Copy, Clone)]
+struct Span {
+    start: u64,
+    len: u64,
+}
+
+fn append(spool: &mut Option<fs::File>, dir: &Path, head: &[u8], bytes: &[u8]) -> io::Result<Span> {
+    if spool.is_none() {
+        *spool = Some(tempfile::tempfile_in(dir)?);
+    }
+    let file = spool.as_mut().unwrap();
+    let start = file.seek(SeekFrom::End(0))?;
+    file.write_all(head)?;
+    file.write_all(bytes)?;
+    Ok(Span {
+        start,
+        len: (head.len() + bytes.len()) as u64,
+    })
+}
+
+#[derive(Debug)]
+struct AccountWrite {
+    version: u64,
+    native: Site,
+    raw: blake3::Hash,
+    span: Span,
+}
+
+#[derive(Debug)]
+struct TransactionWrite {
+    receipt: Site,
+    success: bool,
+    raw: blake3::Hash,
+    span: Span,
+}
+
+#[derive(Default, Debug)]
+struct Pending {
+    parent: Option<u64>,
+    rooted: bool,
+    block: Option<Block>,
+    // Write versions order same-bank callbacks but are not stable across replays.
+    accounts: BTreeMap<Site, AccountWrite>,
+    // Index -> (identity of this receipt, success), independent of callback order.
+    receipts: BTreeMap<usize, TransactionWrite>,
+    spool: Option<fs::File>,
+    relations: LtHash,
+    edges: u64,
+}
+
+impl Pending {
+    fn account(
+        &mut self,
+        dir: &Path,
+        slot: u64,
+        account: &Account,
+    ) -> std::result::Result<(), Error> {
+        if self
+            .accounts
+            .get(&account.key)
+            .is_some_and(|old| old.version > account.version)
+        {
+            return Ok(());
+        }
+        // Physical write versions vary across executions. Final account values are canonical.
+        let head = account.header(slot, 0)?;
+        let mut hash = blake3::Hasher::new();
+        let raw = hash.update(&head).update(account.data).finalize();
+        if let Some(old) = self.accounts.get(&account.key)
+            && old.version == account.version
+        {
+            if old.raw != raw {
+                return Err("conflicting writes with the same version".into());
+            }
+            return Ok(());
+        }
+        let span = append(&mut self.spool, dir, &head, account.data)?;
+        let native = account_term(
+            &account.key,
+            account.balance,
+            account.data,
+            account.executable,
+            &account.owner,
+        )
+        .checksum();
+        self.accounts.insert(
+            account.key,
+            AccountWrite {
+                version: account.version,
+                native,
+                raw,
+                span,
+            },
+        );
+        Ok(())
+    }
+
+    fn receipt(
+        &mut self,
+        dir: &Path,
+        index: usize,
+        receipt: Receipt,
+        wire: &[u8],
+    ) -> std::result::Result<(), Error> {
+        let fingerprint = LtHash::of(&[&receipt.id.0, &receipt.term.checksum().0]).checksum();
+        let raw = blake3::hash(wire);
+        if let Some(old) = self.receipts.get(&index) {
+            return if old.receipt == fingerprint
+                && old.success == receipt.succeeded
+                && old.raw == raw
+            {
+                Ok(())
+            } else {
+                Err("conflicting transaction index".into())
+            };
+        }
+        let header = archive::transaction_header(index, wire.len())?;
+        let span = append(&mut self.spool, dir, &header, wire)?;
+        self.receipts.insert(
+            index,
+            TransactionWrite {
+                receipt: fingerprint,
+                success: receipt.succeeded,
+                raw,
+                span,
+            },
+        );
+        self.relations.mix_in(&receipt.term);
+        self.edges += receipt.edges;
+        Ok(())
+    }
+
+    fn pack(&mut self, dir: &Path) -> io::Result<Pack> {
+        let mut writer = PackWriter::new(dir)?;
+        if let Some(file) = self.spool.as_mut() {
+            for span in self
+                .accounts
+                .values()
+                .map(|r| r.span)
+                .chain(self.receipts.values().map(|r| r.span))
+            {
+                file.seek(SeekFrom::Start(span.start))?;
+                if io::copy(&mut (&mut *file).take(span.len), &mut writer)? != span.len {
+                    return Err(io::ErrorKind::UnexpectedEof.into());
+                }
+            }
+        }
+        writer.finish(dir)
+    }
+
+    fn ready(&self) -> std::result::Result<bool, Error> {
+        let Some(block) = &self.block else {
+            return Ok(false);
+        };
+        if let Some(&index) = self.receipts.keys().next_back()
+            && index as u64 >= block.transactions
+        {
+            return Err("transaction index exceeds the block metadata count".into());
+        }
+        Ok(self.rooted && self.receipts.len() as u64 == block.transactions)
+    }
+
+    fn payload(&self, slot: u64) -> Vec<u8> {
+        let block = self.block.as_ref().expect("checked in ready");
+        let mut accounts = LtHash::default();
+        for (address, update) in &self.accounts {
+            // Address is present even for a closed account, whose native term is zero.
+            accounts.mix_in(&LtHash::of(&[
+                b"holosol:account-write:v1",
+                &address.0,
+                &update.native.0,
+            ]));
+        }
+        let mut order = Vec::with_capacity(self.receipts.len() * 33);
+        for update in self.receipts.values() {
+            order.extend(update.receipt.0);
+            order.push(u8::from(update.success));
+        }
+        let parent = Relation {
+            kind: Kind::Parent,
+            from: block.hash,
+            to: block.parent_hash,
+            weight: slot,
+        };
+        let mut relations = self.relations.clone();
+        relations.mix_in(&holosol::screen::relation_term(&parent));
+        json!({
+            "format": "holosol-rooted-observation-v1",
+            "slot": slot, "blockhash": block.hash.to_string(),
+            "parent_slot": block.parent, "parent_blockhash": block.parent_hash.to_string(),
+            "transactions": block.transactions,
+            "failed_transactions": self.receipts.values().filter(|r| !r.success).count(),
+            "transaction_order_checksum": Site::of(&order).to_string(),
+            "changed_accounts": self.accounts.len(), "account_writes_checksum": accounts.checksum().to_string(),
+            "relations": self.edges + 1, "relations_checksum": relations.checksum().to_string(),
+        }).to_string().into_bytes()
+    }
+}
+
+// An independently committed file per witnessed bank allows gaps during startup
+// and downtime. A restart may re-observe a root; a different observation cannot
+// overwrite its predecessor or another writer's record.
+fn persist(dir: &Path, name: &str, payload: &[u8]) -> io::Result<()> {
+    let target = dir.join(name);
+    let mut tmp = NamedTempFile::new_in(dir)?;
+    tmp.write_all(&file::encode(payload, 64, 4))?;
+    tmp.as_file().sync_all()?;
+    if let Err(error) = tmp.persist_noclobber(&target) {
+        if error.error.kind() != io::ErrorKind::AlreadyExists {
+            return Err(error.error);
+        }
+        let (old, _) = file::decode(&fs::read(&target)?)
+            .map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error.to_string()))?;
+        if old != payload {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                format!("conflicting rooted archive {name}"),
+            ));
+        }
+    }
+    fs::File::open(dir)?.sync_all()?;
+    Ok(())
+}
+
+#[derive(Debug)]
+struct StartupStream {
+    writer: PackWriter,
+    recent: Option<((u64, u64), Option<Site>)>,
+    count: u64,
+    max_slot: u64,
+}
+
+impl StartupStream {
+    fn account(&mut self, slot: u64, account: &Account) -> io::Result<()> {
+        self.writer
+            .write_all(&account.header(slot, account.version)?)?;
+        self.writer.write_all(account.data)?;
+        // Agave stores Bank::last_blockhash() as the first entry of this sysvar
+        // on each block boundary. Snapshot storage scans can report older values.
+        if account.key.0 == solana_sdk_ids::sysvar::recent_blockhashes::ID.to_bytes() {
+            let order = (slot, account.version);
+            #[allow(deprecated)]
+            let hash = (account.owner.0 == solana_sdk_ids::sysvar::ID.to_bytes()
+                && account.balance > 0)
+                .then(|| {
+                    wincode::deserialize::<solana_sysvar::recent_blockhashes::RecentBlockhashes>(
+                        account.data,
+                    )
+                    .ok()
+                })
+                .flatten()
+                .and_then(|queue| queue.first().map(|entry| Site(entry.blockhash.to_bytes())));
+            match self.recent {
+                Some((prior, prior_hash)) if prior == order && hash != prior_hash => {
+                    return Err(io::Error::new(
+                        io::ErrorKind::InvalidData,
+                        "conflicting snapshot recent blockhash values",
+                    ));
+                }
+                Some((prior, _)) if prior >= order => (),
+                _ => self.recent = Some((order, hash)),
+            }
+        }
+        self.count += 1;
+        self.max_slot = self.max_slot.max(slot);
+        Ok(())
+    }
+
+    fn seal(self, dir: &Path) -> io::Result<Base> {
+        Ok(Base {
+            pack: self.writer.finish(dir)?,
+            count: self.count,
+            max_slot: self.max_slot,
+            recent: self
+                .recent
+                .and_then(|((slot, _), hash)| hash.map(|h| (slot, h))),
+        })
+    }
+}
+
+#[derive(Debug)]
+struct Base {
+    pack: Pack,
+    recent: Option<(u64, Site)>,
+    count: u64,
+    max_slot: u64,
+}
+
+#[derive(Debug, Default)]
+enum Startup {
+    #[default]
+    Disabled,
+    Awaiting(StartupStream),
+    Genesis(u64, StartupStream),
+    AwaitingBank(Base),
+    Bound(u64, Base),
+}
+
+#[derive(Default, Debug)]
+struct Banks {
+    pending: HashMap<BankKey, Pending>,
+    retry: VecDeque<(u64, Pending)>,
+    startup: Startup,
+}
+
+#[derive(Default, Debug)]
+struct Plugin {
+    output: PathBuf,
+    banks: Mutex<Banks>,
+}
+
+const MAX_PENDING_BANKS: usize = 512;
+
+impl Plugin {
+    fn lock(&self) -> Result<MutexGuard<'_, Banks>> {
+        self.banks
+            .lock()
+            .map_err(|_| GeyserPluginError::Custom("bank lock poisoned".into()))
+    }
+
+    fn publish(&self, slot: u64, bank: &mut Pending) -> io::Result<()> {
+        let pack = bank.pack(&self.output)?;
+        let summary = bank.payload(slot);
+        let mut manifest: Value = serde_json::from_slice(&summary)?;
+        manifest["format"] = json!("holosol-rooted-archive-v1");
+        manifest["pack_hash"] = json!(pack.hash.to_string());
+        manifest["pack_bytes"] = json!(pack.bytes);
+        persist(&self.output, &format!("rooted-{slot}.holo"), &summary)?;
+        persist(
+            &self.output,
+            &format!("archive-{slot}.holo"),
+            &serde_json::to_vec(&manifest)?,
+        )?;
+        let mut banks = self
+            .banks
+            .lock()
+            .map_err(|_| io::Error::other("bank lock poisoned"))?;
+        let block = bank.block.as_ref().expect("checked in ready");
+        if let Startup::Bound(start, base) = &banks.startup
+            && slot > *start
+        {
+            // Offline startup replay may not emit block metadata or root events
+            // for the immediate child. A subsequent root proves restore completed.
+            let captured = base
+                .recent
+                .filter(|(source, _)| source == start)
+                .map(|(_, hash)| hash);
+            let hash = if *start == block.parent {
+                if captured.is_some_and(|value| value != block.parent_hash) {
+                    return Err(io::Error::new(
+                        io::ErrorKind::InvalidData,
+                        "snapshot blockhash disagrees with rooted direct child",
+                    ));
+                }
+                block.parent_hash
+            } else if let Some(hash) = captured {
+                hash
+            } else {
+                return Ok(());
+            };
+            let base_manifest = json!({"format": "holosol-account-base-v1", "slot": start,
+                "blockhash": hash.to_string(), "records": base.count,
+                "pack_hash": base.pack.hash.to_string(), "pack_bytes": base.pack.bytes});
+            // Snapshot storage scan order is intentionally parallel and can differ on restart.
+            persist(
+                &self.output,
+                &format!("base-{start}-{}.holo", base.pack.hash),
+                &serde_json::to_vec(&base_manifest)?,
+            )?;
+            banks.startup = Startup::Disabled;
+        }
+        Ok(())
+    }
+
+    fn write(&self, slot: u64, mut bank: Pending) -> Result<()> {
+        if let Err(error) = self.publish(slot, &mut bank) {
+            if error.kind() == io::ErrorKind::InvalidData {
+                return Err(GeyserPluginError::Custom(error.into()));
+            }
+            let mut banks = self.lock()?;
+            if banks.retry.len() < MAX_PENDING_BANKS {
+                banks.retry.push_back((slot, bank));
+            } else {
+                return Err(GeyserPluginError::Custom(
+                    format!("slot {slot} missing: retry queue full: {error}").into(),
+                ));
+            }
+            return Err(GeyserPluginError::Custom(error.into()));
+        }
+        Ok(())
+    }
+
+    fn update(
+        &self,
+        key: BankKey,
+        change: impl FnOnce(&mut Pending) -> std::result::Result<(), Error>,
+    ) -> Result<()> {
+        let mut banks = self.lock()?;
+        // A hot reload may start mid-bank. Only a synchronous creation callback
+        // proves we have been listening for its entire lifetime.
+        let Some(bank) = banks.pending.get_mut(&key) else {
+            return Ok(());
+        };
+        match change(bank).and_then(|_| bank.ready()) {
+            Ok(false) => return Ok(()),
+            Err(error) => {
+                banks.pending.remove(&key);
+                return Err(GeyserPluginError::Custom(error));
+            }
+            Ok(true) => {}
+        }
+        let bank = banks.pending.remove(&key).expect("bank present");
+        drop(banks);
+        self.write(key.0, bank)
+    }
+}
+
+impl GeyserPlugin for Plugin {
+    fn name(&self) -> &'static str {
+        "holosol"
+    }
+
+    fn on_load(&mut self, config_file: &str, reload: bool) -> Result<()> {
+        let config: Value =
+            serde_json::from_reader(fs::File::open(config_file)?).map_err(|error| {
+                GeyserPluginError::ConfigFileReadError {
+                    msg: error.to_string(),
+                }
+            })?;
+        let output = config["output_dir"]
+            .as_str()
+            .filter(|path| !path.is_empty())
+            .ok_or_else(|| GeyserPluginError::ConfigFileReadError {
+                msg: "expected output_dir in JSON config".into(),
+            })?;
+        self.output = Path::new(config_file).with_file_name(output);
+        fs::create_dir_all(&self.output)?;
+        if !reload {
+            self.lock()?.startup = Startup::Awaiting(StartupStream {
+                writer: PackWriter::new(&self.output)?,
+                recent: None,
+                count: 0,
+                max_slot: 0,
+            });
+        }
+        Ok(())
+    }
+
+    fn account_data_snapshot_notifications_enabled(&self) -> bool {
+        true
+    }
+
+    fn transaction_notifications_enabled(&self) -> bool {
+        true
+    }
+
+    fn notify_bank_creation(&self, slot: u64, parent: Option<u64>, bank_id: u64) -> Result<()> {
+        let mut banks = self.lock()?;
+        let startup = std::mem::take(&mut banks.startup);
+        banks.startup = match startup {
+            Startup::AwaitingBank(base) if base.max_slot <= slot => Startup::Bound(slot, base),
+            Startup::AwaitingBank(_) => {
+                return Err(GeyserPluginError::Custom(
+                    "snapshot contains writes newer than restored bank".into(),
+                ));
+            }
+            Startup::Awaiting(stream) if slot == 0 && parent.is_none() && stream.count == 0 => {
+                Startup::Genesis(bank_id, stream)
+            }
+            Startup::Genesis(_, stream) if parent == Some(0) => {
+                Startup::Bound(0, stream.seal(&self.output)?)
+            }
+            Startup::Awaiting(_) => Startup::Disabled,
+            other => other,
+        };
+        if banks.pending.len() >= MAX_PENDING_BANKS {
+            return Err(GeyserPluginError::Custom(
+                format!("skipping bank {slot}/{bank_id}: waiting for too many incomplete banks")
+                    .into(),
+            ));
+        }
+        banks
+            .pending
+            .entry((slot, bank_id))
+            .or_insert_with(|| Pending {
+                parent,
+                ..Pending::default()
+            });
+        Ok(())
+    }
+
+    fn update_account_for_bank(
+        &self,
+        account: ReplicaAccountInfoVersions,
+        slot: u64,
+        bank_id: u64,
+    ) -> Result<()> {
+        let account = match Account::try_from(account) {
+            Ok(update) => update,
+            Err(err) => {
+                let mut banks = self.lock()?;
+                banks.pending.remove(&(slot, bank_id));
+                if matches!(banks.startup, Startup::Genesis(id, _) if slot == 0 && id == bank_id) {
+                    banks.startup = Startup::Disabled;
+                }
+                return Err(err);
+            }
+        };
+        {
+            let mut banks = self.lock()?;
+            if let Startup::Genesis(id, stream) = &mut banks.startup
+                && slot == 0
+                && *id == bank_id
+            {
+                if let Err(err) = stream.account(slot, &account) {
+                    banks.startup = Startup::Disabled;
+                    return Err(err.into());
+                }
+            }
+        }
+        self.update((slot, bank_id), |bank| {
+            bank.account(&self.output, slot, &account)
+        })
+    }
+
+    fn update_account_from_snapshot(
+        &self,
+        info: ReplicaAccountInfoVersions,
+        slot: u64,
+    ) -> Result<()> {
+        let mut banks = self.lock()?;
+        if let Startup::Awaiting(stream) = &mut banks.startup {
+            let result =
+                Account::try_from(info).and_then(|update| Ok(stream.account(slot, &update)?));
+            if result.is_err() {
+                banks.startup = Startup::Disabled;
+            }
+            return result;
+        }
+        Ok(())
+    }
+
+    fn notify_end_of_startup(&self) -> Result<()> {
+        let mut banks = self.lock()?;
+        let state = std::mem::take(&mut banks.startup);
+        banks.startup = match state {
+            Startup::Awaiting(stream) => Startup::AwaitingBank(stream.seal(&self.output)?),
+            other => other,
+        };
+        Ok(())
+    }
+
+    fn notify_transaction_for_bank(
+        &self,
+        tx: ReplicaTransactionInfoVersions,
+        slot: u64,
+        bank_id: u64,
+    ) -> Result<()> {
+        let ReplicaTransactionInfoVersions::V0_0_5(info) = tx else {
+            self.lock()?.pending.remove(&(slot, bank_id));
+            return Err(GeyserPluginError::Custom(
+                "expected Agave V5 transaction metadata".into(),
+            ));
+        };
+        self.update((slot, bank_id), |bank| {
+            let receipt = Receipt::new(info)?;
+            let wire = wincode::serialize(info.transaction)?;
+            bank.receipt(&self.output, info.index, receipt, &wire)
+        })
+    }
+
+    fn notify_block_metadata_for_bank(
+        &self,
+        info: ReplicaBlockInfoVersions,
+        bank_id: u64,
+    ) -> Result<()> {
+        let ReplicaBlockInfoVersions::V0_0_5(info) = info;
+        self.update((info.slot, bank_id), |bank| {
+            let block = Block {
+                parent: info.parent_slot,
+                parent_hash: info.parent_blockhash.parse()?,
+                hash: info.blockhash.parse()?,
+                transactions: info.executed_transaction_count,
+            };
+            if bank.parent.is_some_and(|parent| parent != block.parent)
+                || bank
+                    .block
+                    .as_ref()
+                    .is_some_and(|previous| previous != &block)
+            {
+                return Err("inconsistent block metadata".into());
+            }
+            bank.block = Some(block);
+            Ok(())
+        })
+    }
+
+    fn update_bank_status(
+        &self,
+        slot: u64,
+        parent: Option<u64>,
+        status: &SlotStatus,
+        bank_id: u64,
+    ) -> Result<()> {
+        let key = (slot, bank_id);
+        match status {
+            SlotStatus::Dead(_) => {
+                self.lock()?.pending.remove(&key);
+            }
+            SlotStatus::Rooted => {
+                let mut banks = self.lock()?;
+                // Earlier roots may still be waiting on the independent transaction
+                // or block metadata notifier. Bound retention if a callback is lost.
+                let mut expired = Vec::new();
+                banks.pending.retain(|k, v| {
+                    if *k == key || k.0 > slot {
+                        return true;
+                    }
+                    if v.rooted && slot.saturating_sub(k.0) <= MAX_PENDING_BANKS as u64 {
+                        return true;
+                    }
+                    if v.rooted {
+                        expired.push(*k);
+                    }
+                    false
+                });
+                let retry = banks.retry.pop_front();
+                drop(banks);
+                let result = self.update(key, |bank| {
+                    if bank.parent.is_some() && bank.parent != parent {
+                        return Err("root parent disagrees with bank creation".into());
+                    }
+                    bank.rooted = true;
+                    Ok(())
+                });
+                if let Some((old_slot, payload)) = retry {
+                    self.write(old_slot, payload)?;
+                }
+                result?;
+                if !expired.is_empty() {
+                    return Err(GeyserPluginError::Custom(
+                        format!("missing observations for incomplete rooted banks {expired:?}")
+                            .into(),
+                    ));
+                }
+            }
+            _ => {}
+        }
+        Ok(())
+    }
+}
+
+// The constructor uses the Rust ABI required by this checkout's Geyser host.
+#[unsafe(no_mangle)]
+pub fn _create_plugin() -> *mut dyn GeyserPlugin {
+    Box::into_raw(Box::<Plugin>::default())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn persistence_errors_retry_on_the_next_root() {
+        let work = tempfile::tempdir().unwrap();
+        let output = work.path().join("missing");
+        let plugin = Plugin {
+            output: output.clone(),
+            ..Plugin::default()
+        };
+        let bank = Pending {
+            rooted: true,
+            block: Some(Block {
+                parent: 5,
+                parent_hash: Site([1; 32]),
+                hash: Site([2; 32]),
+                transactions: 0,
+            }),
+            ..Pending::default()
+        };
+        let payload = bank.payload(7);
+        assert!(plugin.write(7, bank).is_err());
+        fs::create_dir(&output).unwrap();
+        plugin
+            .update_bank_status(9, Some(7), &SlotStatus::Rooted, 2)
+            .unwrap();
+        let stored = fs::read(output.join("rooted-7.holo")).unwrap();
+        assert_eq!(file::decode(&stored).unwrap().0, payload);
+        assert!(plugin.lock().unwrap().retry.is_empty());
+    }
+
+    #[test]
+    fn an_incomplete_root_expires_without_archiving() {
+        let work = tempfile::tempdir().unwrap();
+        let plugin = Plugin {
+            output: work.path().to_path_buf(),
+            ..Plugin::default()
+        };
+        plugin.notify_bank_creation(7, Some(4), 71).unwrap();
+        plugin
+            .update_bank_status(7, Some(4), &SlotStatus::Rooted, 71)
+            .unwrap();
+        let late = 8 + MAX_PENDING_BANKS as u64;
+        let err = plugin
+            .update_bank_status(late, Some(late - 1), &SlotStatus::Rooted, 500)
+            .unwrap_err();
+        assert!(err.to_string().contains("(7, 71)"));
+        assert!(!plugin.lock().unwrap().pending.contains_key(&(7, 71)));
+        assert_eq!(fs::read_dir(work.path()).unwrap().count(), 0);
+    }
+}

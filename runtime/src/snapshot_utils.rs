@@ -507,6 +507,11 @@ pub fn serialize_snapshot(
             bank_snapshot_path.display(),
         );
 
+        let max_bank_file_size = if bank_fields.reference_counts.is_some() {
+            agave_snapshots::hardened_unpack::MAX_SNAPSHOT_ARCHIVE_UNPACKED_ACTUAL_SIZE
+        } else {
+            MAX_SNAPSHOT_DATA_FILE_SIZE
+        };
         let bank_snapshot_serializer = move |stream: &mut dyn Write| -> Result<()> {
             let versioned_epoch_stakes = mem::take(&mut bank_fields.versioned_epoch_stakes);
             let extra_fields = ExtraFieldsToSerialize {
@@ -526,8 +531,13 @@ pub fn serialize_snapshot(
             Ok(())
         };
         let (bank_snapshot_consumed_size, bank_serialize) = measure_time!(
-            serialize_snapshot_data_file(&bank_snapshot_path, io_setup, bank_snapshot_serializer)
-                .map_err(|err| AddBankSnapshotError::SerializeBank(Box::new(err)))?,
+            serialize_snapshot_data_file_capped(
+                &bank_snapshot_path,
+                max_bank_file_size,
+                io_setup,
+                bank_snapshot_serializer
+            )
+            .map_err(|err| AddBankSnapshotError::SerializeBank(Box::new(err)))?,
             "bank serialize"
         );
 
@@ -921,6 +931,20 @@ pub fn deserialize_snapshot_data_files<T: Sized>(
     deserialize_snapshot_data_files_capped(
         snapshot_root_paths,
         MAX_SNAPSHOT_DATA_FILE_SIZE,
+        deserializer,
+    )
+}
+
+/// The fixed legacy prefix keeps its 1 GiB limit in fields_from_stream. A
+/// tagged reference-count trailer may use the remaining archive budget.
+#[cfg(feature = "dev-context-only-utils")]
+pub(crate) fn deserialize_bank_snapshot_data_files<T>(
+    snapshot_root_paths: &SnapshotRootPaths,
+    deserializer: impl FnOnce(&mut SnapshotStreams<std::fs::File>) -> Result<T>,
+) -> Result<T> {
+    deserialize_snapshot_data_files_capped(
+        snapshot_root_paths,
+        agave_snapshots::hardened_unpack::MAX_SNAPSHOT_ARCHIVE_UNPACKED_ACTUAL_SIZE,
         deserializer,
     )
 }

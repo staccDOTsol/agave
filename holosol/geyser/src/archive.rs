@@ -1,0 +1,322 @@
+//! The byte stream is split into independent E8 files so startup-size archives
+//! can be produced and read with one page plus one account in working memory.
+use {
+    holosol::{file, site::Site},
+    std::{
+        fs::{self, File},
+        io::{self, Cursor, Read, Write},
+        path::{Path, PathBuf},
+    },
+    tempfile::NamedTempFile,
+};
+
+const PAGE: usize = 16 * 1024;
+const RING: usize = 256;
+const GROUP: usize = 16;
+const MAX_ACCOUNT: usize = 10 * 1024 * 1024;
+const MAX_WIRE: usize = 64 * 1024;
+
+fn invalid(message: impl Into<String>) -> io::Error {
+    io::Error::new(io::ErrorKind::InvalidData, message.into())
+}
+
+#[derive(Debug, Clone)]
+pub struct Pack {
+    pub hash: Site,
+    pub bytes: u64,
+}
+
+impl Pack {
+    pub fn path(&self, dir: &Path) -> PathBuf {
+        dir.join(format!("data-{}.hpack", self.hash))
+    }
+}
+
+#[derive(Debug)]
+pub struct PackWriter {
+    temp: NamedTempFile,
+    page: Vec<u8>,
+    hash: blake3::Hasher,
+    bytes: u64,
+}
+
+impl PackWriter {
+    pub fn new(dir: &Path) -> io::Result<Self> {
+        Ok(Self {
+            temp: NamedTempFile::new_in(dir)?,
+            page: Vec::with_capacity(PAGE),
+            hash: blake3::Hasher::new(),
+            bytes: 0,
+        })
+    }
+
+    pub fn finish(mut self, dir: &Path) -> io::Result<Pack> {
+        self.flush_page()?;
+        let pack = Pack {
+            hash: Site(*self.hash.finalize().as_bytes()),
+            bytes: self.bytes,
+        };
+        self.temp.as_file().sync_all()?;
+        if let Err(err) = self.temp.persist_noclobber(pack.path(dir)) {
+            if err.error.kind() != io::ErrorKind::AlreadyExists {
+                return Err(err.error);
+            }
+            PackReader::open(dir, &pack)?.verify()?;
+        }
+        File::open(dir)?.sync_all()?;
+        Ok(pack)
+    }
+
+    fn flush_page(&mut self) -> io::Result<()> {
+        if !self.page.is_empty() {
+            self.temp
+                .write_all(&file::encode(&self.page, RING, GROUP))?;
+            self.page.clear();
+        }
+        Ok(())
+    }
+}
+
+impl Write for PackWriter {
+    fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
+        if self.page.len() == PAGE {
+            self.flush_page()?;
+        }
+        let n = bytes.len().min(PAGE - self.page.len());
+        self.page.extend_from_slice(&bytes[..n]);
+        self.hash.update(&bytes[..n]);
+        self.bytes += n as u64;
+        Ok(n)
+    }
+    fn flush(&mut self) -> io::Result<()> {
+        self.temp.flush()
+    }
+}
+
+pub struct PackReader {
+    file: File,
+    page: Cursor<Vec<u8>>,
+    hash: blake3::Hasher,
+    expected: Site,
+    remaining: u64,
+    pub healed: file::Healed,
+}
+
+impl PackReader {
+    pub fn open(dir: &Path, pack: &Pack) -> io::Result<Self> {
+        Ok(Self {
+            file: File::open(pack.path(dir))?,
+            page: Cursor::default(),
+            hash: blake3::Hasher::new(),
+            expected: pack.hash,
+            remaining: pack.bytes,
+            healed: file::Healed::default(),
+        })
+    }
+
+    pub fn verify(mut self) -> io::Result<file::Healed> {
+        io::copy(&mut self, &mut io::sink())?;
+        Ok(self.healed)
+    }
+}
+
+impl Read for PackReader {
+    fn read(&mut self, output: &mut [u8]) -> io::Result<usize> {
+        if output.is_empty() {
+            return Ok(0);
+        }
+        let n = self.page.read(output)?;
+        if n != 0 {
+            return Ok(n);
+        }
+        if self.remaining == 0 {
+            if self.hash.finalize().as_bytes() != &self.expected.0 || self.file.read(&mut [0])? != 0
+            {
+                return Err(invalid("archive stream length or BLAKE3 mismatch"));
+            }
+            return Ok(0);
+        }
+        let raw_len = self.remaining.min(PAGE as u64) as usize;
+        let rings = raw_len.div_ceil(RING);
+        let physical_len = 512 + (rings + rings.div_ceil(GROUP)) * (RING + 2) * 4;
+        let mut physical = vec![0; physical_len];
+        self.file.read_exact(&mut physical)?;
+        let (raw, repairs) = file::decode(&physical).map_err(|err| invalid(err.to_string()))?;
+        if raw.len() != raw_len {
+            return Err(invalid("archive page length mismatch"));
+        }
+        self.healed.add(&repairs);
+        self.hash.update(&raw);
+        self.remaining -= raw_len as u64;
+        self.page = Cursor::new(raw);
+        self.page.read(output)
+    }
+}
+
+/// Write directly from Geyser's borrowed account data without making a copy.
+#[derive(Debug)]
+pub(crate) struct Account<'a> {
+    pub key: Site,
+    pub owner: Site,
+    pub balance: u64,
+    pub executable: bool,
+    pub rent_epoch: u64,
+    pub version: u64,
+    pub data: &'a [u8],
+}
+
+impl Account<'_> {
+    pub fn header(&self, slot: u64, version: u64) -> io::Result<[u8; 106]> {
+        if self.data.len() > MAX_ACCOUNT {
+            return Err(invalid("account exceeds maximum data length"));
+        }
+        let mut header = [0; 106];
+        let mut out = &mut header[..];
+        out.write_all(&[1])?;
+        out.write_all(&slot.to_le_bytes())?;
+        out.write_all(&version.to_le_bytes())?;
+        out.write_all(&self.key.0)?;
+        out.write_all(&self.owner.0)?;
+        out.write_all(&self.balance.to_le_bytes())?;
+        out.write_all(&[self.executable as u8])?;
+        out.write_all(&self.rent_epoch.to_le_bytes())?;
+        out.write_all(&(self.data.len() as u64).to_le_bytes())?;
+        Ok(header)
+    }
+}
+
+pub(crate) fn transaction_header(index: usize, len: usize) -> io::Result<[u8; 17]> {
+    if len > MAX_WIRE {
+        return Err(invalid("transaction exceeds maximum wire size"));
+    }
+    let mut header = [2; 17];
+    header[1..9].copy_from_slice(&(index as u64).to_le_bytes());
+    header[9..].copy_from_slice(&(len as u64).to_le_bytes());
+    Ok(header)
+}
+
+#[derive(Debug, PartialEq)]
+pub enum Record {
+    Account {
+        slot: u64,
+        version: u64,
+        key: Site,
+        owner: Site,
+        balance: u64,
+        executable: bool,
+        rent_epoch: u64,
+        data: Vec<u8>,
+    },
+    Transaction {
+        index: u64,
+        wire: Vec<u8>,
+    },
+}
+
+fn array<const N: usize>(reader: &mut impl Read) -> io::Result<[u8; N]> {
+    let mut v = [0; N];
+    reader.read_exact(&mut v)?;
+    Ok(v)
+}
+
+fn number(reader: &mut impl Read) -> io::Result<u64> {
+    Ok(u64::from_le_bytes(array(reader)?))
+}
+
+fn blob(reader: &mut impl Read, limit: usize) -> io::Result<Vec<u8>> {
+    let len = number(reader)?;
+    if len > limit as u64 {
+        return Err(invalid("oversized archive record"));
+    }
+    let mut bytes = vec![0; len as usize];
+    reader.read_exact(&mut bytes)?;
+    Ok(bytes)
+}
+
+pub fn next_record(reader: &mut impl Read) -> io::Result<Option<Record>> {
+    let mut tag = [0];
+    if reader.read(&mut tag)? == 0 {
+        return Ok(None);
+    }
+    match tag[0] {
+        1 => {
+            let slot = number(reader)?;
+            let version = number(reader)?;
+            let key = Site(array(reader)?);
+            let owner = Site(array(reader)?);
+            let balance = number(reader)?;
+            let executable = match array::<1>(reader)? {
+                [0] => false,
+                [1] => true,
+                _ => return Err(invalid("invalid executable flag")),
+            };
+            let rent_epoch = number(reader)?;
+            let data = blob(reader, MAX_ACCOUNT)?;
+            Ok(Some(Record::Account {
+                slot,
+                version,
+                key,
+                owner,
+                balance,
+                executable,
+                rent_epoch,
+                data,
+            }))
+        }
+        2 => Ok(Some(Record::Transaction {
+            index: number(reader)?,
+            wire: blob(reader, MAX_WIRE)?,
+        })),
+        _ => Err(invalid("unknown archive record")),
+    }
+}
+
+pub fn manifest(path: &Path) -> io::Result<(serde_json::Value, file::Healed)> {
+    let (raw, healed) = file::decode(&fs::read(path)?).map_err(|err| invalid(err.to_string()))?;
+    Ok((serde_json::from_slice(&raw)?, healed))
+}
+
+pub fn pack_from_manifest(value: &serde_json::Value) -> io::Result<Pack> {
+    let hash = value["pack_hash"]
+        .as_str()
+        .ok_or_else(|| invalid("missing archive hash"))?
+        .parse::<Site>()
+        .map_err(invalid)?;
+    let bytes = value["pack_bytes"]
+        .as_u64()
+        .ok_or_else(|| invalid("missing archive length"))?;
+    Ok(Pack { hash, bytes })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn multiple_e8_pages_recover_data_and_detect_truncation() {
+        let dir = tempfile::tempdir().unwrap();
+        let data: Vec<_> = (0..PAGE * 2 + 123).map(|i| (i % 241) as u8).collect();
+        let mut writer = PackWriter::new(dir.path()).unwrap();
+        writer.write_all(&data).unwrap();
+        let pack = writer.finish(dir.path()).unwrap();
+        let path = pack.path(dir.path());
+        let mut physical = fs::read(&path).unwrap();
+        physical[1024] ^= 1;
+        fs::write(&path, &physical).unwrap();
+        let mut reader = PackReader::open(dir.path(), &pack).unwrap();
+        let mut recovered = Vec::new();
+        reader.read_to_end(&mut recovered).unwrap();
+        assert_eq!(recovered, data);
+        assert!(reader.healed.any());
+        fs::write(&path, &physical[..physical.len() - 1]).unwrap();
+        assert!(
+            PackReader::open(dir.path(), &pack)
+                .unwrap()
+                .verify()
+                .is_err()
+        );
+    }
+}
+
+#[cfg(test)]
+mod benchmark;

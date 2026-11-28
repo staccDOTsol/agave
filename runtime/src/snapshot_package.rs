@@ -47,7 +47,7 @@ impl SnapshotPackage {
         }
 
         let bank_fields_to_serialize = bank.get_fields_to_serialize();
-        let hash = SnapshotHash::new(bank_fields_to_serialize.accounts_lt_hash.0.checksum());
+        let hash = bank.get_snapshot_hash();
 
         let bank_snapshot_package = BankSnapshotPackage {
             bank_fields: bank_fields_to_serialize,

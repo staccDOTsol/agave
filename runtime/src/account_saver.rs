@@ -214,6 +214,7 @@ mod tests {
         });
         Ok(ProcessedTransaction::Executed(Box::new(
             ExecutedTransaction {
+                reference_fees: Vec::new(),
                 execution_details: TransactionExecutionDetails {
                     status,
                     log_messages: None,

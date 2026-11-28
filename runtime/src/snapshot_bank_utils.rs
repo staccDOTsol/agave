@@ -4,8 +4,8 @@ use {
         bank::BankFieldsToDeserialize,
         serde_snapshot::fields_from_streams,
         snapshot_utils::{
-            SnapshotRootPaths, UnpackedSnapshotsDirAndVersion, deserialize_snapshot_data_files,
-            verify_unpacked_snapshots_dir_and_version,
+            SnapshotRootPaths, UnpackedSnapshotsDirAndVersion,
+            deserialize_bank_snapshot_data_files, verify_unpacked_snapshots_dir_and_version,
         },
     },
     agave_snapshots::SnapshotVersion,
@@ -129,7 +129,7 @@ fn bank_fields_from_snapshots(
         snapshot_root_paths.incremental_snapshot_root_file_path,
     );
 
-    deserialize_snapshot_data_files(&snapshot_root_paths, |snapshot_streams| {
+    deserialize_bank_snapshot_data_files(&snapshot_root_paths, |snapshot_streams| {
         Ok(match snapshot_version {
             SnapshotVersion::V1_2_0 => fields_from_streams(snapshot_streams)
                 .map(|(bank_fields, _accountsdb_fields)| bank_fields.collapse_into()),

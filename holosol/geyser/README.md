@@ -1,0 +1,65 @@
+# Holosol archives from Agave
+
+The plugin archives the full account values and signed transactions that a local Agave validator observes. Agave executes transactions and selects rooted banks. Each rooted bank gets a compact observation, a byte archive and a parent link. A cold start from genesis or an Agave snapshot can also establish an account base.
+
+## Build and load
+
+Build with the validator's Rust toolchain, target and matching Geyser interface. This checkout uses interface 8.0.0 and Rust 1.99.1.
+
+```sh
+cargo build --locked --release --manifest-path holosol/geyser/Cargo.toml
+cargo test --locked --release --manifest-path holosol/geyser/Cargo.toml
+```
+
+Save this JSON as `holosol/geyser/plugin.json` on Linux. On macOS use the `.dylib` suffix. Both paths are relative to the configuration file. Give each cluster a separate output directory.
+
+```json
+{
+  "libpath": "target/release/libholosol_geyser.so",
+  "output_dir": "observations"
+}
+```
+
+Pass `--geyser-plugin-config holosol/geyser/plugin.json` to the matching validator with its usual startup arguments.
+
+## Reading accounts and signed transactions
+
+The examples use shell variables for existing files. `BASE` names a base manifest, `CHILD` its immediate rooted child, and `NEXT` the next rooted child in the same archive. Skipped slots are valid. The links must agree on parent slot and blockhash.
+
+```sh
+reader=holosol/geyser/target/release/holosol-geyser-read
+"$reader" "$CHILD"
+"$reader" records "$CHILD"
+"$reader" transaction "$CHILD" 0 > signed-transaction.bin
+"$reader" account "$PUBKEY" "$BASE" "$CHILD" "$NEXT"
+```
+
+`records` streams JSON lines with base64 data. `transaction` returns the canonical signed wire bytes at a zero-based index, including signatures, lookup descriptors, instruction data and message-version encoding. `account` returns the latest account as JSON, or `null` for an absent or closed account. It reads every specified pack, checks its stream digest and refuses a gap or fork. A single-account lookup uses memory proportional to one account and a page. Applications rebuilding the whole account database can feed `records` into a disk-backed index keyed by pubkey, retain the greatest (source slot, write version), and delete zero-lamport entries. Check the reader's exit status before committing an import.
+
+## Files
+
+| Name | Contents |
+| --- | --- |
+| `base-SLOT-HASH.holo` | Rooted account base, pack hash, record count and blockhash. Snapshot startup scans may contain multiple historical writes per account. |
+| `archive-SLOT.holo` | Rooted slot and parent, account and transaction counts, relation checksums, pack hash and unencoded byte length. |
+| `data-HASH.hpack` | Content-addressed stream of independently repairable E8 pages. Each account stores its address, owner, lamports, executable flag, rent epoch and every data byte. Each transaction stores its index and entire signed wire record. |
+| `rooted-SLOT.holo` | Compact observation retained for existing readers. The account-write checksum covers each final changed address and its native account lattice-hash term. |
+
+At cold startup the plugin streams snapshot notifications to disk with their source slot and write version. Agave's end-of-startup callback seals the stream and the restored bank's creation callback supplies its slot. A genesis start streams slot-zero writes through creation of the first child. A complete rooted direct child supplies the base blockhash. When offline replay omits that child's notifications, the plugin reads the restored slot's own RecentBlockhashes sysvar and waits for a later complete root before publishing. In this checkout the sysvar's first entry is the Bank's final blockhash. The reader checks parent links across every supplied delta, including near a startup-replay gap. A hot reload can archive subsequently created banks. Resuming a chain of account lookups across a reload requires every intermediate rooted archive, or another complete cold-start base.
+
+Live accounts are selected by greatest write version in each bank. The archive stores the resulting value once with a normalized version of zero, so a replay can produce identical bytes. Account payloads and transaction wires stay in a temporary file while a bank is pending. The collector holds addresses, write versions, locations and receipt digests in memory. It emits retained account values in pubkey order and transactions in block order. Startup records keep their callback order, so independent valid scans of a snapshot can produce different pack hashes. All packs are encoded in pages of up to 16 KiB, each with 256-byte rings, one sum ring per sixteen and E8-protected headers. The manifest's BLAKE3 digest binds the concatenated decoded pages.
+
+The relation checksum covers the parent edge, payer, signers, requested read/write keys and declared outer programs. Agave supplies lookup resolution and fee metadata. A failed transaction can stop before reaching every declared program. The ordered receipt checksum covers signature-derived identity, relation checksum and status. The byte archive retains failed signed transactions.
+
+Only banks witnessed from creation qualify. The collector separates competing bank instances, discards dead forks, and waits for root, block metadata and every expected transaction index. A reload, missed notification, storage failure or shutdown can leave gaps. The collector retains up to 512 pending banks and gives incomplete roots 512 additional slots for delayed callbacks. It reports failures through Geyser callback errors. Data files are synced before publishing the archive manifest. A crash may leave an unreferenced pack. Publication preserves an existing rooted record when replay disagrees.
+
+The host integration test loads the compiled dynamic library and exercises startup recovery, competing banks, reordered writes, delayed transactions, ancestry checks, byte-for-byte transaction extraction and conflicting replay. The pack tests flip stored bits and truncate frames to check recovery and detection.
+
+To exercise a cold restore against a matching validator binary, run the following from the repository root. This starts a temporary loopback ledger, captures a real full snapshot at or after slot 100, restarts from it and compares all account fields and 1,024 bytes with finalized RPC.
+
+```sh
+python3 holosol/geyser/tests/snapshot.py \
+  --validator target/debug/solana-test-validator \
+  --plugin holosol/geyser/target/release/libholosol_geyser.dylib \
+  --reader holosol/geyser/target/release/holosol-geyser-read
+```

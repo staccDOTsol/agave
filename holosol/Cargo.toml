@@ -1,0 +1,24 @@
+[package]
+name = "holosol"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+description = "A Solana client whose state is relations on a holographic screen"
+
+[dependencies]
+base64 = "0.22"
+blake3 = "1"
+bs58 = "0.5"
+ed25519-dalek = "2"
+holosol-registry-interface = { path = "registry/interface" }
+serde_json = "1"
+tempfile = "3"
+solana-address = { version = "2.9.1", features = ["curve25519"] }
+ureq = { version = "2", features = ["json"] }
+
+[profile.release]
+opt-level = 3
+
+# Not a member of the agave workspace this directory sits in.
+[workspace]
+exclude = ["registry"]

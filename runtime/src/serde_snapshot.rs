@@ -9,7 +9,10 @@ use std::{
 };
 use {
     crate::{
-        bank::{Bank, BankFieldsToDeserialize, BankFieldsToSerialize, BankHashStats, BankRc},
+        bank::{
+            Bank, BankFieldsToDeserialize, BankFieldsToSerialize, BankHashStats, BankRc,
+            reference_counts::ReferenceCounts,
+        },
         epoch_stakes::{DeserializableVersionedEpochStakes, VersionedEpochStakes},
         runtime_config::RuntimeConfig,
     },
@@ -224,6 +227,7 @@ impl From<DeserializableVersionedBank> for BankFieldsToDeserialize {
         blockhash_queue.refresh_durable_nonce();
         BankFieldsToDeserialize {
             blockhash_queue,
+            reference_counts: None,
             hash: dvb.hash,
             parent_hash: dvb.parent_hash,
             parent_slot: dvb.parent_slot,
@@ -545,8 +549,17 @@ impl DeserializableBankSnapshot {
 pub(crate) fn fields_from_stream<R: Read>(
     snapshot_stream: &mut BufReader<R>,
 ) -> wincode::ReadResult<(BankFieldsToDeserialize, AccountsDbFields)> {
-    deserialize_from::<DeserializableBankSnapshot, _>(snapshot_stream, BANK_SNAPSHOT_CONFIG)?
-        .into_fields()
+    // Preserve the legacy bank manifest's 1 GiB bound separately from the
+    // streamed counter table following it on active roots.
+    let limited = (&mut *snapshot_stream).take(crate::snapshot_utils::MAX_SNAPSHOT_DATA_FILE_SIZE);
+    let (mut fields, accounts) = deserialize_from::<DeserializableBankSnapshot, _>(
+        wincode::io::std_read::ReadAdapter::new(limited),
+        BANK_SNAPSHOT_CONFIG,
+    )?
+    .into_fields()?;
+    fields.reference_counts = ReferenceCounts::read(snapshot_stream, fields.slot)
+        .map_err(wincode::io::ReadError::from)?;
+    Ok((fields, accounts))
 }
 
 #[cfg(feature = "dev-context-only-utils")]
@@ -669,11 +682,12 @@ struct SerializableBankSnapshot {
 /// Serializes bank snapshot into `stream`.
 pub fn serialize_bank_snapshot_into(
     stream: &mut dyn Write,
-    bank_fields: BankFieldsToSerialize,
+    mut bank_fields: BankFieldsToSerialize,
     bank_hash_stats: BankHashStats,
     extra_fields: ExtraFieldsToSerialize,
 ) -> wincode::WriteResult<()> {
     let slot = bank_fields.slot;
+    let counts = bank_fields.reference_counts.take();
     let snapshot = SerializableBankSnapshot {
         bank: SerializableVersionedBank::from(bank_fields),
         accounts_db: SerializableAccountsDb::new(slot, bank_hash_stats),
@@ -681,7 +695,20 @@ pub fn serialize_bank_snapshot_into(
     };
     // The caller reports the time spent here, e.g. as `bank_serialize_us` in the
     // `snapshot_bank` datapoint.
-    serialize_into(stream, &snapshot, BANK_SNAPSHOT_CONFIG)
+    serialize_into(
+        agave_fs::buffered_writer::SizeLimitedWriter::new(
+            &mut *stream,
+            crate::snapshot_utils::MAX_SNAPSHOT_DATA_FILE_SIZE,
+        ),
+        &snapshot,
+        BANK_SNAPSHOT_CONFIG,
+    )?;
+    if let Some(counts) = counts {
+        counts
+            .write(stream, slot)
+            .map_err(wincode::io::WriteError::from)?;
+    }
+    Ok(())
 }
 
 // Serializable counterpart of `AccountsDbFields`. Sync fields with `AccountsDbFields`!
@@ -771,6 +798,7 @@ pub(crate) fn reconstruct_bank_from_fields(
     let runtime_config = Arc::new(runtime_config.clone());
     let epoch_stakes = epoch_stakes_handle.join().expect("calculate epoch stakes");
 
+    let has_reference_state = bank_fields.reference_counts.is_some();
     let bank = Bank::new_from_snapshot(
         bank_rc,
         genesis_config,
@@ -783,6 +811,12 @@ pub(crate) fn reconstruct_bank_from_fields(
         epoch_stakes,
     );
 
+    if bank.requires_program_write_locks() != has_reference_state {
+        return Err(wincode::ReadError::InvalidValue(
+            "reference count snapshot does not match feature activation",
+        )
+        .into());
+    }
     Ok((
         bank,
         ReconstructedBankInfo {

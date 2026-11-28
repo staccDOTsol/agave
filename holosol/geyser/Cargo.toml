@@ -1,0 +1,30 @@
+[package]
+name = "holosol-geyser"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+description = "Rooted Holosol observations from an Agave validator"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+agave-geyser-plugin-interface = "=8.0.0"
+holosol = { path = ".." }
+base64 = "0.22"
+blake3 = "1"
+serde_json = "1"
+wincode = "=0.6.3"
+solana-transaction = { version = "=6.0.0", features = ["wincode"] }
+tempfile = "3"
+solana-message = "=6.0.0"
+solana-sdk-ids = "=3.1.0"
+solana-sysvar = { version = "=5.0.0", features = ["wincode"] }
+
+[dev-dependencies]
+serde = { version = "1", features = ["derive"] }
+solana-transaction-error = "=4.1.0"
+ed25519-dalek = "2"
+agave-geyser-plugin-host = { path = "../../geyser-plugin-host", features = ["agave-unstable-api"] }
+
+[workspace]

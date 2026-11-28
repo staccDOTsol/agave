@@ -130,6 +130,7 @@ members = [
 ]
 
 exclude = [
+    "holosol",
     "ci/xtask",
     "dev-bins",
     "programs/sbf",

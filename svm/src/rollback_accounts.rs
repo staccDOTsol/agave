@@ -99,6 +99,15 @@ impl RollbackAccounts {
         }
     }
 
+    pub(crate) fn fee_payer_mut(&mut self) -> &mut KeyedAccountSharedData {
+        match self {
+            Self::FeePayerOnly { fee_payer } | Self::SeparateNonceAndFeePayer { fee_payer, .. } => {
+                fee_payer
+            }
+            Self::SameNonceAndFeePayer { nonce } => nonce,
+        }
+    }
+
     /// Number of accounts tracked for rollback
     pub fn count(&self) -> usize {
         match self {

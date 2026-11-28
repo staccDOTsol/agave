@@ -2120,9 +2120,12 @@ impl<TH: TaskHandler> InstalledScheduler for PooledScheduler<TH> {
         transaction: ReplayTransaction,
         task_id: OrderedTaskId,
     ) -> ScheduleResult {
-        let task = SchedulingStateMachine::create_task(transaction, task_id, &mut |pubkey| {
-            self.inner.usage_queue_loader.load(pubkey)
-        });
+        let task = SchedulingStateMachine::create_task_with_program_locks(
+            transaction,
+            task_id,
+            self.context.bank().requires_program_write_locks(),
+            &mut |pubkey| self.inner.usage_queue_loader.load(pubkey),
+        );
         self.inner.thread_manager.send_task(task)
     }
 

@@ -66,6 +66,7 @@ shuttle-test = [
 svm-internal = ["dep:qualifier_attr"]
 
 [dependencies]
+holosol-registry-interface = { path = "../holosol/registry/interface" }
 agave-feature-set = { workspace = true, optional = true }
 agave-precompiles = { workspace = true, optional = true }
 ahash = { workspace = true }

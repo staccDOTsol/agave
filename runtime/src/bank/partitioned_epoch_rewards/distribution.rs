@@ -167,6 +167,7 @@ impl Bank {
                 self.epoch_reward_status,
                 EpochRewardStatus::Active(EpochRewardPhase::Distribution(_))
             ));
+            self.clear_reference_reward_balances();
             self.epoch_reward_status = EpochRewardStatus::Inactive;
             self.set_epoch_rewards_sysvar_to_inactive();
         }
@@ -261,6 +262,7 @@ impl Bank {
         stakes_cache_accounts: &imbl::HashMap<Pubkey, StakeAccount<Delegation>>,
         partitioned_stake_reward: &PartitionedStakeReward,
         rent: &Rent,
+        preserve_fee_principal: bool,
     ) -> Result<StakeReward, DistributionError> {
         let stake_account = stakes_cache_accounts
             .get(&partitioned_stake_reward.stake_pubkey)
@@ -268,7 +270,7 @@ impl Bank {
             .clone();
 
         let (mut account, stake_state): (AccountSharedData, StakeStateV2) = stake_account.into();
-        let StakeStateV2::Stake(meta, _, flags) = stake_state else {
+        let StakeStateV2::Stake(meta, live_stake, flags) = stake_state else {
             // StakesCache only stores accounts where StakeStateV2::delegation().is_some()
             unreachable!(
                 "StakesCache entry {:?} failed StakeStateV2 deserialization",
@@ -288,7 +290,15 @@ impl Bank {
         let rewarded_epoch = distribution_epoch.saturating_sub(1);
         // The entry in `partitioned_stake_reward` contains the rewards,
         // calculated during the calculation phase
-        let delegation_with_rewards = new_stake.delegation.stake;
+        let delegation_with_rewards = if preserve_fee_principal {
+            live_stake
+                .delegation
+                .stake
+                .checked_add(partitioned_stake_reward.inflation.stake_reward)
+                .ok_or(DistributionError::ArithmeticOverflow)?
+        } else {
+            new_stake.delegation.stake
+        };
         adjust_delegation_for_rent(
             &mut new_stake.delegation,
             rewarded_epoch,
@@ -381,6 +391,7 @@ impl Bank {
                 stakes_cache_accounts,
                 partitioned_stake_reward,
                 rent,
+                self.requires_program_write_locks(),
             ) {
                 Ok(stake_reward) => {
                     stake_reward_lamports_minted += stake_reward_amount;
@@ -832,6 +843,7 @@ mod tests {
                 stakes_cache_accounts,
                 &partitioned_stake_reward,
                 &rent,
+                false,
             )
             .unwrap_err(),
             DistributionError::AccountNotFound
@@ -866,6 +878,7 @@ mod tests {
                 stakes_cache_accounts,
                 &partitioned_stake_reward,
                 &rent,
+                false,
             )
             .unwrap_err(),
             DistributionError::ArithmeticOverflow
@@ -930,6 +943,7 @@ mod tests {
                 stakes_cache_accounts,
                 &partitioned_stake_reward,
                 &rent,
+                false,
             )
             .unwrap(),
             expected_stake_reward
@@ -1004,6 +1018,7 @@ mod tests {
                 stakes_cache_accounts,
                 &partitioned_stake_reward,
                 &rent,
+                false,
             )
             .unwrap(),
             expected_stake_reward

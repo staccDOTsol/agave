@@ -1,5 +1,6 @@
 use {
-    crate::account_loader::LoadedTransaction,
+    crate::{account_loader::LoadedTransaction, reference_fees::ProgramReferenceFee},
+    solana_fee_structure::FeeDetails,
     solana_message::inner_instruction::InnerInstructionsList,
     solana_program_runtime::program_cache::entry::ProgramCacheEntry,
     solana_pubkey::Pubkey,
@@ -16,12 +17,25 @@ pub struct TransactionLoadedAccountsStats {
 
 #[derive(Debug, Clone)]
 pub struct ExecutedTransaction {
+    pub reference_fees: Vec<ProgramReferenceFee>,
     pub loaded_transaction: LoadedTransaction,
     pub execution_details: TransactionExecutionDetails,
     pub programs_modified_by_tx: HashMap<Pubkey, Arc<ProgramCacheEntry>>,
 }
 
 impl ExecutedTransaction {
+    /// Full user-paid fee for status and simulation. The ordinary fee
+    /// collector uses loaded_transaction.fee_details and settles independently.
+    pub fn fee_details_for_status(&self) -> FeeDetails {
+        let ordinary = self.loaded_transaction.fee_details;
+        let surcharge: u64 = self.reference_fees.iter().map(|fee| fee.lamports).sum();
+        FeeDetails::new_with_resource_fee(
+            ordinary.transaction_fee(),
+            ordinary.prioritization_fee(),
+            ordinary.resource_fee().saturating_add(surcharge),
+        )
+    }
+
     pub fn was_successful(&self) -> bool {
         self.execution_details.was_successful()
     }

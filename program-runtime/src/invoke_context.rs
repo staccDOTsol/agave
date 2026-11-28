@@ -207,6 +207,7 @@ pub struct InvokeContext<'a, 'ix_data> {
     /// Time spent so far executing nested program calls.
     pub total_nested_exec_time: Duration,
     pub timings: ExecuteDetailsTimings,
+    attempted_outer_instructions: usize,
     pub memory_contexts: MemoryContexts,
     /// Pairs of index in TX instruction trace and VM register trace
     register_traces: Vec<(usize, Vec<[u64; 12]>)>,
@@ -233,6 +234,7 @@ impl<'a, 'ix_data> InvokeContext<'a, 'ix_data> {
             execution_cost,
             total_nested_exec_time: Duration::ZERO,
             timings: ExecuteDetailsTimings::default(),
+            attempted_outer_instructions: 0,
             memory_contexts: MemoryContexts::new(),
             register_traces: Vec::new(),
             #[cfg(feature = "sbpf-debugger")]
@@ -500,11 +502,13 @@ impl<'a, 'ix_data> InvokeContext<'a, 'ix_data> {
         execute_timings: &mut ExecuteTimings,
         accumulated_consumed_units: &mut u64,
     ) -> Result<(), (u8, InstructionError)> {
+        self.attempted_outer_instructions = 0;
         self.prepare_top_level_instructions(message)?;
 
         for (top_level_instruction_index, (program_id, instruction)) in
             message.program_instructions_iter().enumerate()
         {
+            self.attempted_outer_instructions = top_level_instruction_index + 1;
             let mut compute_units_consumed = 0;
             let (result, process_instruction_us) = measure_us!({
                 if self.is_precompile(program_id) {
@@ -543,6 +547,12 @@ impl<'a, 'ix_data> InvokeContext<'a, 'ix_data> {
         }
 
         Ok(())
+    }
+
+    /// Number of outer calls reached, including the one that failed.
+    /// Frame preparation happens before the first call.
+    pub fn attempted_outer_instructions(&self) -> usize {
+        self.attempted_outer_instructions
     }
 
     /// Prepare the instruction trace with all the top level instructions
@@ -2126,11 +2136,18 @@ mod tests {
             2,
             vec![payer, other_account, program_id],
             Hash::default(),
-            vec![solana_message::compiled_instruction::CompiledInstruction {
-                program_id_index: 2,
-                accounts: instruction_accounts,
-                data: vec![],
-            }],
+            vec![
+                solana_message::compiled_instruction::CompiledInstruction {
+                    program_id_index: 2,
+                    accounts: vec![],
+                    data: vec![],
+                },
+                solana_message::compiled_instruction::CompiledInstruction {
+                    program_id_index: 2,
+                    accounts: instruction_accounts,
+                    data: vec![],
+                },
+            ],
         ));
         let accounts = vec![
             (payer, AccountSharedData::default()),
@@ -2139,9 +2156,10 @@ mod tests {
         ];
         with_mock_invoke_context!(invoke_context, transaction_context, accounts);
         assert_eq!(
-            invoke_context.prepare_top_level_instructions(&message),
-            Err((0, InstructionError::MaxAccountsExceeded)),
+            invoke_context.process_message(&message, &mut ExecuteTimings::default(), &mut 0),
+            Err((1, InstructionError::MaxAccountsExceeded)),
         );
+        assert_eq!(invoke_context.attempted_outer_instructions(), 0);
     }
 
     #[test]

@@ -7,6 +7,7 @@ pub mod account_overrides;
 pub mod conformance;
 pub mod nonce_info;
 pub mod program_loader;
+pub mod reference_fees;
 pub mod rent_calculator;
 pub mod rollback_accounts;
 pub mod transaction_account_state_info;

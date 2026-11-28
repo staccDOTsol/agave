@@ -40,6 +40,12 @@ pub trait AccountLoadCallback {
 
 /// Runtime callbacks for transaction processing.
 pub trait TransactionProcessingCallback: AccountLoadCallback {
+    /// Committed counts for this slot/program and this window/payer/program.
+    /// None denotes a bank with the reference-fee feature disabled.
+    fn reference_fee_counts(&self, _program: &Pubkey, _payer: &Pubkey) -> Option<(u64, u64)> {
+        None
+    }
+
     fn get_account_shared_data_if(
         &self,
         pubkey: &Pubkey,

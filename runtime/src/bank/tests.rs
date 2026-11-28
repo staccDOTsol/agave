@@ -264,6 +264,7 @@ fn new_executed_processing_result(
     });
     Ok(ProcessedTransaction::Executed(Box::new(
         ExecutedTransaction {
+            reference_fees: Vec::new(),
             loaded_transaction: LoadedTransaction {
                 accounts: vec![KeyedAccountSharedData::default()],
                 touched_flags: Box::new([false]),
@@ -12795,6 +12796,7 @@ fn test_new_for_txn_tests_system_transfer() {
         is_delta: false,
         accounts_data_len: 0,
         accounts_lt_hash: AccountsLtHash(LtHash::identity()),
+        reference_counts: None,
         bank_hash_stats: BankHashStats::default(),
         block_id: None,
     };
@@ -12967,6 +12969,7 @@ fn test_new_for_block_tests_with_vote_account() {
         is_delta: false,
         accounts_data_len: 0,
         accounts_lt_hash: AccountsLtHash(LtHash::identity()),
+        reference_counts: None,
         bank_hash_stats: BankHashStats::default(),
         block_id: None,
     };
@@ -13068,4 +13071,164 @@ fn test_commit_noop_transaction_no_fees(relax_fee_payer_constraint: bool) {
         bank.capitalization(),
         bank.calculate_capitalization_for_tests()
     );
+}
+
+#[test]
+fn test_reference_fee_bank_debit_rollback_and_settlement() {
+    use feature_set::holosol_reference_fees::NETWORK_STAKE;
+    let GenesisConfigInfo {
+        mut genesis_config,
+        mint_keypair,
+        voting_keypair,
+        ..
+    } = create_genesis_config_with_leader(100_000_000, &Pubkey::new_unique(), 1_000_000_000);
+    let unfunded = Bank::new_for_tests(&genesis_config);
+    assert!(!unfunded.requires_program_write_locks());
+    genesis_utils::provision_reference_network_stake(&mut genesis_config, &voting_keypair.pubkey());
+    let mut bank = Bank::new_for_tests(&genesis_config);
+    bank.set_fee_structure(&FeeStructure {
+        lamports_per_signature: 5_000,
+        ..FeeStructure::default()
+    });
+    let (bank, _forks) = bank.wrap_with_bank_forks_for_tests();
+    assert!(bank.requires_program_write_locks());
+    let sink_before = bank.get_balance(&NETWORK_STAKE);
+    let before = bank.get_balance(&mint_keypair.pubkey());
+    let recipient = Pubkey::new_unique();
+    let tx = |amount| {
+        system_transaction::transfer(&mint_keypair, &recipient, amount, bank.last_blockhash())
+    };
+    assert_eq!(bank.process_transaction(&tx(1_000_000)), Ok(()));
+    assert_eq!(bank.process_transaction(&tx(1_000_001)), Ok(()));
+    let payer = mint_keypair.pubkey();
+    // Execution can spend every remaining lamport after the signature fee.
+    // The actual third-reference charge would leave it short by 45 lamports.
+    let available = bank.get_balance(&payer);
+    let rejected = tx(available - 5_000);
+    assert_eq!(
+        bank.process_transaction(&rejected),
+        Err(TransactionError::InsufficientFundsForFee)
+    );
+    assert_eq!(bank.get_balance(&payer), available);
+    assert!(bank.get_signature_status(&rejected.signatures[0]).is_none());
+    assert_eq!(bank.reference_counts(&payer, &system_program::id()), (2, 2));
+    assert_eq!(bank.process_transaction(&tx(1_000_002)), Ok(()));
+    assert_eq!(bank.get_balance(&payer), before - 3_000_003 - 15_000 - 45);
+    assert_eq!(bank.get_balance(&recipient), 3_000_003);
+    assert_eq!(bank.get_balance(&NETWORK_STAKE), sink_before);
+    assert_eq!(bank.reference_counts(&payer, &system_program::id()), (3, 3));
+    // A transaction that reaches a failing system instruction also pays.
+    let failed = tx(u64::MAX);
+    assert!(matches!(
+        bank.process_transaction(&failed),
+        Err(TransactionError::InstructionError(0, _))
+    ));
+    assert_eq!(
+        bank.get_balance(&payer),
+        before - 3_000_003 - 20_000 - 45 - 80
+    );
+    assert_eq!(bank.reference_counts(&payer, &system_program::id()), (4, 4));
+    let stake_before: StakeStateV2 = bank.get_account(&NETWORK_STAKE).unwrap().state().unwrap();
+    bank.freeze();
+    let stake_after: StakeStateV2 = bank.get_account(&NETWORK_STAKE).unwrap().state().unwrap();
+    assert_eq!(bank.get_balance(&NETWORK_STAKE), sink_before + 125);
+    assert_eq!(
+        stake_after.delegation().unwrap().stake,
+        stake_before.delegation().unwrap().stake + 125
+    );
+    bank.freeze();
+    assert_eq!(bank.get_balance(&NETWORK_STAKE), sink_before + 125);
+}
+
+#[test]
+fn test_reference_fee_cumulative_program_shares_at_freeze() {
+    use {
+        feature_set::holosol_reference_fees::{NETWORK_STAKE, REGISTRY},
+        holosol_registry_interface::{HEAD_SEED, Interval, interval_seeds},
+    };
+    let GenesisConfigInfo {
+        mut genesis_config,
+        mint_keypair,
+        voting_keypair,
+        ..
+    } = create_genesis_config_with_leader(100_000_000, &Pubkey::new_unique(), LAMPORTS_PER_SOL);
+    genesis_utils::provision_reference_network_stake(&mut genesis_config, &voting_keypair.pubkey());
+    let mut genesis = Bank::new_for_tests(&genesis_config);
+    genesis.set_fee_structure(&FeeStructure {
+        lamports_per_signature: 5_000,
+        ..FeeStructure::default()
+    });
+    let a = Pubkey::new_unique();
+    let b = Pubkey::new_unique();
+    let valid_stake = Pubkey::new_unique();
+    let invalidated_stake = Pubkey::new_unique();
+    let withdrawer = Pubkey::new_unique();
+    let stake = create_lockup_stake_account(
+        &Authorized::auto(&withdrawer),
+        &Lockup::default(),
+        &genesis_config.rent,
+        LAMPORTS_PER_SOL,
+    );
+    for (program, destination) in [(a, valid_stake), (b, invalidated_stake)] {
+        genesis.add_mockup_builtin(program, MockBuiltin::register);
+        genesis.store_account_and_update_capitalization(&destination, &stake);
+        let head = Pubkey::find_program_address(&[HEAD_SEED, program.as_ref()], &REGISTRY).0;
+        let mut data = b"HOLHED01".to_vec();
+        data.extend(program.to_bytes());
+        data.extend([0u8; 16]);
+        genesis.store_account_and_update_capitalization(
+            &head,
+            &AccountSharedData::new_with_data(1_000_000, data, &REGISTRY),
+        );
+        let interval = Interval {
+            target: program.to_bytes(),
+            serial: 0,
+            start: 1,
+            exit: 0,
+            destination: destination.to_bytes(),
+            withdrawer: withdrawer.to_bytes(),
+            min_lockup_epoch: 0,
+        };
+        let key = Pubkey::find_program_address(
+            &interval_seeds(&interval.target, &0u64.to_le_bytes()),
+            &REGISTRY,
+        )
+        .0;
+        genesis.store_account_and_update_capitalization(
+            &key,
+            &AccountSharedData::new_with_data(1_000_000, interval.encode().to_vec(), &REGISTRY),
+        );
+    }
+    let (genesis, forks) = genesis.wrap_with_bank_forks_for_tests();
+    let leader = *genesis.leader();
+    let bank = Bank::new_from_parent_with_bank_forks(&forks, genesis, leader, 1);
+    let sink = bank.get_balance(&NETWORK_STAKE);
+    let instructions = [a, b, a, b, a, b, b].map(|program_id| Instruction {
+        program_id,
+        accounts: vec![],
+        data: vec![],
+    });
+    let transaction = Transaction::new_signed_with_payer(
+        &instructions,
+        Some(&mint_keypair.pubkey()),
+        &[&mint_keypair],
+        bank.last_blockhash(),
+    );
+    assert_eq!(bank.process_transaction(&transaction), Ok(()));
+    assert_eq!(bank.reference_counts(&mint_keypair.pubkey(), &a), (3, 3));
+    assert_eq!(bank.reference_counts(&mint_keypair.pubkey(), &b), (4, 4));
+    // Fixture represents a beneficiary whose current withdrawer no longer matches its registration.
+    let changed = create_lockup_stake_account(
+        &Authorized::auto(&Pubkey::new_unique()),
+        &Lockup::default(),
+        &genesis_config.rent,
+        LAMPORTS_PER_SOL,
+    );
+    bank.store_account(&invalidated_stake, &changed);
+    bank.freeze();
+    // A contributes 45, B contributes 45+80. The 85-lamport app pool gives
+    // A floor(85*45/170)=22; B's share falls back to the network account.
+    assert_eq!(bank.get_balance(&valid_stake), LAMPORTS_PER_SOL + 22);
+    assert_eq!(bank.get_balance(&invalidated_stake), LAMPORTS_PER_SOL);
+    assert_eq!(bank.get_balance(&NETWORK_STAKE), sink + 148);
 }

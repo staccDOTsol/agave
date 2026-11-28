@@ -1072,9 +1072,30 @@ impl Bank {
         let stakes = self.stakes_cache.stakes();
         let EpochRewardCalculateParamInfo {
             stake_history,
-            stake_delegations,
+            mut stake_delegations,
             cached_vote_accounts,
         } = self.get_epoch_params_for_recalculation(rewarded_epoch, &stakes);
+        // Fee deposits compound the live delegation after epoch-boundary
+        // calculation. Use the original balances for reward points and block
+        // revenue shares. The payout itself still uses the actual live account.
+        let balances = self.reference_reward_balances();
+        let originals: std::collections::HashMap<_, _> = balances
+            .iter()
+            .filter_map(|(key, balance)| {
+                let account = stakes.stake_delegations().get(key)?;
+                Some((
+                    *key,
+                    account.with_reward_balances(balance.lamports, balance.principal),
+                ))
+            })
+            .collect();
+        if !originals.is_empty() {
+            for (key, account) in &mut stake_delegations {
+                if let Some(original) = originals.get(*key) {
+                    *account = original;
+                }
+            }
+        }
         let reward_epoch_delegated_stakes = RewardEpochDelegatedStakes::get(self);
         let ag_epoch_type =
             AlpenglowEpochType::get(self, rewarded_epoch, reward_epoch_delegated_stakes.as_ref());
@@ -2562,12 +2583,17 @@ mod tests {
         assert!(!bank.get_epoch_rewards_sysvar().active);
     }
 
-    #[test]
-    fn test_recalculate_alpenglow_rewards_after_partial_distribution_uses_original_denominator() {
+    #[test_case(false; "ordinary_stake")]
+    #[test_case(true; "reference_fee_topups")]
+    fn test_recalculate_alpenglow_rewards_after_partial_distribution_uses_original_denominator(
+        reference_fees: bool,
+    ) {
         let stake_lamports = 2_000_000_000;
         let validator_keypairs = vec![genesis_utils::ValidatorVoteKeypairs::new_rand()];
         let GenesisConfigInfo {
-            mut genesis_config, ..
+            mut genesis_config,
+            mint_keypair,
+            ..
         } = genesis_utils::create_genesis_config_with_vote_accounts(
             1_000_000_000 * LAMPORTS_PER_SOL,
             &validator_keypairs,
@@ -2577,6 +2603,12 @@ mod tests {
         let features_to_deactivate = crate::slot_params::slot_time_feature_ids().to_vec();
         deactivate_features(&mut genesis_config, &features_to_deactivate);
 
+        if reference_fees {
+            genesis_utils::provision_reference_network_stake(
+                &mut genesis_config,
+                &validator_keypairs[0].vote_keypair.pubkey(),
+            );
+        }
         let mut accounts_db_config: AccountsDbConfig = ACCOUNTS_DB_CONFIG_FOR_TESTING;
         accounts_db_config.partitioned_epoch_rewards_config =
             PartitionedEpochRewardsConfig::new_for_test(1);
@@ -2594,17 +2626,19 @@ mod tests {
         );
 
         let vote_pubkey = validator_keypairs[0].vote_keypair.pubkey();
-        let vote_account = bank.get_account(&vote_pubkey).unwrap();
-        let extra_stake_pubkey = Pubkey::new_unique();
-        let extra_stake_account = stake_utils::create_stake_account(
-            &extra_stake_pubkey,
-            &vote_pubkey,
-            &vote_account,
-            &bank.rent_collector.rent,
-            stake_lamports,
-        );
-        bank.store_account_and_update_capitalization(&extra_stake_pubkey, &extra_stake_account);
-
+        if !reference_fees {
+            let vote_account = bank.get_account(&vote_pubkey).unwrap();
+            let extra_stake_pubkey = Pubkey::new_unique();
+            let extra_stake_account = stake_utils::create_stake_account(
+                &extra_stake_pubkey,
+                &vote_pubkey,
+                &vote_account,
+                &bank.rent_collector.rent,
+                stake_lamports,
+            );
+            bank.store_account_and_update_capitalization(&extra_stake_pubkey, &extra_stake_account);
+        }
+        assert_eq!(bank.requires_program_write_locks(), reference_fees);
         let (bank, bank_forks) = bank.wrap_with_bank_forks_for_tests();
         let bank = Bank::new_from_parent_with_bank_forks(
             bank_forks.as_ref(),
@@ -2655,6 +2689,94 @@ mod tests {
         assert!(paid_reward.inflation.stake_reward > 0);
         assert!(unpaid_reward.inflation.stake_reward > 0);
 
+        if reference_fees {
+            use {
+                crate::snapshot_bank_utils::{
+                    bank_from_snapshot_archives, bank_to_full_snapshot_archive,
+                },
+                agave_snapshots::snapshot_config::SnapshotConfig,
+                agave_votor_messages::consensus_message::BlockId,
+            };
+            // Transfer value to the native fee destination after the epoch
+            // boundary has fixed inflation rewards, before its partition pays.
+            let key = agave_feature_set::holosol_reference_fees::NETWORK_STAKE;
+            let expected = original_rewards
+                .iter()
+                .find(|(_, r)| r.stake_pubkey == key)
+                .unwrap()
+                .1;
+            let before = bank.get_balance(&key);
+            let deposit = LAMPORTS_PER_SOL;
+            let mut payer_account = bank.get_account(&mint_keypair.pubkey()).unwrap();
+            payer_account.checked_sub_lamports(2 * deposit).unwrap();
+            bank.store_account(&mint_keypair.pubkey(), &payer_account);
+            for _ in 0..2 {
+                bank.credit_reference_stake(&key, bank.get_account(&key).unwrap(), deposit)
+                    .unwrap();
+            }
+            bank.fill_bank_with_ticks_for_tests();
+            bank.set_block_id(Some(BlockId::default()));
+
+            let accounts = tempfile::tempdir().unwrap();
+            let snapshots = tempfile::tempdir().unwrap();
+            let archives = tempfile::tempdir().unwrap();
+            let config = SnapshotConfig {
+                bank_snapshots_dir: snapshots.path().to_owned(),
+                full_snapshot_archives_dir: archives.path().to_owned(),
+                incremental_snapshot_archives_dir: archives.path().to_owned(),
+                ..SnapshotConfig::default()
+            };
+            let snapshot = bank_to_full_snapshot_archive(&config, &bank).unwrap();
+            let restored = bank_from_snapshot_archives(
+                &[accounts.path().join("accounts")],
+                &snapshot,
+                None,
+                &config,
+                &genesis_config,
+                &RuntimeConfig::default(),
+                None,
+                Some(*bank.leader()),
+                None,
+                false,
+                ACCOUNTS_DB_CONFIG_FOR_TESTING,
+                None,
+                Arc::default(),
+            )
+            .unwrap();
+            assert_eq!(bank.get_snapshot_hash(), restored.get_snapshot_hash());
+            let mut continuous = Arc::new(bank);
+            let mut restarted = Arc::new(restored);
+            while continuous.get_epoch_rewards_sysvar().active {
+                let next = continuous.slot() + 1;
+                let leader = *continuous.leader();
+                continuous = Arc::new(Bank::new_from_parent(continuous, leader, next));
+                restarted = Arc::new(Bank::new_from_parent(restarted, leader, next));
+                continuous.freeze();
+                restarted.freeze();
+                assert_eq!(
+                    continuous.hash(),
+                    restarted.hash(),
+                    "bank hash at slot {next}"
+                );
+            }
+            let paid = restarted.get_account(&key).unwrap();
+            let state: StakeStateV2 = paid.state().unwrap();
+            let stake = state.stake().unwrap();
+            assert_eq!(
+                stake.credits_observed,
+                expected.inflation.stake.credits_observed
+            );
+            assert_eq!(
+                stake.delegation.stake,
+                expected.inflation.stake.delegation.stake + 2 * deposit
+            );
+            assert_eq!(
+                paid.lamports(),
+                before + 2 * deposit + expected.inflation.stake_reward + expected.block_reward
+            );
+            assert!(restarted.reference_reward_balances().is_empty());
+            return;
+        }
         // Force exactly one stake reward to be distributed before simulating
         // snapshot restore. That write updates StakesCache with a larger
         // delegation for the same vote account.

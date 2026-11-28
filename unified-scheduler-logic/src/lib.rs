@@ -103,8 +103,8 @@ use {
     solana_pubkey::Pubkey,
     solana_runtime_transaction::{
         runtime_transaction::ReplayTransaction, transaction_meta::TransactionMeta,
+        transaction_with_meta::scheduling_locks,
     },
-    solana_svm_transaction::svm_message::SVMMessage,
     static_assertions::const_assert_eq,
     std::{
         assert_matches,
@@ -1300,12 +1300,23 @@ impl SchedulingStateMachine {
         task_id: OrderedTaskId,
         usage_queue_loader: &mut impl FnMut(Pubkey) -> UsageQueue,
     ) -> Task {
+        Self::create_task_with_program_locks(transaction, task_id, false, usage_queue_loader)
+    }
+
+    /// Create a replay task using the scheduling rules active in its bank.
+    pub fn create_task_with_program_locks(
+        transaction: ReplayTransaction,
+        task_id: OrderedTaskId,
+        program_write_locks: bool,
+        usage_queue_loader: &mut impl FnMut(Pubkey) -> UsageQueue,
+    ) -> Task {
         Self::do_create_task(
             transaction,
             task_id,
             NO_CONSUMED_BLOCK_SIZE,
             MAX_SANITIZED_EPOCH,
             MAX_ALT_INVALIDATION_SLOT,
+            program_write_locks,
             usage_queue_loader,
         )
     }
@@ -1324,6 +1335,7 @@ impl SchedulingStateMachine {
             consumed_block_size,
             sanitized_epoch,
             alt_invalidation_slot,
+            false,
             usage_queue_loader,
         )
     }
@@ -1334,6 +1346,7 @@ impl SchedulingStateMachine {
         consumed_block_size: BlockSize,
         sanitized_epoch: Epoch,
         alt_invalidation_slot: Slot,
+        program_write_locks: bool,
         usage_queue_loader: &mut impl FnMut(Pubkey) -> UsageQueue,
     ) -> Task {
         // It's crucial for tasks to be validated with
@@ -1365,14 +1378,11 @@ impl SchedulingStateMachine {
         // `Bank::prepare_unlocked_batch_from_single_tx()` as well.
         // This redundancy is known. It was just left as-is out of abundance
         // of caution.
-        let mut lock_contexts: Vec<_> = transaction
-            .account_keys()
-            .iter()
-            .enumerate()
-            .map(|(task_id, address)| {
+        let lock_contexts = scheduling_locks(&transaction, program_write_locks)
+            .map(|(address, writable)| {
                 LockContext::new(
                     usage_queue_loader(*address),
-                    if transaction.is_writable(task_id) {
+                    if writable {
                         RequestedUsage::Writable
                     } else {
                         RequestedUsage::Readonly
@@ -1380,9 +1390,6 @@ impl SchedulingStateMachine {
                 )
             })
             .collect();
-        lock_contexts.extend(transaction.implicit_read_locks().iter().map(|address| {
-            LockContext::new(usage_queue_loader(*address), RequestedUsage::Readonly)
-        }));
 
         Task::new(TaskInner {
             transaction,
@@ -1525,7 +1532,8 @@ mod tests {
         solana_runtime_transaction::runtime_transaction::RuntimeTransaction,
         solana_signature::Signature,
         solana_svm_transaction::{
-            svm_message::SVMStaticMessage, svm_transaction::SVMStaticTransaction,
+            svm_message::{SVMMessage, SVMStaticMessage},
+            svm_transaction::SVMStaticTransaction,
         },
         solana_transaction::{
             Transaction, sanitized::MessageHash, versioned::VersionedTransaction,
@@ -1713,6 +1721,40 @@ mod tests {
         );
         assert!(state.schedule_task(next.clone()).is_some());
         state.deschedule_task(&next);
+        assert!(state.has_no_active_task());
+    }
+
+    #[test_case::test_case(false; "ordinary_program_reads")]
+    #[test_case::test_case(true; "ordered_program_writes")]
+    fn test_outer_program_lock_replay_order(program_write_locks: bool) {
+        let capability = Capability::FifoQueueing;
+        let loader = &mut create_address_loader(None, &capability);
+        let make_tx = || transaction_with_readonly_address(Pubkey::new_unique());
+        let first = SchedulingStateMachine::create_task_with_program_locks(
+            make_tx(),
+            1,
+            program_write_locks,
+            loader,
+        );
+        let second = SchedulingStateMachine::create_task_with_program_locks(
+            make_tx(),
+            2,
+            program_write_locks,
+            loader,
+        );
+        let mut state = unsafe {
+            SchedulingStateMachine::exclusively_initialize_current_thread_for_scheduling_for_test()
+        };
+        assert!(state.schedule_task(first.clone()).is_some());
+        assert_eq!(
+            state.schedule_task(second.clone()).is_none(),
+            program_write_locks
+        );
+        state.deschedule_task(&first);
+        if program_write_locks {
+            assert_eq!(state.schedule_next_unblocked_task().unwrap().task_id(), 2);
+        }
+        state.deschedule_task(&second);
         assert!(state.has_no_active_task());
     }
 

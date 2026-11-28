@@ -1,5 +1,8 @@
 use std::fmt;
 
+// Fork-local gossip identifier. Upstream clients preserve it as Unknown(u16).
+const HOLOSOL_CLIENT_ID: u16 = 0x484f;
+
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum ClientId {
     SolanaLabs,
@@ -16,6 +19,7 @@ pub enum ClientId {
     HarmonicFrankendancer,
     FireBAM,
     Raiku,
+    Holosol,
     // If new variants are added, update From<u16> and TryFrom<ClientId>.
     Unknown(u16),
 }
@@ -37,6 +41,7 @@ impl fmt::Display for ClientId {
             Self::HarmonicFrankendancer => write!(f, "HarmonicFrankendancer"),
             Self::FireBAM => write!(f, "FireBAM"),
             Self::Raiku => write!(f, "Raiku"),
+            Self::Holosol => write!(f, "Holosol"),
             Self::Unknown(id) => write!(f, "Unknown({id})"),
         }
     }
@@ -59,6 +64,7 @@ impl From<u16> for ClientId {
             11u16 => Self::HarmonicFrankendancer,
             12u16 => Self::FireBAM,
             13u16 => Self::Raiku,
+            HOLOSOL_CLIENT_ID => Self::Holosol,
             _ => Self::Unknown(client),
         }
     }
@@ -83,7 +89,10 @@ impl TryFrom<ClientId> for u16 {
             ClientId::HarmonicFrankendancer => Ok(11u16),
             ClientId::FireBAM => Ok(12u16),
             ClientId::Raiku => Ok(13u16),
-            ClientId::Unknown(client @ 0u16..=13u16) => Err(format!("Invalid client: {client}")),
+            ClientId::Holosol => Ok(HOLOSOL_CLIENT_ID),
+            ClientId::Unknown(client @ (0u16..=13u16 | HOLOSOL_CLIENT_ID)) => {
+                Err(format!("Invalid client: {client}"))
+            }
             ClientId::Unknown(client) => Ok(client),
         }
     }
@@ -91,8 +100,7 @@ impl TryFrom<ClientId> for u16 {
 
 impl ClientId {
     pub const fn this_client() -> Self {
-        // Other client implementations need to modify this line.
-        Self::Agave
+        Self::Holosol
     }
 }
 
@@ -102,6 +110,11 @@ mod test {
 
     #[test]
     fn test_client_id() {
+        assert_eq!(ClientId::from(HOLOSOL_CLIENT_ID), ClientId::this_client());
+        assert_eq!(
+            u16::try_from(ClientId::this_client()),
+            Ok(HOLOSOL_CLIENT_ID)
+        );
         assert_eq!(ClientId::from(0u16), ClientId::SolanaLabs);
         assert_eq!(ClientId::from(1u16), ClientId::JitoLabs);
         assert_eq!(ClientId::from(2u16), ClientId::Frankendancer);
@@ -116,7 +129,7 @@ mod test {
         assert_eq!(ClientId::from(11u16), ClientId::HarmonicFrankendancer);
         assert_eq!(ClientId::from(12u16), ClientId::FireBAM);
         assert_eq!(ClientId::from(13u16), ClientId::Raiku);
-        for client in 14u16..=u16::MAX {
+        for client in (14u16..=u16::MAX).filter(|id| *id != HOLOSOL_CLIENT_ID) {
             assert_eq!(ClientId::from(client), ClientId::Unknown(client));
         }
         assert_eq!(u16::try_from(ClientId::SolanaLabs), Ok(0u16));
@@ -134,13 +147,13 @@ mod test {
         assert_eq!(u16::try_from(ClientId::FireBAM), Ok(12u16));
         assert_eq!(u16::try_from(ClientId::Raiku), Ok(13u16));
 
-        for client in 0..=13u16 {
+        for client in (0..=13u16).chain([HOLOSOL_CLIENT_ID]) {
             assert_eq!(
                 u16::try_from(ClientId::Unknown(client)),
                 Err(format!("Invalid client: {client}"))
             );
         }
-        for client in 14u16..=u16::MAX {
+        for client in (14u16..=u16::MAX).filter(|id| *id != HOLOSOL_CLIENT_ID) {
             assert_eq!(u16::try_from(ClientId::Unknown(client)), Ok(client));
         }
     }

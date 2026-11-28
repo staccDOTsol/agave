@@ -848,12 +848,22 @@ mod serde_snapshot_tests {
     }
 
     /// Test roundtrip serialize/deserialize of a bank
-    #[test]
-    fn test_serialize_bank_snapshot() {
+    #[test_case(false; "dormant")]
+    #[test_case(true; "reference_fees_active")]
+    fn test_serialize_bank_snapshot(active: bool) {
+        use solana_signer::Signer as _;
         let leader_id = Pubkey::new_unique();
         let GenesisConfigInfo {
-            mut genesis_config, ..
+            mut genesis_config,
+            voting_keypair,
+            ..
         } = create_genesis_config_with_leader(500, &leader_id, LAMPORTS_PER_SOL);
+        if active {
+            crate::genesis_utils::provision_reference_network_stake(
+                &mut genesis_config,
+                &voting_keypair.pubkey(),
+            );
+        }
         genesis_config.epoch_schedule = EpochSchedule::custom(400, 400, false);
         let (bank0, bank_forks) =
             Bank::new_for_tests(&genesis_config).wrap_with_bank_forks_for_tests();
@@ -888,6 +898,12 @@ mod serde_snapshot_tests {
 
         let accounts_db = &bank2.rc.accounts.accounts_db;
 
+        let payer = Pubkey::new_unique();
+        let program = Pubkey::new_unique();
+        assert_eq!(bank2.requires_program_write_locks(), active);
+        bank2.record_references(&payer, &[(program, 3)]);
+        let expected_counts = if active { (3, 3) } else { (0, 0) };
+        assert_eq!(bank2.reference_counts(&payer, &program), expected_counts);
         bank2.set_block_id(Some(BlockId::default()));
         bank2.squash();
         bank2.force_flush_accounts_cache();
@@ -947,6 +963,17 @@ mod serde_snapshot_tests {
             false,
         )
         .unwrap();
+        assert_eq!(dbank.requires_program_write_locks(), active);
+        assert_eq!(dbank.reference_counts(&payer, &program), expected_counts);
+        assert_eq!(dbank.get_snapshot_hash(), bank2.get_snapshot_hash());
+        let accounts_only = agave_snapshots::snapshot_hash::SnapshotHash::new(
+            bank2
+                .get_fields_to_serialize()
+                .accounts_lt_hash
+                .0
+                .checksum(),
+        );
+        assert_eq!(dbank.get_snapshot_hash() == accounts_only, !active);
         assert_eq!(dbank.get_balance(&key1), 0);
         assert_eq!(dbank.get_balance(&key2), deposit_amount);
         assert_eq!(dbank.get_balance(&key3), 0);
