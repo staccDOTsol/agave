@@ -418,5 +418,41 @@
       "manifest_sequence_sha256": "98e2982e50093c1d964cd1c8e53b50667bafe1cc6b8e14f2bf89d802653cc193",
       "method": "Ascending slot, ASCII JSON array [slot,pack_hash,pack_bytes,changed_accounts,transactions] without spaces and LF per row. pack_hash covers original decoded record stream. Each archive blockhash and parent matched the independent witness."
     }
+  },
+  "compact_bank_cold_start_sample": {
+    "phase": "First five minutes from native process launch, unpacking the full stock snapshot. Account index generation and successor replay follow.",
+    "from_utc": "2026-11-28T22:00:54.694532+00:00",
+    "to_utc": "2026-11-28T22:05:56.276716+00:00",
+    "elapsed_seconds": 301.5821875649999,
+    "cpu_quota": "800000 100000",
+    "cpus": "0-7",
+    "memory_max_bytes": 206158430208,
+    "swap_max_bytes": 0,
+    "cgroup_cpu_seconds": 369.646853,
+    "cgroup_average_cores": 1.2256919282420489,
+    "peak_sampled_cgroup_charge_bytes": 15809904640,
+    "peak_sampled_cgroup_anon_bytes": 1731067904,
+    "swap_peak_bytes": 0,
+    "oom_kills": 0,
+    "volume_io": {
+      "system_source_mirror": {
+        "read_bytes": 19097260032,
+        "write_bytes": 0,
+        "mean_read_MB_s": 63.32356756940088,
+        "mean_write_MB_s": 0.0
+      },
+      "archive_and_trial_accounts_nvme": {
+        "read_bytes": 1048158208,
+        "write_bytes": 80020434944,
+        "mean_read_MB_s": 3.4755308874934494,
+        "mean_write_MB_s": 265.33541516523826
+      },
+      "secondary_btrfs_member": {
+        "read_bytes": 0,
+        "write_bytes": 22564864,
+        "mean_read_MB_s": 0.0,
+        "mean_write_MB_s": 0.07482160727790531
+      }
+    }
   }
 }
