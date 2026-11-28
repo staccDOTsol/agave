@@ -1,6 +1,7 @@
 pub(crate) mod account_map_entry;
 mod accounts_index_storage;
 mod bucket_map_holder;
+mod compact;
 pub(crate) mod in_mem_accounts_index;
 mod iter;
 mod secondary;
@@ -138,6 +139,8 @@ pub trait DiskIndexValue:
 pub enum IndexLimit {
     /// in-mem-only was specified, no disk index
     InMemOnly,
+    /// Exact resident rows for single-slot accounts, with a bounded mutable cache.
+    Compact,
     /// evict from in-mem when usage exceeds threshold in bytes
     Threshold(IndexLimitThreshold),
 }
@@ -278,6 +281,13 @@ impl<T: IndexValue, U: DiskIndexValue + From<T> + Into<T>> AccountsIndex<T, U> {
         callback: impl FnOnce(LockedSlotListItem<'_, T>) -> R,
     ) -> Option<R> {
         let max_root = ancestors.min_slot();
+        if self.storage.storage.compact && !should_add_to_in_mem_cache {
+            return self.get_bin(pubkey).with_read_only_slots(pubkey, |slots| {
+                let slots = slots?;
+                let index = self.latest_slot(Some(ancestors), &slots, max_root)?;
+                Some(callback(slots.locked_item(index)))
+            });
+        }
         self.get_and_then(pubkey, |entry| {
             let callback_result = entry.and_then(|entry| {
                 self.get_account_info_with_and_then(entry, Some(ancestors), max_root, callback)
@@ -677,7 +687,7 @@ impl<T: IndexValue, U: DiskIndexValue + From<T> + Into<T>> AccountsIndex<T, U> {
         slot: Slot,
         items: &mut Vec<(Pubkey, T)>,
     ) -> InsertNewIfMissingIntoPrimaryIndexInfo {
-        if !self.storage.storage.is_disk_index_enabled() {
+        if !self.storage.storage.has_backing_index() {
             return self.insert_new_if_missing_into_in_mem_index(slot, items);
         }
 
@@ -774,7 +784,7 @@ impl<T: IndexValue, U: DiskIndexValue + From<T> + Into<T>> AccountsIndex<T, U> {
             .into_par_iter()
             .map(|pubkey_bin| {
                 let r_account_maps = &self.account_maps[pubkey_bin];
-                if self.storage.storage.is_disk_index_enabled() {
+                if self.storage.storage.has_backing_index() {
                     r_account_maps.populate_and_retrieve_duplicate_keys_from_startup()
                 } else {
                     r_account_maps.startup_take_duplicates_from_in_memory_only()

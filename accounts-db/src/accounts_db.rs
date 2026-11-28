@@ -4848,38 +4848,6 @@ impl AccountsDb {
             geyser_notifier.notify_end_of_restore_from_snapshot();
         }
 
-        if verify {
-            info!("Verifying index...");
-            let start = Instant::now();
-            self.storage.all_storages().par_iter().for_each(|storage| {
-                let store_id = storage.id();
-                let slot = storage.slot();
-                storage
-                    .scan_accounts_without_data(|offset, account| {
-                        let key = account.pubkey();
-                        self.accounts_index.get_and_then(key, |entry| {
-                            let index_entry = entry.unwrap();
-                            let slot_list = index_entry.slot_list_read_lock();
-                            let mut count = 0;
-                            for (slot2, account_info2) in slot_list.iter() {
-                                if *slot2 == slot {
-                                    count += 1;
-                                    let ai = AccountInfo::new(
-                                        StorageLocation::AccountsFile(store_id, offset), // will never be cached
-                                        account.is_zero_lamport(),
-                                    );
-                                    assert_eq!(&ai, account_info2);
-                                }
-                            }
-                            assert_eq!(1, count);
-                            (false, ())
-                        });
-                    })
-                    .expect("must scan accounts storage");
-            });
-            info!("Verifying index... Done in {:?}", start.elapsed());
-        }
-
         let total_duplicate_slot_keys = AtomicU64::default();
         let total_num_unique_duplicate_keys = AtomicU64::default();
 
@@ -4912,6 +4880,39 @@ impl AccountsDb {
         })
         .1;
         let unique_pubkeys_by_bin = unique_pubkeys_by_bin.into_inner().unwrap();
+
+        // Backed indexes materialize multi-slot entries after the startup inserts finish.
+        if verify {
+            info!("Verifying index...");
+            let start = Instant::now();
+            self.storage.all_storages().par_iter().for_each(|storage| {
+                let store_id = storage.id();
+                let slot = storage.slot();
+                storage
+                    .scan_accounts_without_data(|offset, account| {
+                        let key = account.pubkey();
+                        self.accounts_index.get_and_then(key, |entry| {
+                            let index_entry = entry.unwrap();
+                            let slot_list = index_entry.slot_list_read_lock();
+                            let mut count = 0;
+                            for (slot2, account_info2) in slot_list.iter() {
+                                if *slot2 == slot {
+                                    count += 1;
+                                    let ai = AccountInfo::new(
+                                        StorageLocation::AccountsFile(store_id, offset), // will never be cached
+                                        account.is_zero_lamport(),
+                                    );
+                                    assert_eq!(&ai, account_info2);
+                                }
+                            }
+                            assert_eq!(1, count);
+                            (false, ())
+                        });
+                    })
+                    .expect("must scan accounts storage");
+            });
+            info!("Verifying index... Done in {:?}", start.elapsed());
+        }
 
         let mut timings = GenerateIndexTimings {
             index_flush_us,

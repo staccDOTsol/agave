@@ -199,6 +199,37 @@ fn test_generate_index_from_unexpected_number_of_storages() {
     db.generate_index_from(2, || None, false, &[]);
 }
 
+#[test_case(IndexLimit::InMemOnly, false; "resident_default")]
+#[test_case(IndexLimit::InMemOnly, true; "resident_verified")]
+#[test_case(crate::accounts_index::INDEX_LIMIT_THRESHOLD_FOR_TESTING, false; "disk_default")]
+#[test_case(crate::accounts_index::INDEX_LIMIT_THRESHOLD_FOR_TESTING, true; "disk_verified")]
+#[test_case(IndexLimit::Compact, false; "compact_default")]
+#[test_case(IndexLimit::Compact, true; "compact_verified")]
+fn test_generated_index_with_snapshot_duplicates(index_limit: IndexLimit, verify: bool) {
+    let db = AccountsDb::new_for_tests_with_config(
+        Vec::new(),
+        AccountsDbConfig {
+            index: Some(AccountsIndexConfig {
+                index_limit,
+                ..ACCOUNTS_INDEX_CONFIG_FOR_TESTING
+            }),
+            ..DEFAULT_ACCOUNTS_DB_CONFIG
+        },
+    );
+    let key = Pubkey::new_unique();
+    for (slot, lamports) in [(1, 10), (2, 23)] {
+        let account = AccountSharedData::empty(lamports, &Pubkey::default());
+        let store = db.create_store(slot, 4096);
+        store
+            .write_accounts(&(slot, &[(&key, &account)][..]))
+            .unwrap();
+        db.storage.insert(Arc::new(store));
+    }
+    let info = db.generate_index(None, verify, &[]);
+    assert_eq!(info.calculated_capitalization, 23);
+    db.assert_load_account(2, key, 23);
+}
+
 #[test]
 fn test_generate_index_with_load_limit() {
     let db = AccountsDb::new_for_tests_with_config(Vec::new(), DEFAULT_ACCOUNTS_DB_CONFIG);
