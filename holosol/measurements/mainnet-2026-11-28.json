@@ -4,7 +4,28 @@
     "cpu": "AMD Ryzen Threadripper PRO 7965WX",
     "physical_cores": 24,
     "logical_cpus": 48,
-    "installed_ram_GiB": 512
+    "installed_ram_GiB": 512,
+    "sockets": 1,
+    "numa_nodes": 1,
+    "dimm_count": 8,
+    "dimm_size_GiB": 64,
+    "memory_type": "DDR5 ECC",
+    "configured_memory_MT_s": 5200,
+    "L3_domains": 4,
+    "L3_MiB_per_domain": 32,
+    "trial_cpu_topology": "CPUs 0–5 use one L3 domain, CPUs 6–7 use another. Each is a distinct physical core. Production runs elsewhere and can also run on these CPUs.",
+    "storage_models": [
+      {
+        "count": 2,
+        "model": "MTFDKCC960TGP-1BK1JABYY",
+        "nominal_capacity_TB_each": 0.96
+      },
+      {
+        "count": 2,
+        "model": "MTFDKCC3T8TGP-1BK1JABYY",
+        "nominal_capacity_TB_each": 3.84
+      }
+    ]
   },
   "live_archive_window": {
     "start": "2026-11-28T21:12:58Z",
@@ -1333,6 +1354,31 @@
         }
       ],
       "secondary_io_note": "Every one of the four longest waits contained a full 2-second sample at the 48 MiB/s trial write ceiling on the secondary device. Physical device busy and cgroup throughput are shown across the bracketing samples. This timing correlation does not establish the isolated effect of a higher cap."
+    },
+    "disk_by_role": {
+      "successor_files": 6144,
+      "successors": 2048,
+      "from_slot": 475074379,
+      "through_slot": 475076427,
+      "physical_extent_bytes": 6093719171,
+      "aggregate_encoded_file_bytes": 16359990760,
+      "physical_method": "compsize -b over all hot manifests and packs in the completed isolated replay, excluding startup manifest and startup pack",
+      "input_pair": [
+        {
+          "name": "incremental-snapshot-474987563-475074379-GhXrKomRZuar7oYSS9rEDbmPLBGkwRyayhWJLoBTjMi6.tar.zst",
+          "file_length": 418820873,
+          "allocated_file_bytes": 418824192
+        },
+        {
+          "name": "snapshot-474987563-2DtP16aaY2eTbmdKhBAZQ6TDoCCYtajL9vtfPC397wbS.tar.zst",
+          "file_length": 126700445322,
+          "allocated_file_bytes": 126700511232
+        }
+      ],
+      "metadata_note": "Physical file extents exclude filesystem metadata, free space and copy-on-write maintenance. Stock input on the OS mirror is reported separately.",
+      "native_checkpoint_accounts_btrfs_extent_bytes": 522941765318,
+      "archive_startup_pack_btrfs_extent_bytes": 360659738624,
+      "four_roles_filesystem_bytes": 1016814558537
     }
   }
 }

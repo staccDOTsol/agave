@@ -70,7 +70,17 @@ The restored Bank replayed **2,048 successors**, including **845,229 signed tran
 
 A kernel file-notification observer saw all 2,048 archive manifests. From Bank freeze to manifest visibility, the median was **27.7 ms**, the 95th percentile **40.0 ms** and the 99th percentile **57.2 ms**. Ten blocks exceeded one second. The maximum was **10.55 s**. Each of the four longest waits included a two-second sample at the benchmark’s **48 MiB/s** write ceiling on the secondary NVMe. The 292-second replay includes these waits. [Per-root latency and device counters](measurements/mainnet-2026-11-28.json)
 
-The startup archive contains **491.82 GB** of logical records and used **360.66 GB** of physical Btrfs data extents. Its application-visible file length is **795.74 GB**. The retained native AccountsDB checkpoint occupied another **522.94 GB** in physical data extents. Retaining both adds about **883.60 GB** before the ledger, stock snapshots, successor history, filesystem metadata and free working space. [Native counters, archive sizes and original-manifest comparisons](measurements/mainnet-2026-11-28.json)
+Storage from the completed replay breaks down as follows. The host used eight 64 GiB DDR5 ECC DIMMs configured at 5,200 MT/s. The eight benchmark cores spanned two 32 MiB L3 cache domains.
+
+| Files retained | Filesystem space |
+| --- | ---: |
+| Native checkpoint AccountsDB | 522.94 GB |
+| Full startup archive pack with 491.82 GB of decoded account records | 360.66 GB |
+| Hot archives for all 2,048 successors, including both manifests per block | 6.09 GB |
+| Compressed stock full and incremental inputs | 127.12 GB |
+| **Subtotal** | **1.017 TB** |
+
+The startup pack’s application-visible file length was 795.74 GB. Btrfs extent accounting measured the three output rows. The stock inputs use allocated file blocks on the OS mirror. The subtotal counts space at the filesystem level, before mirror replication, and excludes the ledger, OS, filesystem metadata and free working space. Longer hot and sealed retention adds storage at the rates measured above. [Replay disk and machine measurements](measurements/mainnet-2026-11-28.json)
 
 The following comparison used the same 64 consecutive finalized roots, **475,089,180 through 475,089,243**, including 87,645 final account writes and 19,864 signed transactions. Each output was read back and compared with the source. All three directories used the production Btrfs mount with `compress=zstd:1`. Disk usage counts physical data extents measured with `compsize -b` after file sync. It excludes directory metadata, the Agave ledger and AccountsDB.
 
