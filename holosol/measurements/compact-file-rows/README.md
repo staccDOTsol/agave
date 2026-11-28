@@ -1,0 +1,62 @@
+# Compact index rows backed by private files
+
+`--accounts-index-limit compact-file` keeps the compact hash table and the native mutable account map in memory. It puts single-version rows on the configured accounts-index drives. A row stores the full 32-byte public key, eight-byte little-endian slot, four-byte store ID and four offset/flag bytes. Every lookup compares the full key. The Bank still resolves forks, reclaims, duplicate snapshot slots and multi-version entries through its regular index.
+
+The file representation lets Linux reclaim clean row pages. A later lookup may have to wait for storage. Which cost dominates depends on bin density, cache space and access order.
+
+## Measured working sets
+
+These native tests replayed 300,000 actual account locators, using the same bin offset (178). The ordered workload added 9,101 keys and checked 69,021 accesses. The mixed workload checked 3,165 read/update/flush operations over 64 rooted batches. Measurements ran on Linux ext4 on local NVMe, pinned to one logical CPU. Warm compact comparisons are medians of four alternating pairs. Each stock control and hard cgroup scenario ran once.
+
+| 8,192 bins, warm | Resident compact | File-backed compact | Stock 25GB |
+| --- | ---: | ---: | ---: |
+| Modeled heap, B/key | 82.474 | 10.821 | 119.256 |
+| Process anonymous RSS after index build, KiB | 45,226 | 20,746 | 85,628 |
+| Process high-water RSS at the same point, KiB | 50,982 | 59,466 | 126,920 |
+| Startup, ms | 64 | 406.5 | 1,299 |
+| Positive lookup, ns/key | 179.2 | 156.8 | 249.3 |
+| Mixed read, update and flush, ns/op | 780.2 | 744.4 | 4,236.2 |
+
+The file-backed sample mapped 33,722,368 bytes and occupied 33,722,368 bytes of filesystem blocks. No name remained in the index directory. Stock allocated 36,028,416 bytes of blocks in 8,193 named files totaling 27,013,728 apparent bytes. The 25GB target did not constrain its hot entries at this cardinality. Stock already provides an exact disk-backed index, with different bucket layout, cache admission and maintenance costs. Its configured target describes the hot index, while Bank memory, filesystem cache and other native allocations also count toward a host limit.
+
+The per-bin native container occupied 376 bytes in this x86-64 build, including the 96-byte compact bin. The bin array uses an additional eight-byte pointer per bin, and each shared bin allocation carries two native-sized reference counts. These common fixed costs total 3,276,800 bytes for 8,192 bins. File mode’s extra 64-byte file descriptor structure per bin is already included in the modeled file-mode heap. OS inode and page-table allocations are charged separately by Linux.
+
+For a cold-read control, the test flushed only its private row files, unmapped them, requested eviction of their clean cached pages, and remapped them. The rest of the host continued normally. Sparse file PSS dropped from 37,111 to 4,242 KiB before lookup. Reading every key then brought 33,722,368 bytes from storage at 2,185.5 ns/key. In two dense bins, file PSS fell from 18,235.5 to 4,235.5 KiB. The same lookups read 14,401,536 bytes at 1,059.3 ns/key. The warmed two-bin file control took 126.7 ns/key.
+
+## Under a hard memory cap
+
+These independent Linux cgroups ran with zero swap. Two bins put roughly 150,000 keys in each bin. The 8,192-bin sample averaged about 37 keys per bin.
+
+| Partition and cap | Resident compact | File-backed compact |
+| --- | --- | --- |
+| 2 bins, 28 MiB | Kernel killed the process at 28 MiB | Passed every lookup in 2.519 s, 7,209 major faults |
+| 2 bins, 32 MiB | Passed in 0.142 s | Passed in 3.367 s, 3,516 major faults |
+| 8,192 bins, 48 MiB | Passed in 0.170 s | Passed in 28.460 s, 335,331 major faults |
+| 8,192 bins, 64 MiB | Passed in 0.173 s | Passed in 12.819 s, 67,758 major faults |
+
+The two-bin result demonstrates a lower feasible memory limit for this workload. The sparse run shows what it costs when thousands of small files repeatedly fault under memory pressure. A mainnet Bank has a larger active set and different locality. Its memory floor and ability to keep up with cluster pace require a matched, full-size run.
+
+## Growth, cleanup and failure
+
+Each touched bin owns one unlinked temporary file and one live mapping, selected round-robin from the configured index directories. The mapping starts at 4 KiB, doubles initially, and grows by at most 4 MiB per step. With 8,192 touched bins, budget up to 8,192 additional file descriptors and steady-state mappings. A resize briefly needs a replacement mapping. A disk-backed filesystem allows clean pages to leave memory. A RAM-backed index directory charges those pages as memory.
+
+On Linux the writer reserves filesystem blocks before publishing a larger mapping or hash-table entry. An allocation error preserves existing rows and stops the requested insertion. The native index write interface surfaces this as a fatal error. A failed optional shrink leaves the larger mapping intact. Removing the last row releases its mapping and file. Normal exit or process death closes the private files. On restart, native startup rebuilds the row files from the account state.
+
+The native accounts-db suite passed 795 tests. The separately executed storage-full regression used a private 1 MiB filesystem and checked the prior row after an actual ENOSPC result. Growth, partial shrink, emptying and reuse preserved extreme offsets, store IDs and zero-lamport flags. The native fork regression compared duplicate restoration, multi-version lookup, reclaim and deletion against both resident compact and unlimited modes.
+
+Per-run heap, process RSS/PSS, physical reads and cgroup memory events are in [measurements.json](measurements.json). The same fixture file digests are included in that report.
+
+## Running the same native paths
+
+The validator and ledger tool both accept the new selector. Existing selectors retain their behavior. A ledger-tool invocation can place these transient index files on a separate volume with `--accounts-index-path /path/to/index`.
+
+```sh
+cargo test --locked --release --config profile.release.package.solana-accounts-db.debug-assertions=true \
+  -p solana-accounts-db --lib accounts_index::compact::
+cargo build --locked --release --manifest-path ledger-tool/Cargo.toml --bin agave-ledger-tool
+python3 holosol/geyser/tests/witnessed_replay.py --compact-archive --compact-index compact-file \
+  --validator /path/to/solana-test-validator --ledger-tool /path/to/agave-ledger-tool \
+  --plugin /path/to/libholosol_geyser.so --reader /path/to/holosol-geyser-read
+```
+
+The isolated native Bank fixture emitted 350 exact startup rows at slot 100, compared 36 original rooted archives byte for byte and recovered the withheld 215-byte signed transaction at slot 133. Capture enabled and disabled reached the same slot-137 Bank hash from checkpoint 135. The test uses loopback genesis and genuine signed transactions on that private chain. The mainnet fixture above uses real native account locations. [Native binary and witness report](native-smoke.json)
