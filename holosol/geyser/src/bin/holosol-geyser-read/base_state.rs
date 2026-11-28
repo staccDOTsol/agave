@@ -39,6 +39,15 @@ impl Run {
     fn spill(rows: &mut Vec<Row>, scratch: &Path) -> Result<Self, Error> {
         rows.sort_unstable();
         let mut file = tempfile::tempfile_in(scratch)?;
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::MetadataExt;
+            // Some filesystems require tempfile's create-and-unlink fallback.
+            // Require actual unlink before writing potentially large scratch runs.
+            if file.metadata()?.nlink() != 0 {
+                return Err("scratch filesystem did not unlink the private sort run".into());
+            }
+        }
         file.write_all(rows.as_flattened())?;
         file.rewind()?;
         let remaining = rows.len();
