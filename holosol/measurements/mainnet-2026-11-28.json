@@ -629,6 +629,20 @@
         "entries": 615639214,
         "minimum_payload_bytes": 34475795984,
         "native_allocated_bytes": 39331703552
+      },
+      {
+        "threshold_GiB": 48,
+        "utc": "2026-11-28T22:50:03.726373+00:00",
+        "entries": 925331222,
+        "minimum_payload_bytes": 51818548432,
+        "native_allocated_bytes": 54196852160
+      },
+      {
+        "threshold_GiB": 64,
+        "utc": "2026-11-28T22:59:23.780896+00:00",
+        "entries": 1228923437,
+        "minimum_payload_bytes": 68819712472,
+        "native_allocated_bytes": 78533550464
       }
     ],
     "method": "First native accounts_index_startup counter crossing each 100 million compact entries. Bin allocation includes full keys, values, row capacity and hash table capacity. Cgroup memory and scanned storage slots use the nearest timestamps, with offsets shown. File memory includes reclaimable Linux page cache. Temporary archive bytes are apparent length.",
@@ -740,6 +754,114 @@
         "hard_limit_events": 0,
         "oom_kills": 0,
         "temporary_archive_apparent_bytes": 386590672160
+      },
+      {
+        "utc": "2026-11-28T22:43:13.685250+00:00",
+        "compact_entries": 702417488,
+        "compact_allocated_bytes": 43496855936,
+        "allocated_bytes_per_entry": 61.925,
+        "scanned_storage_slots": 285338,
+        "input_storage_slots": 506103,
+        "storage_sample_offset_s": 0.289,
+        "cgroup_offset_s": 0.144,
+        "cgroup_charge_bytes": 171772026880,
+        "anonymous_bytes": 45448835072,
+        "file_bytes": 123557437440,
+        "kernel_bytes": 2762506240,
+        "swap_bytes": 0,
+        "hard_limit_events": 0,
+        "oom_kills": 0,
+        "temporary_archive_apparent_bytes": 445217620096
+      },
+      {
+        "utc": "2026-11-28T22:46:13.704087+00:00",
+        "compact_entries": 800009035,
+        "compact_allocated_bytes": 48181422848,
+        "allocated_bytes_per_entry": 60.226,
+        "scanned_storage_slots": 326177,
+        "input_storage_slots": 506103,
+        "storage_sample_offset_s": 0.297,
+        "cgroup_offset_s": -0.041,
+        "cgroup_charge_bytes": 171789283328,
+        "anonymous_bytes": 50293956608,
+        "file_bytes": 118575882240,
+        "kernel_bytes": 2918330368,
+        "swap_bytes": 0,
+        "hard_limit_events": 0,
+        "oom_kills": 0,
+        "temporary_archive_apparent_bytes": 510905250344
+      },
+      {
+        "utc": "2026-11-28T22:49:23.719651+00:00",
+        "compact_entries": 903758856,
+        "compact_allocated_bytes": 53161361024,
+        "allocated_bytes_per_entry": 58.823,
+        "scanned_storage_slots": 367826,
+        "input_storage_slots": 506103,
+        "storage_sample_offset_s": 0.306,
+        "cgroup_offset_s": -0.176,
+        "cgroup_charge_bytes": 171787833344,
+        "anonymous_bytes": 55393583104,
+        "file_bytes": 113310416896,
+        "kernel_bytes": 3082383360,
+        "swap_bytes": 0,
+        "hard_limit_events": 0,
+        "oom_kills": 0,
+        "temporary_archive_apparent_bytes": 576417212136
+      },
+      {
+        "utc": "2026-11-28T22:52:23.738267+00:00",
+        "compact_entries": 1001341149,
+        "compact_allocated_bytes": 67509073472,
+        "allocated_bytes_per_entry": 67.419,
+        "scanned_storage_slots": 407831,
+        "input_storage_slots": 506103,
+        "storage_sample_offset_s": 0.316,
+        "cgroup_offset_s": 1.559,
+        "cgroup_charge_bytes": 171782676480,
+        "anonymous_bytes": 69965545472,
+        "file_bytes": 98556104704,
+        "kernel_bytes": 3259723776,
+        "swap_bytes": 0,
+        "hard_limit_events": 0,
+        "oom_kills": 0,
+        "temporary_archive_apparent_bytes": 641472843504
+      },
+      {
+        "utc": "2026-11-28T22:55:33.756534+00:00",
+        "compact_entries": 1104387205,
+        "compact_allocated_bytes": 72555985088,
+        "allocated_bytes_per_entry": 65.698,
+        "scanned_storage_slots": 449423,
+        "input_storage_slots": 506103,
+        "storage_sample_offset_s": 0.321,
+        "cgroup_offset_s": -0.724,
+        "cgroup_charge_bytes": 171790749696,
+        "anonymous_bytes": 75028357120,
+        "file_bytes": 93339762688,
+        "kernel_bytes": 3421663232,
+        "swap_bytes": 0,
+        "hard_limit_events": 0,
+        "oom_kills": 0,
+        "temporary_archive_apparent_bytes": 706683026816
+      },
+      {
+        "utc": "2026-11-28T22:58:33.776810+00:00",
+        "compact_entries": 1201954091,
+        "compact_allocated_bytes": 77239077440,
+        "allocated_bytes_per_entry": 64.261,
+        "scanned_storage_slots": 489883,
+        "input_storage_slots": 506103,
+        "storage_sample_offset_s": 0.33,
+        "cgroup_offset_s": 0.46,
+        "cgroup_charge_bytes": 171787403264,
+        "anonymous_bytes": 79979335680,
+        "file_bytes": 88228532224,
+        "kernel_bytes": 3578363904,
+        "swap_bytes": 0,
+        "hard_limit_events": 0,
+        "oom_kills": 0,
+        "temporary_archive_apparent_bytes": 764239294168
       }
     ],
     "lower_bound_method": "Per occupied entry on the pinned 64-bit build: 32-byte full public key, 8-byte slot, 8-byte native AccountInfo and 8-byte hash-table row offset. All four are populated per resident entry. The lower bound excludes hash controls, unused capacity, allocator metadata, native Bank state and file cache. Each crossing uses the first logged native entry count above its threshold. This is a representation limit, independent of a completed capped run."
@@ -972,5 +1094,75 @@
       4.43692,
       5.34485
     ]
+  },
+  "compact_full_stock_restore": {
+    "native_start_utc": "2026-11-28T22:00:54.694532+00:00",
+    "bank_frozen_utc": "2026-11-28T23:00:16.774928494Z",
+    "start_to_frozen_bank_seconds": 3562.080396,
+    "restored_bank": {
+      "slot": 475074379,
+      "bank_hash": "6ezjdoX5KunfBVYstbqaUPmjkqMjGhyfBqxL29udFHMa",
+      "signature_count": 475,
+      "blockhash": "3dGowPumgNgSVMWzJV7Eusz4pvzNm9nR5o1gtQexCM5t",
+      "capitalization": 638346287289073014,
+      "accounts_lt_hash_checksum": "GhXrKomRZuar7oYSS9rEDbmPLBGkwRyayhWJLoBTjMi6"
+    },
+    "phase_times_microseconds": {
+      "untar_full_snapshot_archive_us": 1257406915,
+      "untar_incremental_snapshot_archive_us": 4680679,
+      "rebuild_bank_us": 2293179931,
+      "verify_bank_us": 59
+    },
+    "index_finished_utc": "2026-11-28T23:00:07.805585381Z",
+    "index_generation": {
+      "overall_us": 2284219028,
+      "index_time_us": 2263339901,
+      "insertion_time_us": 586348207,
+      "index_flush_us": 0,
+      "total_items_including_duplicates": 1243902790,
+      "visit_duplicate_accounts_us": 18020108,
+      "total_duplicate_slot_keys": 4481466,
+      "total_num_unique_duplicate_keys": 2079668,
+      "num_duplicate_accounts": 2401798,
+      "populate_duplicate_keys_us": 220535,
+      "total_slots": 506103,
+      "copy_data_us": 0,
+      "all_accounts_are_zero_lamports_slots": 468,
+      "mark_obsolete_accounts_us": 818045,
+      "num_obsolete_accounts_marked": 2401798,
+      "num_slots_removed_as_obsolete": 1632,
+      "num_obsolete_accounts_skipped": 0,
+      "num_zero_lamport_pubkeys": 3754418
+    },
+    "index_allocation": {
+      "reported_utc": "2026-11-28T22:59:53.783241150Z",
+      "compact_entries": 1241500992,
+      "bytes": 79137535232,
+      "bytes_per_entry": 63.743432942822814
+    },
+    "startup_archive": {
+      "manifest": {
+        "blockhash": "3dGowPumgNgSVMWzJV7Eusz4pvzNm9nR5o1gtQexCM5t",
+        "format": "holosol-account-base-v1",
+        "pack_bytes": 491822859019,
+        "pack_hash": "8VhwUPMMcEBwyujJnMZrYNfSgaY7irTBvzvWpX7c8yue",
+        "records": 1243902790,
+        "slot": 475074379
+      },
+      "file_length": 795740274312
+    },
+    "cgroup": {
+      "samples": 1725,
+      "last_sample_utc": "2026-11-28T23:00:15.397495+00:00",
+      "cpu_seconds_sampled": 6379.199524,
+      "peak_anonymous_bytes_sampled": 85811302400,
+      "peak_file_bytes_sampled": 158975684608,
+      "peak_charged_bytes_at_last_sample": 171799916544,
+      "max_bytes": 206158430208,
+      "swap_peak_bytes": 0,
+      "oom_kills": 0
+    },
+    "parent_linked_witness_sha256": "7473ab8d74ffbfe2b33970aab52d27eedb19331e603fbcb6d65dffd264fbab28",
+    "frozen_bank_fields_witness_sha256": "ca947bd4635578359c08ef072e778bd332dd880f4080d0b76f67363b1c2cbae9"
   }
 }
