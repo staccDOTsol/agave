@@ -619,5 +619,64 @@
       "chosen_primary_write_MiB_s": 1536,
       "reason": "Last measured full-snapshot extraction window before changing workload. Later step overlapped index generation and is excluded from comparison."
     }
+  },
+  "compact_bank_index_growth": {
+    "method": "First native accounts_index_startup counter crossing each 100 million compact entries. Bin allocation includes full keys, values, row capacity and hash table capacity. Cgroup memory and scanned storage slots use the nearest timestamps, with offsets shown. File memory includes reclaimable Linux page cache. Temporary archive bytes are apparent length.",
+    "samples": [
+      {
+        "utc": "2026-11-28T22:25:03.573586+00:00",
+        "compact_entries": 104104007,
+        "compact_allocated_bytes": 6234605504,
+        "allocated_bytes_per_entry": 59.888,
+        "scanned_storage_slots": 42387,
+        "input_storage_slots": 506103,
+        "storage_sample_offset_s": 0.035,
+        "cgroup_offset_s": -0.73,
+        "cgroup_charge_bytes": 158184861696,
+        "anonymous_bytes": 7384748032,
+        "file_bytes": 149005488128,
+        "kernel_bytes": 1793441792,
+        "swap_bytes": 0,
+        "hard_limit_events": 0,
+        "oom_kills": 0,
+        "temporary_archive_apparent_bytes": 63076412056
+      },
+      {
+        "utc": "2026-11-28T22:28:03.592247+00:00",
+        "compact_entries": 204797859,
+        "compact_allocated_bytes": 12288142592,
+        "allocated_bytes_per_entry": 60.001,
+        "scanned_storage_slots": 82904,
+        "input_storage_slots": 506103,
+        "storage_sample_offset_s": 0.074,
+        "cgroup_offset_s": -0.979,
+        "cgroup_charge_bytes": 171769020416,
+        "anonymous_bytes": 13576978432,
+        "file_bytes": 156235542528,
+        "kernel_bytes": 1955684352,
+        "swap_bytes": 0,
+        "hard_limit_events": 0,
+        "oom_kills": 0,
+        "temporary_archive_apparent_bytes": 130463105160
+      },
+      {
+        "utc": "2026-11-28T22:31:03.614373+00:00",
+        "compact_entries": 303630638,
+        "compact_allocated_bytes": 19473208448,
+        "allocated_bytes_per_entry": 64.135,
+        "scanned_storage_slots": 122955,
+        "input_storage_slots": 506103,
+        "storage_sample_offset_s": 0.075,
+        "cgroup_offset_s": 0.769,
+        "cgroup_charge_bytes": 171787186176,
+        "anonymous_bytes": 20970012672,
+        "file_bytes": 148694319104,
+        "kernel_bytes": 2119266304,
+        "swap_bytes": 0,
+        "hard_limit_events": 0,
+        "oom_kills": 0,
+        "temporary_archive_apparent_bytes": 189418651984
+      }
+    ]
   }
 }
