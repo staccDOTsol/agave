@@ -7,7 +7,7 @@ use {
         GeyserPlugin, GeyserPluginError, ReplicaAccountInfoVersions, ReplicaBlockInfoVersions,
         ReplicaTransactionInfoV5, ReplicaTransactionInfoVersions, Result, SlotStatus,
     },
-    archive::{Account, Pack, PackWriter},
+    archive::{Account, Pack, PackCodec, PackWriter},
     holosol::{
         diamond::{Kind, Relation},
         file,
@@ -286,8 +286,8 @@ impl Pending {
         Ok(())
     }
 
-    fn pack(&mut self, dir: &Path) -> io::Result<Pack> {
-        let mut writer = PackWriter::new(dir)?;
+    fn pack(&mut self, dir: &Path, codec: PackCodec) -> io::Result<Pack> {
+        let mut writer = PackWriter::with_codec(dir, codec)?;
         if let Some(file) = self.spool.as_mut() {
             for span in self
                 .accounts
@@ -462,6 +462,7 @@ struct Banks {
 #[derive(Default, Debug)]
 struct Plugin {
     output: PathBuf,
+    archive_codec: PackCodec,
     skip_snapshot_capture: bool,
     banks: Mutex<Banks>,
 }
@@ -506,7 +507,7 @@ impl Plugin {
     }
 
     fn publish(&self, slot: u64, bank: &mut Pending) -> io::Result<()> {
-        let pack = bank.pack(&self.output)?;
+        let pack = bank.pack(&self.output, self.archive_codec)?;
         let summary = bank.payload(slot);
         let mut manifest: Value = serde_json::from_slice(&summary)?;
         manifest["format"] = json!("holosol-rooted-archive-v1");
@@ -634,6 +635,13 @@ impl GeyserPlugin for Plugin {
             })?;
         self.output = Path::new(config_file).with_file_name(output);
         fs::create_dir_all(&self.output)?;
+        self.archive_codec =
+            match config.get("archive_codec") {
+                None => PackCodec::default(),
+                Some(value) => value.as_str().unwrap_or("").parse().map_err(|msg: &str| {
+                    GeyserPluginError::ConfigFileReadError { msg: msg.into() }
+                })?,
+            };
         self.skip_snapshot_capture = match config.get("capture_snapshot_accounts") {
             None => false,
             Some(Value::Bool(enabled)) => !enabled,
@@ -645,7 +653,7 @@ impl GeyserPlugin for Plugin {
         };
         if !reload && !self.skip_snapshot_capture {
             self.lock()?.startup = Startup::Awaiting(StartupStream {
-                writer: PackWriter::new(&self.output)?,
+                writer: PackWriter::with_codec(&self.output, self.archive_codec)?,
                 recent: None,
                 count: 0,
                 max_slot: 0,
@@ -873,6 +881,23 @@ mod tests {
             plugin.lock().unwrap().startup,
             Startup::Awaiting(_)
         ));
+    }
+
+    #[test]
+    fn unknown_archive_codecs_are_reported_at_load() {
+        let work = tempfile::tempdir().unwrap();
+        let config = work.path().join("config.json");
+        for invalid in [json!(null), json!(42), json!("e8-other")] {
+            fs::write(
+                &config,
+                json!({"output_dir":"out","archive_codec":invalid}).to_string(),
+            )
+            .unwrap();
+            let error = Plugin::default()
+                .on_load(config.to_str().unwrap(), false)
+                .unwrap_err();
+            assert!(error.to_string().contains("archive codec must be"));
+        }
     }
 
     #[test]

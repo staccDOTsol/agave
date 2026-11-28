@@ -9,7 +9,8 @@ use {
 };
 
 const USAGE: &str = "\
-holosol validator --archive DIR -- ARGS   run the validator with its relational archive
+holosol validator --archive DIR [--archive-codec e8|e8-lz4] -- ARGS
+                                          run the validator with its relational archive
 holosol follow [--rpc URL] [--blocks N] [--state DIR] [--lamports-per-signature N] [--programs FILE | --registry PROGRAM_ID]
                                           follow a cluster and optionally save the screen
 holosol feature-status [--rpc URL]        read the finalized Holosol feature account

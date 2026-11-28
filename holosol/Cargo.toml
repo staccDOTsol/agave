@@ -11,6 +11,7 @@ blake3 = "1"
 bs58 = "0.5"
 ed25519-dalek = "2"
 holosol-registry-interface = { path = "registry/interface" }
+lz4 = "1.28"
 serde_json = "1"
 tempfile = "3"
 solana-address = { version = "2.9.1", features = ["curve25519"] }

@@ -25,14 +25,30 @@ fn binary(env_name: &str, name: &str, checkout: &Path) -> Result<PathBuf, String
 }
 
 pub fn launch(args: &[String]) -> Result<(), String> {
-    let [archive_flag, archive, separator, native_args @ ..] = args else {
-        return Err("usage: holosol validator --archive DIR -- AGAVE_ARGUMENTS".into());
+    const USAGE: &str =
+        "usage: holosol validator --archive DIR [--archive-codec e8|e8-lz4] -- AGAVE_ARGUMENTS";
+    let [archive_flag, archive, rest @ ..] = args else {
+        return Err(USAGE.into());
     };
-    if archive_flag != "--archive" || separator != "--" {
-        return Err("usage: holosol validator --archive DIR -- AGAVE_ARGUMENTS".into());
+    if archive_flag != "--archive" {
+        return Err(USAGE.into());
     }
+    let (codec, native_args) = match rest {
+        [flag, value, separator, native_args @ ..]
+            if flag == "--archive-codec" && separator == "--" =>
+        {
+            value.parse::<holosol::file::pack::PackCodec>()?;
+            (Some(value), native_args)
+        }
+        [separator, native_args @ ..] if separator == "--" => (None, native_args),
+        _ => return Err(USAGE.into()),
+    };
     let project = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let profile = if cfg!(debug_assertions) { "debug" } else { "release" };
+    let profile = if cfg!(debug_assertions) {
+        "debug"
+    } else {
+        "release"
+    };
     let validator = binary(
         "HOLOSOL_VALIDATOR_BIN",
         "agave-validator",
@@ -52,8 +68,11 @@ pub fn launch(args: &[String]) -> Result<(), String> {
     let directory = Path::new(archive)
         .canonicalize()
         .map_err(|e| e.to_string())?;
-    let config = serde_json::to_vec(&serde_json::json!({"libpath":plugin,"output_dir":directory}))
-        .map_err(|e| e.to_string())?;
+    let mut config = serde_json::json!({"libpath":plugin,"output_dir":directory});
+    if let Some(codec) = codec {
+        config["archive_codec"] = codec.as_str().into();
+    }
+    let config = serde_json::to_vec(&config).map_err(|e| e.to_string())?;
     let path = directory.join(format!("plugin-{}.json", blake3::hash(&config).to_hex()));
     if !path.exists() {
         let mut temp = tempfile::NamedTempFile::new_in(&directory).map_err(|e| e.to_string())?;

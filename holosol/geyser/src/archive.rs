@@ -1,18 +1,22 @@
 //! The byte stream is split into independent E8 files so startup-size archives
 //! can be produced and read with one page plus one account in working memory.
+pub use holosol::file::pack::PackCodec;
 use {
-    holosol::{file, site::Site},
+    holosol::{
+        file::{
+            self,
+            pack::{PAGE, encode_page, read_page},
+        },
+        site::Site,
+    },
     std::{
         fs::{self, File},
-        io::{self, Cursor, Read, Write},
+        io::{self, BufReader, Cursor, Read, Write},
         path::{Path, PathBuf},
     },
     tempfile::NamedTempFile,
 };
 
-const PAGE: usize = 16 * 1024;
-const RING: usize = 256;
-const GROUP: usize = 16;
 const MAX_ACCOUNT: usize = 10 * 1024 * 1024;
 const MAX_WIRE: usize = 64 * 1024;
 
@@ -35,6 +39,7 @@ impl Pack {
 #[derive(Debug)]
 pub struct PackWriter {
     temp: NamedTempFile,
+    codec: PackCodec,
     page: Vec<u8>,
     hash: blake3::Hasher,
     bytes: u64,
@@ -42,8 +47,13 @@ pub struct PackWriter {
 
 impl PackWriter {
     pub fn new(dir: &Path) -> io::Result<Self> {
+        Self::with_codec(dir, PackCodec::default())
+    }
+
+    pub fn with_codec(dir: &Path, codec: PackCodec) -> io::Result<Self> {
         Ok(Self {
             temp: NamedTempFile::new_in(dir)?,
+            codec,
             page: Vec::with_capacity(PAGE),
             hash: blake3::Hasher::new(),
             bytes: 0,
@@ -69,8 +79,7 @@ impl PackWriter {
 
     fn flush_page(&mut self) -> io::Result<()> {
         if !self.page.is_empty() {
-            self.temp
-                .write_all(&file::encode(&self.page, RING, GROUP))?;
+            self.temp.write_all(&encode_page(&self.page, self.codec)?)?;
             self.page.clear();
         }
         Ok(())
@@ -94,7 +103,7 @@ impl Write for PackWriter {
 }
 
 pub struct PackReader {
-    file: File,
+    file: BufReader<File>,
     page: Cursor<Vec<u8>>,
     hash: blake3::Hasher,
     expected: Site,
@@ -105,7 +114,7 @@ pub struct PackReader {
 impl PackReader {
     pub fn open(dir: &Path, pack: &Pack) -> io::Result<Self> {
         Ok(Self {
-            file: File::open(pack.path(dir))?,
+            file: BufReader::new(File::open(pack.path(dir))?),
             page: Cursor::default(),
             hash: blake3::Hasher::new(),
             expected: pack.hash,
@@ -137,14 +146,7 @@ impl Read for PackReader {
             return Ok(0);
         }
         let raw_len = self.remaining.min(PAGE as u64) as usize;
-        let rings = raw_len.div_ceil(RING);
-        let physical_len = 512 + (rings + rings.div_ceil(GROUP)) * (RING + 2) * 4;
-        let mut physical = vec![0; physical_len];
-        self.file.read_exact(&mut physical)?;
-        let (raw, repairs) = file::decode(&physical).map_err(|err| invalid(err.to_string()))?;
-        if raw.len() != raw_len {
-            return Err(invalid("archive page length mismatch"));
-        }
+        let (raw, repairs) = read_page(&mut self.file, raw_len)?;
         self.healed.add(&repairs);
         self.hash.update(&raw);
         self.remaining -= raw_len as u64;
@@ -291,6 +293,37 @@ pub fn pack_from_manifest(value: &serde_json::Value) -> io::Result<Pack> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn codecs_share_logical_identity_and_verify_existing_packs() {
+        let data = vec![6; PAGE * 2 + 19];
+        let mut sizes = Vec::new();
+        for (first, second) in [
+            (PackCodec::E8, PackCodec::E8Lz4),
+            (PackCodec::E8Lz4, PackCodec::E8),
+        ] {
+            let dir = tempfile::tempdir().unwrap();
+            let persist = |codec| {
+                let mut writer = PackWriter::with_codec(dir.path(), codec).unwrap();
+                writer.write_all(&data).unwrap();
+                writer.finish(dir.path())
+            };
+            let pack = persist(first).unwrap();
+            let path = pack.path(dir.path());
+            let original = fs::read(&path).unwrap();
+            assert_eq!(persist(second).unwrap().hash, pack.hash);
+            assert_eq!(pack.hash.0, *blake3::hash(&data).as_bytes());
+            assert_eq!(original, fs::read(&path).unwrap());
+            sizes.push(original.len());
+            let mut reader = PackReader::open(dir.path(), &pack).unwrap();
+            let mut recovered = Vec::new();
+            reader.read_to_end(&mut recovered).unwrap();
+            assert_eq!(data, recovered);
+            fs::write(&path, [0; 5]).unwrap();
+            assert!(persist(second).is_err());
+        }
+        assert!(sizes[1] < sizes[0]);
+    }
 
     #[test]
     fn multiple_e8_pages_recover_data_and_detect_truncation() {

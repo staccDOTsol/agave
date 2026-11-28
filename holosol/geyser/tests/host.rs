@@ -117,6 +117,15 @@ fn transaction(plugin: &dyn GeyserPlugin, bank: u64) -> std::result::Result<(), 
 
 #[test]
 fn archive_only_the_complete_rooted_bank_and_preserve_it_on_replay() {
+    exercise_host(None);
+}
+
+#[test]
+fn compact_snapshot_and_rooted_packs_survive_native_replay_and_extraction() {
+    exercise_host(Some("e8-lz4"));
+}
+
+fn exercise_host(codec: Option<&str>) {
     let lib = env::current_exe().unwrap().with_file_name(format!(
         "{}holosol_geyser{}",
         env::consts::DLL_PREFIX,
@@ -125,11 +134,11 @@ fn archive_only_the_complete_rooted_bank_and_preserve_it_on_replay() {
     assert!(lib.exists(), "missing cdylib at {}", lib.display());
     let dir = tempfile::tempdir().unwrap();
     let config = dir.path().join("config.json");
-    fs::write(
-        &config,
-        json!({"libpath": lib, "output_dir": "archive"}).to_string(),
-    )
-    .unwrap();
+    let mut settings = json!({"libpath": lib, "output_dir": "archive"});
+    if let Some(codec) = codec {
+        settings["archive_codec"] = json!(codec);
+    }
+    fs::write(&config, settings.to_string()).unwrap();
     let output = dir.path().join("archive/rooted-20.holo");
     let canonical = Site([2; 32]);
     for replay in 0..3 {
@@ -228,6 +237,17 @@ fn archive_only_the_complete_rooted_bank_and_preserve_it_on_replay() {
         .collect::<Vec<_>>();
     assert_eq!(bases.len(), 1);
     let base = bases[0].path();
+    if codec.is_some() {
+        use holosol_geyser::archive::{manifest, pack_from_manifest};
+        for path in [&base, &root] {
+            let pack = pack_from_manifest(&manifest(path).unwrap().0).unwrap();
+            let legacy = holosol::file::encode(&vec![0; pack.bytes as usize], 256, 16);
+            let len = fs::metadata(pack.path(path.parent().unwrap()))
+                .unwrap()
+                .len();
+            assert!(len < legacy.len() as u64);
+        }
+    }
     let reader = env!("CARGO_BIN_EXE_holosol-geyser-read");
     let key = Site([9; 32]).to_string();
     let extract = |args: &[&str]| {
