@@ -119,6 +119,19 @@ python3 holosol/geyser/verify_replayed_archive.py \
 
 For the second command include the independently observed canonical `blockhash` in every witness row, including the base. The first command uses the native bank replay, verifies each frozen bank hash and delivers the normal Geyser transaction, account, block metadata and root notifications. The second checks each staged archive's blockhash and parent, reads all account and transaction records, checks the pack digest, and compares encoded bytes against each surviving original manifest and pack. Its JSON report lists missing originals with validated staged replacements. Both commands leave publication to the archive operator.
 
+For a repeatable comparison, add `--write-witnessed-checkpoint "$RECOVERY_LEDGER/checkpoint-snapshots/snapshots"` to the first command. At the witnessed halt the ledger tool flushes the frozen bank, writes its native fastboot state and retains its storage files. Make a filesystem snapshot or copy of the entire recovery ledger for each run. Give each copy its own writable accounts and index paths. Agave discovers the snapshot from its original archive directory and opens the retained account files from the copy. The witness must cover this checkpoint through the new halt.
+
+```sh
+agave-ledger-tool --ledger "$CLONE" verify \
+  --use-snapshot-archives-at-startup never \
+  --full-snapshot-archive-path "$FULL_SNAPSHOTS" \
+  --snapshots "$CLONE/checkpoint-snapshots" \
+  --accounts "$CLONE/ledger_tool/accounts" \
+  --halt-at-slot "$NEXT_ROOT" --geyser-root-witness "$WITNESS_JSONL" --print-bank-hash
+```
+
+Add `--geyser-plugin-config` to capture the same successor banks during a second run. Both runs check every frozen bank against the same witness. To recover the original plain E8 layout from an E8-LZ4 capture, run `holosol-geyser-read reframe e8 SOURCE NEW_DIRECTORY SLOT ...` with the witnessed parent-linked roots, then give the new directory to `verify_replayed_archive.py`. Reframing validates every source pack's decoded length and BLAKE3 hash, preserves both encoded manifests, and publishes all selected roots together. On mainnet slots 475,099,648–711 it reproduced 1,939,906,144 bytes of original E8 packs across 19,515 signed transactions and 85,258 changed-account records.
+
 Run the end-to-end loopback fixture with the matching checkout's binaries. It captures live rooted transactions and accounts, restores the cluster's stock snapshot into a separate ledger, withholds an original manifest from the comparison set and checks its recovered bytes against the original.
 
 ```sh

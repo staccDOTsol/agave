@@ -40,8 +40,8 @@ def run(args):
             signatures = rpc(args.port, "getBlock", [missing, {"commitment": "finalized",
                              "transactionDetails": "signatures", "rewards": False}])["signatures"]
             tx_index = signatures.index(signature)
-            wait(process, lambda: (original / f"archive-{missing + 2}.holo").exists(), log)
-            slots = rpc(args.port, "getBlocks", [base_slot, missing + 2, {"commitment": "finalized"}])
+            wait(process, lambda: (original / f"archive-{missing + 4}.holo").exists(), log)
+            slots = rpc(args.port, "getBlocks", [base_slot, missing + 4, {"commitment": "finalized"}])
             assert slots[0] == base_slot and len(slots) > 2, slots
             blocks = {s: rpc(args.port, "getBlock", [s, {"commitment": "finalized",
                       "transactionDetails": "none", "rewards": False}]) for s in slots}
@@ -65,9 +65,43 @@ def run(args):
         config = work / "offline.json"
         config.write_text(json.dumps({"libpath": str(args.plugin.resolve()),
                           "output_dir": str(staged), "capture_snapshot_accounts": False}))
+        checkpoint_slot = slots[-3]
+        assert base_slot < missing <= checkpoint_slot
+        subtree = Path("checkpoint-snapshots")
         subprocess.run([args.ledger_tool, "--ledger", target, "verify",
-                        "--use-snapshot-archives-at-startup", "always", "--halt-at-slot", str(slots[-1]),
-                        "--geyser-plugin-config", config, "--geyser-root-witness", witness], check=True)
+                        "--use-snapshot-archives-at-startup", "always", "--halt-at-slot", str(checkpoint_slot),
+                        "--geyser-plugin-config", config, "--geyser-root-witness", witness,
+                        "--write-witnessed-checkpoint", target / subtree / "snapshots"], check=True)
+        assert (target / subtree / "snapshots" / str(checkpoint_slot) / str(checkpoint_slot)).is_file()
+        expected_hash, = observed[(slots[-1], blocks[slots[-1]]["blockhash"])]
+        for capture in (False, True):
+            clone = work / ("warm-on" if capture else "warm-off")
+            shutil.copytree(target, clone)
+            # Remove the bulk archive data while retaining its name. Fastboot
+            # uses the archive descriptor for discovery but must never unpack it.
+            (clone / snapshot.name).write_bytes(b"fixture deliberately lacks archive bytes")
+            cmd = [args.ledger_tool, "--ledger", clone, "verify", "--use-snapshot-archives-at-startup", "never",
+                   "--snapshots", clone / subtree, "--accounts", clone / "ledger_tool" / "accounts",
+                   "--full-snapshot-archive-path", clone,
+                   "--halt-at-slot", str(slots[-1]), "--geyser-root-witness", witness, "--print-bank-hash"]
+            if capture:
+                warm_staged = work / "warm-staged"
+                warm_config = work / "warm.json"
+                warm_config.write_text(json.dumps({"libpath": str(args.plugin.resolve()),
+                                       "output_dir": str(warm_staged), "capture_snapshot_accounts": False}))
+                cmd.extend(["--geyser-plugin-config", warm_config])
+            assert expected_hash in subprocess.check_output(cmd, text=True)
+            if capture:
+                assert not list(warm_staged.glob("base-*.holo"))
+                for slot in slots[-2:]:
+                    assert (warm_staged / f"archive-{slot}.holo").read_bytes() == (original / f"archive-{slot}.holo").read_bytes()
+                for item in warm_staged.iterdir():
+                    if item.is_file() and item.suffix in (".holo", ".hpack"):
+                        other = staged / item.name
+                        if other.exists():
+                            assert other.read_bytes() == item.read_bytes()
+                        else:
+                            os.link(item, other)
         assert not list(staged.glob("base-*.holo"))
         survivors = work / "survivors"
         survivors.mkdir()
@@ -92,6 +126,9 @@ def run(args):
             assert wire == signed_wire
         report["verified_wire_bytes"] = len(signed_wire)
         report["withheld_slot_changed_accounts"] = manifest["changed_accounts"]
+        report["warm_checkpoint_slot"] = checkpoint_slot
+        report["warm_with_and_without_capture_verified_slots"] = slots[-2:]
+        report["warm_final_bank_hash"] = expected_hash
         print(json.dumps(report))
 
 
