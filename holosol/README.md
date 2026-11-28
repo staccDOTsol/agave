@@ -27,6 +27,35 @@ During catch-up, replay outran the original collector's 512-bank memory limit. A
 
 The replacement collector spills pending indexes to disk and retains rooted banks until their transaction and block callbacks arrive. It took over on the running validator at slot 475,077,937. At 20:34 UTC the highest archive manifest matched the public finalized tip at slot 475,089,690. A separate range check found a pack for all 11,742 canonical roots through 475,089,682. A historical repair needs an earlier bank, the original ledger data and a replay whose resulting banks match the original finalized hashes. A transaction list alone cannot establish all changed account bytes. [Geyser format and durability](geyser/README.md)
 
+### What the archive costs on mainnet
+
+For 15 minutes on 28 November 2026 the Frankfurt node replayed 4,194 slots with the archive enabled. The local root advanced from 475,091,399 to 475,095,593. All 46 health samples passed, and the newest archive manifest stayed within two slots of the local finalized root. Process CPU averaged 1.90 cores and median process RSS was 152.32 GiB. This window covered steady replay. Cold restore, catch-up and a scheduled leader slot have different resource demands.
+
+The live Agave accounts index held **1,238,257,603 entries** entirely in memory. Its internal estimator reported **125.35 GiB**. This is part of the running validator’s memory footprint. Changing the archive encoding can reduce NVMe traffic and archive retention cost while the index still sets much of the machine’s RAM requirement. A lower hardware tier needs a successful full restore, sustained catch-up, timely voting and block production on that tier. [Agave accounts index](../accounts-db/src/accounts_index) · [Operator hardware baseline](https://docs.anza.xyz/operations/requirements)
+
+The following comparison used the same 64 consecutive finalized roots, **475,089,180 through 475,089,243**, including 87,645 final account writes and 19,864 signed transactions. Each output was read back and compared with the source. All three directories used the production Btrfs mount with `compress=zstd:1`. Disk usage counts physical data extents measured with `compsize -b` after file sync. It excludes directory metadata, the Agave ledger and AccountsDB.
+
+| Form written to NVMe | Application file bytes | Physical data bytes |
+| --- | ---: | ---: |
+| Ordinary account and transaction records | 431,859,223 | 78,458,880 |
+| Repairable E8 pages | 1,863,324,712 | 207,069,184 |
+| Repairable E8 pages with adaptive LZ4 | 430,643,488 | 155,512,832 |
+
+Compact E8 saved **24.9% of physical archive space** compared with the original E8 format in this run and used **1.98 times** the space of ordinary records. Its combined write and sync time over these roots was 1.22 seconds versus 2.25 seconds for the original layout, with the layout tested first alternating each slot. The writes ran on a live host. On the unchanged E8 format, a separate alternating-order test measured only the encoder thread. Its median across three passes fell from **1.707 to 0.634 CPU-seconds** for 26,393 pages. Every one of the 1,863,324,712 output bytes matched the previous encoder.
+
+An additional experiment started with an empty 64 MiB account-history budget and expressed each repeated account value as an XOR against its previous value of equal length. On the same 64 roots, zstd level 1 per root used 18,484,494 bytes for these records and 54,725,617 bytes when the transformed stream was encoded as E8 before zstd. The direct plain-record zstd reference used 55,672,402 bytes. These counts describe compressed streams in memory. Filesystem allocation, the space for independently recoverable checkpoints and the validator’s accounts index must each be measured separately.
+
+To reproduce the filesystem comparison, give the example a new directory on the archive filesystem and the original manifests in parent order. It creates physical files for every representation, verifies every decoded stream and prints per-root sizes and write times.
+
+```sh
+cargo run --locked --release --manifest-path holosol/geyser/Cargo.toml \
+  --example compare_archive_pages -- "$NEW_OUTPUT" "$ARCHIVE"/archive-{475089180..475089243}.holo
+for layout in plain e8 e8-lz4; do compsize -b "$NEW_OUTPUT/$layout"; done
+```
+
+Select `holosol validator --archive DIR --archive-codec e8-lz4 -- AGAVE_ARGUMENTS` to write compact pages. A service loading Geyser directly sets `"archive_codec":"e8-lz4"` in its plugin configuration. Each 16 KiB logical page tries one independent LZ4 block. It uses that result only when a whole E8 data ring can be saved. Both representations retain the local and neighbour E8 codewords, parity rings and duplicate headers. A shorter frame has fewer interleaved groups, which reduces the contiguous erasure it can repair. Existing readers need the compact-aware release to read the new pages. The updated reader accepts both formats. [Pack writer and reader](geyser/src/archive.rs) · [Page framing and damage tests](src/file/pack.rs)
+
+
 ## Who gets to change a balance?
 
 Consider two leaders in consecutive slots. The first declines a transaction. Other validators can verify its block without knowing what was in its inbox. The second includes a transaction and debits its payer another 45 lamports. Now every validator replaying that block must know why the debit is 45, who ultimately receives it, and which accounts and private counters to commit. A scheduler preference can explain the first block. The second requires agreement on the state transition.
@@ -61,6 +90,25 @@ To inspect both the gate and network readiness, build the Solana CLI from this c
 cargo build --release --locked -p solana-cli --bin solana
 target/release/solana --url https://api.mainnet-beta.solana.com --output json feature status At8NA9X8k6bGp3PtHdhp1kMJKzia5wwK2DiCQKo1XdFr
 ```
+
+### BANPUMPFUN and this validator’s leader slots
+
+BANPUMPFUN asks the Holosol operator to exclude transactions touching either the Pump bonding-curve program or the PumpSwap AMM when this validator builds a block. Delegation can change the operator’s future share of scheduled slots. Every other leader chooses its own transactions. Holosol continues to execute, verify and archive their finalized blocks, including their Pump and PumpSwap transactions. The repetition-fee feature has its own consensus activation path. [Pump program](https://github.com/pump-fun/pump-public-docs/blob/main/docs/PUMP_PROGRAM_README.md) · [PumpSwap program](https://github.com/pump-fun/pump-public-docs/blob/main/docs/PUMP_SWAP_README.md)
+
+| Program | Mainnet program address |
+| --- | --- |
+| Pump bonding curve | `6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P` |
+| PumpSwap AMM | `pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA` |
+
+The internal Agave scheduler checks every account key in the resolved transaction. An outer invocation, a program passed to a router for CPI, or a program supplied by an address lookup table all match. A plain SPL transfer of a token originally issued on Pump remains eligible when neither program occurs among the keys. External block builders need equivalent filtering in their own admission path. [Native ingress check](../core/src/banking_stage/transaction_scheduler/receive_and_buffer.rs) · [BankingStage reload loop](../core/src/banking_stage.rs)
+
+On the Frankfurt validator the systemd service sets `AGAVE_BLOCKED_PROGRAM_IDS_FILE=/etc/holosol/leader-filter.env` **before the process starts**. BankingStage reads that file at startup and every five seconds.
+
+```dotenv
+AGAVE_BLOCKED_PROGRAM_IDS=6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P,pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA
+```
+
+For a live update, write the complete replacement to a temporary file in the same directory and rename it over the existing file. Check the running validator’s log for `Dropping transactions that reference any of` followed by the intended public keys. An unreadable file or invalid key preserves the previous valid set. An empty assignment clears the dynamic set. A process that started without the path needs one coordinated restart to enable the watcher. [Native loader and reload tests](../core/src/banking_stage/blocked_programs.rs)
 
 ## What is a reference?
 
