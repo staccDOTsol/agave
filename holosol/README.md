@@ -91,6 +91,8 @@ The startup pack’s application-visible file length was 795.74 GB. Btrfs extent
 
 Each checkpoint trial opens its own writable copy of the same retained state. For the first run, Linux reported **zero resident pages among 3,072 sampled**, spread evenly across the three account file formats. A checkpoint avoids unpacking the network snapshots. Agave still rebuilds its account index from the retained files. The archive-on/off pair uses the same 959,969 signed transactions, CPU placement, storage limits and RAM cap. A hardware tier passes when the native Banks and archives verify and replay through shutdown fits within the observed chain time. [Per-trial limits and counters](measurements/mainnet-2026-11-28.json)
 
+During a **301.70-second** interval of checkpoint index reconstruction, the job read **121.48 GB** from the primary NVMe at **383.99 MiB/s** under a **384 MiB/s** read cap. It added **956,000 compact entries/s** on average while using **0.77 CPU core**. The physical drive reported **8.38% busy time**. A separate startup trial can isolate how much time the read cap adds while the matched archive-on/off pair keeps identical limits. [Cgroup, device and hardware-counter samples](measurements/mainnet-2026-11-28.json)
+
 ### Archive encoding comparisons
 
 The following comparison used the same 64 consecutive finalized roots, **475,089,180 through 475,089,243**, including 87,645 final account writes and 19,864 signed transactions. Each output was read back and compared with the source. All three directories used the production Btrfs mount with `compress=zstd:1`. Disk usage counts physical data extents measured with `compsize -b` after file sync. It excludes directory metadata, the Agave ledger and AccountsDB.

@@ -1442,5 +1442,38 @@
       ],
       "status": "running"
     }
-  ]
+  ],
+  "compact_checkpoint_bootstrap_sample": {
+    "from_utc": "2026-11-28T23:30:52.272388+00:00",
+    "to_utc": "2026-11-28T23:35:53.977089+00:00",
+    "sample_s": 301.70470213890076,
+    "primary_read_bytes": 121480196096,
+    "primary_write_bytes": 299008,
+    "primary_read_MiB_s": 383.9931633396057,
+    "primary_read_cap_MiB_s": 384,
+    "secondary_read_bytes": 81920,
+    "average_cgroup_cores": 0.7664455587223169,
+    "whole_primary_device_busy_percent": 8.376402429540232,
+    "scanned_storage_slots": {
+      "first": 8045,
+      "last": 104627,
+      "sample_seconds": 302.0386629104614,
+      "per_second": 319.7670095256364
+    },
+    "compact_entries": {
+      "first": 18788044,
+      "last": 315056749,
+      "sample_seconds": 310.0309851169586,
+      "per_second": 955609.9848801667
+    },
+    "max_live_full_io_psi": 0.33,
+    "pmu": {
+      "cycles": 1087270196572,
+      "instructions": 1460132617752,
+      "instructions_per_cycle": 1.342934463168014,
+      "intervals": 149,
+      "method": "Unscaled user and kernel hardware counters restricted to the replay cgroup and assigned CPU IDs. Uses only fully enclosed 2-second PMU samples."
+    },
+    "method": "First resource sample at least 20 seconds after native checkpoint index progress through the first sample at least 300 seconds later. Native index counters are sampled at their own timestamps. Physical device busy includes other host I/O."
+  }
 }
