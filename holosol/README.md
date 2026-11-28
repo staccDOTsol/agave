@@ -45,6 +45,8 @@ Compact E8 saved **24.9% of physical archive space** compared with the original 
 
 An additional experiment started with an empty 64 MiB account-history budget and expressed each repeated account value as an XOR against its previous value of equal length. On the same 64 roots, zstd level 1 per root used 18,484,494 bytes for these records and 54,725,617 bytes when the transformed stream was encoded as E8 before zstd. The direct plain-record zstd reference used 55,672,402 bytes. These counts describe compressed streams in memory. Filesystem allocation, the space for independently recoverable checkpoints and the validator’s accounts index must each be measured separately.
 
+The sealed-history implementation uses previous values of the same public key across up to 64 parent-linked roots. On two disjoint mainnet intervals, sealed volumes used **63.65 MB and 74.21 MB on disk**, down from **207.24 MB and 225.35 MB** for the corresponding original E8 packs and manifests. Expansion reproduced all 384 original files byte for byte. On the first interval the new volume also fit below the 78.46 MB consumed by ordinary per-slot record files. Keeping several roots together changes the cost of reading one historical record. The live writer continues to publish each finalized root independently. [Cold volume format, commands and measurements](geyser/README.md#sealing-finalized-history)
+
 To reproduce the filesystem comparison, give the example a new directory on the archive filesystem and the original manifests in parent order. It creates physical files for every representation, verifies every decoded stream and prints per-root sizes and write times.
 
 ```sh

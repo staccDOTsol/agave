@@ -14,7 +14,7 @@ use {
 type Error = Box<dyn std::error::Error>;
 const ROOT: &str = "holosol-rooted-archive-v1";
 const BASE: &str = "holosol-account-base-v1";
-const USAGE: &str = "usage: holosol-geyser-read MANIFEST | verify MANIFEST | records MANIFEST | transaction MANIFEST INDEX | account PUBKEY BASE [ROOT ...]";
+const USAGE: &str = "usage: holosol-geyser-read MANIFEST | verify MANIFEST | records MANIFEST | transaction MANIFEST INDEX | account PUBKEY BASE [ROOT ...] | compact SOURCE_DIRECTORY NEW_VOLUME_DIRECTORY SLOT ... | verify-volume VOLUME_MANIFEST | expand VOLUME_MANIFEST NEW_OUTPUT_DIRECTORY";
 
 fn visit(
     path: &Path,
@@ -139,6 +139,24 @@ fn read() -> Result<(), Error> {
     let args: Vec<_> = env::args().skip(1).collect();
     let mut out = io::stdout().lock();
     match args.as_slice() {
+        [cmd, source, volume, slots @ ..] if cmd == "compact" => {
+            let slots = slots
+                .iter()
+                .map(|s| s.parse::<u64>())
+                .collect::<Result<Vec<_>, _>>()?;
+            let sealed = archive::delta::compact(Path::new(source), &slots, Path::new(volume))?;
+            writeln!(out, "{}", sealed.display())?;
+        }
+        [cmd, volume] if cmd == "verify-volume" => {
+            let slots = archive::delta::verify(Path::new(volume))?;
+            serde_json::to_writer(&mut out, &slots)?;
+            writeln!(out)?;
+        }
+        [cmd, volume, destination] if cmd == "expand" => {
+            let slots = archive::delta::expand(Path::new(volume), Path::new(destination))?;
+            serde_json::to_writer(&mut out, &slots)?;
+            writeln!(out)?;
+        }
         [path] => {
             let value = manifest(path)?;
             if !matches!(

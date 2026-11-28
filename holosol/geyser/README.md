@@ -66,6 +66,31 @@ python3 holosol/geyser/tests/snapshot.py \
   --reader holosol/geyser/target/release/holosol-geyser-read
 ```
 
+## Sealing finalized history
+
+`holosol-geyser-read compact SOURCE VOLUME_DIRECTORY SLOT ...` writes a self-contained volume of one to 64 rooted banks. Supply their slots in parent order. Skipped Solana slots are valid when the recorded parent slot and blockhash agree. Each volume starts with an empty account dictionary, so recovery needs only its descriptor and data pack. [Volume codec and tests](src/archive/delta.rs)
+
+For each final account write, the encoder uses the previous value of the same public key in the volume. It XORs the bytes over their shared length and copies the remainder of the new value. The decoder reconstructs the new value before recording it as the next reference. A deterministic 64 MiB accounting budget charges value bytes and per-key overhead. Least-recently-used entries are evicted. Signed transaction wires and account metadata keep their original bytes and order. The resulting stream goes through the independent repairable E8-LZ4 page writer.
+
+Sealing reads and verifies each source pack and rereads the volume before publishing its descriptor. Verification recomputes the logical pack hash for every root. Expansion reconstructs the original encoding and original manifest bytes in a separate directory, then publishes that directory after verification. Reads that require only one root can require decoding earlier roots in its volume. The numeric endpoints in the filename identify the range.
+
+```sh
+reader=holosol-geyser-read
+volume=$("$reader" compact "$ARCHIVE" "$COLD" {475089180..475089243})
+"$reader" verify-volume "$volume"
+"$reader" expand "$volume" "$RESTORED"
+"$reader" verify "$RESTORED/archive-475089243.holo"
+```
+
+Two trials used disjoint 64-root intervals on the Frankfurt Btrfs archive. The comparison includes data extents for the source slot packs and both sets of source manifests. It also includes the sealed descriptor and pack. Expansion into an empty directory reproduced all 192 files byte for byte in each trial.
+
+| Finalized slots | Original E8 archive bytes on disk | Sealed volume bytes on disk | Space saved |
+| --- | ---: | ---: | ---: |
+| 475,089,180–475,089,243 | 207,236,690 | 63,648,317 | 69.3% |
+| 475,099,648–475,099,711 | 225,349,349 | 74,207,803 | 67.1% |
+
+The operation writes a separate volume and preserves the source files. Retention cost depends on how many hot packs an operator keeps alongside their sealed history. A volume preserves the banks supplied to it. The original startup base and every intermediate parent are still needed for account reconstruction across longer intervals.
+
 ## Recovering archived roots from a retained ledger
 
 Use a separate ledger copy, a stock Agave full snapshot with its matching incremental if needed, and a Geyser config that writes to an empty staging directory. Set `"capture_snapshot_accounts": false` when the original archive already has an account base. The restored slot must precede every missing delta you intend to recover. Recovering the snapshot slot's own delta requires an earlier bank.

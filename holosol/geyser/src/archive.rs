@@ -17,6 +17,8 @@ use {
     tempfile::NamedTempFile,
 };
 
+pub mod delta;
+
 const MAX_ACCOUNT: usize = 10 * 1024 * 1024;
 const MAX_WIRE: usize = 64 * 1024;
 
