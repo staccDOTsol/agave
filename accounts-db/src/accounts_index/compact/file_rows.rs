@@ -35,9 +35,26 @@ impl<V: Copy> FileRows<V> {
         }
     }
 
+    #[cfg(unix)]
+    fn ensure_unlinked(file: &File) -> io::Result<()> {
+        use std::os::unix::fs::MetadataExt;
+        // Some filesystems create a mode-0600 file and then unlink it. Verify
+        // that fallback actually removed its name before granting a writable map.
+        if file.metadata()?.nlink() != 0 {
+            return Err(io::Error::new(
+                io::ErrorKind::PermissionDenied,
+                "compact index row file still has a directory entry",
+            ));
+        }
+        Ok(())
+    }
+
     fn resize(&mut self, bytes: usize) -> io::Result<()> {
         if self.file.is_none() {
-            self.file = Some(tempfile::tempfile_in(self.directory.as_ref())?);
+            let file = tempfile::tempfile_in(self.directory.as_ref())?;
+            #[cfg(unix)]
+            Self::ensure_unlinked(&file)?;
+            self.file = Some(file);
         }
         let file = self.file.as_ref().unwrap();
         let old = self.map.as_ref().map_or(0, |map| map.len());
@@ -180,6 +197,16 @@ impl<V: Copy> FileRows<V> {
 #[cfg(all(test, target_os = "linux"))]
 mod tests {
     use super::*;
+
+    #[test]
+    fn named_descriptors_are_rejected_before_mapping() {
+        let directory = tempfile::tempdir().unwrap();
+        let named = tempfile::NamedTempFile::new_in(directory.path()).unwrap();
+        let error = FileRows::<[u8; 16]>::ensure_unlinked(named.as_file()).unwrap_err();
+        assert_eq!(error.kind(), io::ErrorKind::PermissionDenied);
+        let anonymous = tempfile::tempfile_in(directory.path()).unwrap();
+        FileRows::<[u8; 16]>::ensure_unlinked(&anonymous).unwrap();
+    }
 
     #[test]
     #[ignore = "requires a private one-MiB scratch mount supplied by HOLOSOL_INDEX_ENOSPC_DIR"]
