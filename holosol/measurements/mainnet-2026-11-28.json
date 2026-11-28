@@ -1409,5 +1409,38 @@
       "each_origin_manifest_bytes_match": true,
       "each_hpack_read_verified": true
     }
-  }
+  },
+  "hardware_trials_from_checkpoint": [
+    {
+      "trial": "warm-r192g-c8-1",
+      "started_utc": "2026-11-28T23:30:24.280521+00:00",
+      "mode": "warm",
+      "accounts_index": "compact",
+      "cpu_quota": "800000 100000",
+      "cpu_set": "0-7",
+      "memory_high": 197568495616,
+      "memory_max": 206158430208,
+      "swap_max": 0,
+      "archive_codec": "e8-lz4",
+      "capture_snapshot_accounts": false,
+      "input_residency": [
+        {
+          "storage_format": "appendvec",
+          "sampled_pages": 1024,
+          "resident_pages": 0
+        },
+        {
+          "storage_format": "data",
+          "sampled_pages": 1024,
+          "resident_pages": 0
+        },
+        {
+          "storage_format": "meta",
+          "sampled_pages": 1024,
+          "resident_pages": 0
+        }
+      ],
+      "status": "running"
+    }
+  ]
 }

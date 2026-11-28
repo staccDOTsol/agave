@@ -82,6 +82,17 @@ Storage from the completed replay breaks down as follows. The host used eight 64
 
 The startup pack’s application-visible file length was 795.74 GB. Btrfs extent accounting measured the three output rows. The stock inputs use allocated file blocks on the OS mirror. The subtotal counts space at the filesystem level, before mirror replication, and excludes the ledger, OS, filesystem metadata and free working space. Longer hot and sealed retention adds storage at the rates measured above. [Replay disk and machine measurements](measurements/mainnet-2026-11-28.json)
 
+### Full-bank hardware trials
+
+| Starting state | Index and archive | CPU / hard RAM cap | Result |
+| --- | --- | --- | --- |
+| Stock full and incremental snapshots at 475,074,379 | Resident compact index, full account base and successor archive | 8 cores / 192 GiB | **Verified.** Restored in 59 min 22 s. Replayed 2,048 successors in 292 s against 439 s on chain. |
+| Native checkpoint at 475,076,427 | Resident compact index, successor archive | 8 cores / 192 GiB | **Running.** Started 23:30 UTC on 28 November. The cluster produced the same 2,048 successors in 441 s. |
+
+Each checkpoint trial opens its own writable copy of the same retained state. For the first run, Linux reported **zero resident pages among 3,072 sampled**, spread evenly across the three account file formats. A checkpoint avoids unpacking the network snapshots. Agave still rebuilds its account index from the retained files. The archive-on/off pair uses the same 959,969 signed transactions, CPU placement, storage limits and RAM cap. A hardware tier passes when the native Banks and archives verify and replay through shutdown fits within the observed chain time. [Per-trial limits and counters](measurements/mainnet-2026-11-28.json)
+
+### Archive encoding comparisons
+
 The following comparison used the same 64 consecutive finalized roots, **475,089,180 through 475,089,243**, including 87,645 final account writes and 19,864 signed transactions. Each output was read back and compared with the source. All three directories used the production Btrfs mount with `compress=zstd:1`. Disk usage counts physical data extents measured with `compsize -b` after file sync. It excludes directory metadata, the Agave ledger and AccountsDB.
 
 | Form written to NVMe | Application file bytes | Physical data bytes |
