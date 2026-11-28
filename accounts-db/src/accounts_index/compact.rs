@@ -5,10 +5,52 @@ use {ahash::RandomState, hashbrown::HashTable, solana_pubkey::Pubkey};
 const CHUNK: usize = 256;
 type Row<V> = (Pubkey, V);
 
+// Most bins need four bytes per hash bucket. A bin that grows beyond the
+// largest u32 row promotes its own table and keeps all rows in place.
+enum RowOffsets {
+    Narrow(HashTable<u32>),
+    Wide(HashTable<usize>),
+}
+
+impl RowOffsets {
+    fn len(&self) -> usize {
+        match self {
+            Self::Narrow(table) => table.len(),
+            Self::Wide(table) => table.len(),
+        }
+    }
+
+    fn allocation_size(&self) -> usize {
+        match self {
+            Self::Narrow(table) => table.allocation_size(),
+            Self::Wide(table) => table.allocation_size(),
+        }
+    }
+
+    fn insert(&mut self, index: usize, hash: u64, rehash: impl Fn(usize) -> u64) {
+        if let Self::Narrow(table) = self {
+            if let Ok(narrow) = u32::try_from(index) {
+                table.insert_unique(hash, narrow, |&row| rehash(row as usize));
+                return;
+            }
+            let mut wide = HashTable::with_capacity(table.len() + 1);
+            for &narrow in table.iter() {
+                let row = narrow as usize;
+                wide.insert_unique(rehash(row), row, |&row| rehash(row));
+            }
+            *self = Self::Wide(wide);
+        }
+        let Self::Wide(table) = self else {
+            unreachable!("overflow promoted this bin")
+        };
+        table.insert_unique(hash, index, |&row| rehash(row));
+    }
+}
+
 pub(super) struct CompactBin<V> {
     // Full chunks have exactly CHUNK rows. Only the tail can have unused space.
     rows: Vec<Vec<Row<V>>>,
-    offsets: HashTable<usize>,
+    offsets: RowOffsets,
     hasher: RandomState,
 }
 
@@ -16,7 +58,7 @@ impl<V: Copy> Default for CompactBin<V> {
     fn default() -> Self {
         Self {
             rows: Vec::new(),
-            offsets: HashTable::new(),
+            offsets: RowOffsets::Narrow(HashTable::new()),
             hasher: RandomState::default(),
         }
     }
@@ -24,11 +66,14 @@ impl<V: Copy> Default for CompactBin<V> {
 
 impl<V: Copy> CompactBin<V> {
     fn position(&self, key: &Pubkey) -> Option<usize> {
-        self.offsets
-            .find(self.hasher.hash_one(key), |&i| {
-                self.rows[i / CHUNK][i % CHUNK].0 == *key
-            })
-            .copied()
+        let hash = self.hasher.hash_one(key);
+        let matches = |i: usize| self.rows[i / CHUNK][i % CHUNK].0 == *key;
+        match &self.offsets {
+            RowOffsets::Narrow(table) => table
+                .find(hash, |&i| matches(i as usize))
+                .map(|&i| i as usize),
+            RowOffsets::Wide(table) => table.find(hash, |&i| matches(i)).copied(),
+        }
     }
 
     pub(super) fn get(&self, key: &Pubkey) -> Option<V> {
@@ -60,7 +105,7 @@ impl<V: Copy> CompactBin<V> {
             hasher,
             rows,
         } = self;
-        offsets.insert_unique(hasher.hash_one(key), i, |&idx| {
+        offsets.insert(i, hasher.hash_one(key), |idx| {
             hasher.hash_one(rows[idx / CHUNK][idx % CHUNK].0)
         });
         None
@@ -72,31 +117,9 @@ impl<V: Copy> CompactBin<V> {
             hasher,
             rows,
         } = self;
-        let Ok(entry) = offsets.find_entry(hasher.hash_one(key), |&i| {
-            rows[i / CHUNK][i % CHUNK].0 == *key
-        }) else {
-            return;
-        };
-        let (i, _) = entry.remove();
-        let tail = rows.last_mut().unwrap();
-        let moved = tail.pop().unwrap();
-        if tail.is_empty() {
-            rows.pop();
-        }
-        let last = offsets.len();
-        if i != last {
-            let position = offsets
-                .find_mut(hasher.hash_one(moved.0), |&idx| idx == last)
-                .expect("last row is indexed");
-            *position = i;
-            rows[i / CHUNK][i % CHUNK] = moved;
-        }
-        // Release a substantially underused table without rehashing on normal churn.
-        if offsets.len().saturating_mul(4) < offsets.capacity() {
-            offsets.shrink_to_fit(|&idx| hasher.hash_one(rows[idx / CHUNK][idx % CHUNK].0));
-        }
-        if rows.len().saturating_mul(4) < rows.capacity() {
-            rows.shrink_to_fit();
+        match offsets {
+            RowOffsets::Narrow(table) => remove_row(rows, hasher, table, key, |idx| idx as usize),
+            RowOffsets::Wide(table) => remove_row(rows, hasher, table, key, |idx| idx),
         }
     }
 
@@ -110,6 +133,46 @@ impl<V: Copy> CompactBin<V> {
             + self.rows.capacity() * size_of::<Vec<Row<V>>>()
             + self.offsets.allocation_size();
         (self.offsets.len(), bytes)
+    }
+}
+
+fn remove_row<V, I: Copy>(
+    rows: &mut Vec<Vec<Row<V>>>,
+    hasher: &RandomState,
+    offsets: &mut HashTable<I>,
+    key: &Pubkey,
+    to_index: impl Fn(I) -> usize,
+) {
+    let Ok(entry) = offsets.find_entry(hasher.hash_one(key), |&i| {
+        let i = to_index(i);
+        rows[i / CHUNK][i % CHUNK].0 == *key
+    }) else {
+        return;
+    };
+    let (encoded, _) = entry.remove();
+    let i = to_index(encoded);
+    let tail = rows.last_mut().unwrap();
+    let moved = tail.pop().unwrap();
+    if tail.is_empty() {
+        rows.pop();
+    }
+    let last = offsets.len();
+    if i != last {
+        let position = offsets
+            .find_mut(hasher.hash_one(moved.0), |&idx| to_index(idx) == last)
+            .expect("last row is indexed");
+        *position = encoded;
+        rows[i / CHUNK][i % CHUNK] = moved;
+    }
+    // Release a substantially underused table without rehashing on normal churn.
+    if offsets.len().saturating_mul(4) < offsets.capacity() {
+        offsets.shrink_to_fit(|&idx| {
+            let idx = to_index(idx);
+            hasher.hash_one(rows[idx / CHUNK][idx % CHUNK].0)
+        });
+    }
+    if rows.len().saturating_mul(4) < rows.capacity() {
+        rows.shrink_to_fit();
     }
 }
 

@@ -41,6 +41,49 @@ fn packed_rows_survive_tail_moves_deletions_and_reinsertion() {
     assert_eq!(rows.keys(), keys);
 }
 
+#[cfg(target_pointer_width = "64")]
+#[test]
+fn a_bin_promotes_exactly_at_the_first_unrepresentable_offset() {
+    let mut bin = CompactBin::default();
+    let keys: Vec<_> = (0..(2 * CHUNK + 7)).map(|_| Pubkey::new_unique()).collect();
+    for (i, &key) in keys.iter().enumerate() {
+        assert_eq!(bin.insert(key, i, false), None);
+    }
+
+    // Exercise the real overflow branch without allocating four billion rows.
+    let last_narrow = u32::MAX as usize;
+    let first_wide = last_narrow + 1;
+    let hash = |i: usize| {
+        if i < keys.len() {
+            bin.hasher.hash_one(keys[i])
+        } else {
+            bin.hasher.hash_one(i)
+        }
+    };
+    bin.offsets.insert(last_narrow, hash(last_narrow), hash);
+    assert!(matches!(bin.offsets, RowOffsets::Narrow(_)));
+    bin.offsets.insert(first_wide, hash(first_wide), hash);
+    let RowOffsets::Wide(table) = &mut bin.offsets else {
+        panic!("overflow must promote the table");
+    };
+    for i in [last_narrow, first_wide] {
+        let entry = table.find_entry(hash(i), |&stored| stored == i).unwrap();
+        assert_eq!(entry.remove().0, i);
+    }
+    for (i, key) in keys.iter().enumerate() {
+        assert_eq!(bin.get(key), Some(i));
+    }
+    for key in keys.iter().step_by(2) {
+        bin.remove(key);
+        assert_eq!(bin.get(key), None);
+    }
+    for (i, &key) in keys.iter().enumerate() {
+        assert_eq!(bin.insert(key, 2 * i, true), (i % 2 == 1).then_some(i));
+        assert_eq!(bin.get(&key), Some(2 * i));
+    }
+    assert_eq!(bin.allocation().0, keys.len());
+}
+
 fn index(limit: IndexLimit, bins: usize) -> AccountsIndex<AccountInfo, AccountInfo> {
     AccountsIndex::new(
         &AccountsIndexConfig {
