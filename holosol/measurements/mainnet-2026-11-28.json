@@ -1252,6 +1252,87 @@
         "oom_group_kill": 0,
         "oom_kill": 0
       }
+    },
+    "freeze_to_archive_visibility": {
+      "roots": 2048,
+      "over_1s": 10,
+      "freeze_to_visibility_s": {
+        "p50": 0.027675747871398926,
+        "p95": 0.040032148361206055,
+        "p99": 0.05717611312866211,
+        "p999": 5.236281871795654,
+        "max": 10.551628828048706
+      },
+      "freeze_to_manifest_mtime_s": {
+        "p50": 0.026406168937683105,
+        "p95": 0.03899574279785156,
+        "p99": 0.055722951889038086,
+        "p999": 5.23529577255249,
+        "max": 10.549771785736084
+      },
+      "mtime_to_userspace_s": {
+        "p50": 0.0012633800506591797,
+        "p95": 0.001955747604370117,
+        "p99": 0.0021209716796875,
+        "p999": 0.00427699089050293,
+        "max": 0.004517555236816406
+      },
+      "definition": "Native Bank freeze to userspace inotify creation/rename event for its manifest. Directory fsync follows publication. Sample quantiles use ascending sorted observations and index floor(p*n) except the median. All 2,048 roots were observed with no queue overflow.",
+      "longest_four_secondary_device_windows": [
+        {
+          "max_fully_contained_sample_MiB_s": 47.96068172356927,
+          "fully_contained_sample_seconds_at_least_45_MiB_s": 2.0016396045684814,
+          "slot": 475074980,
+          "freeze_to_visible_s": 10.551628828048706,
+          "bracketing_samples_s": 12.23798155784607,
+          "secondary_trial_write_MiB": 407.296875,
+          "secondary_trial_write_MiB_s": 33.28137675929672,
+          "secondary_cap_MiB_s": 48,
+          "secondary_host_device_busy_pct": 2.8926338737047854,
+          "live_io_psi_avg10_at_end": 2.21,
+          "primary_trial_write_MiB_s": 55.65026158773415
+        },
+        {
+          "max_fully_contained_sample_MiB_s": 47.9695951536379,
+          "fully_contained_sample_seconds_at_least_45_MiB_s": 2.001267671585083,
+          "slot": 475074539,
+          "freeze_to_visible_s": 6.13868260383606,
+          "bracketing_samples_s": 10.591322898864746,
+          "secondary_trial_write_MiB": 297.625,
+          "secondary_trial_write_MiB_s": 28.10083337482814,
+          "secondary_cap_MiB_s": 48,
+          "secondary_host_device_busy_pct": 1.5862041182599338,
+          "live_io_psi_avg10_at_end": 0.26,
+          "primary_trial_write_MiB_s": 13.958212671983224
+        },
+        {
+          "max_fully_contained_sample_MiB_s": 47.968240784488074,
+          "fully_contained_sample_seconds_at_least_45_MiB_s": 4.003352880477905,
+          "slot": 475075209,
+          "freeze_to_visible_s": 5.236281871795654,
+          "bracketing_samples_s": 8.006695985794067,
+          "secondary_trial_write_MiB": 235.72265625,
+          "secondary_trial_write_MiB_s": 29.440690225810055,
+          "secondary_cap_MiB_s": 48,
+          "secondary_host_device_busy_pct": 1.6111514690813675,
+          "live_io_psi_avg10_at_end": 9.44,
+          "primary_trial_write_MiB_s": 11.817257414028854
+        },
+        {
+          "max_fully_contained_sample_MiB_s": 47.967932204746695,
+          "fully_contained_sample_seconds_at_least_45_MiB_s": 2.0013370513916016,
+          "slot": 475075433,
+          "freeze_to_visible_s": 4.781255722045898,
+          "bracketing_samples_s": 8.1548752784729,
+          "secondary_trial_write_MiB": 208.48828125,
+          "secondary_trial_write_MiB_s": 25.566090728617738,
+          "secondary_cap_MiB_s": 48,
+          "secondary_host_device_busy_pct": 1.4837749918679164,
+          "live_io_psi_avg10_at_end": 6.16,
+          "primary_trial_write_MiB_s": 15.715771470878895
+        }
+      ],
+      "secondary_io_note": "Every one of the four longest waits contained a full 2-second sample at the 48 MiB/s trial write ceiling on the secondary device. Physical device busy and cgroup throughput are shown across the bracketing samples. This timing correlation does not establish the isolated effect of a higher cap."
     }
   }
 }
