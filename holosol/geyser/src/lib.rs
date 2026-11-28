@@ -1,5 +1,6 @@
 //! Observes executed Agave banks. Only complete rooted observations reach disk.
 pub mod archive;
+mod pending_index;
 
 use {
     agave_geyser_plugin_interface::geyser_plugin_interface::{
@@ -198,6 +199,7 @@ struct Pending {
     // Index -> (identity of this receipt, success), independent of callback order.
     receipts: BTreeMap<usize, TransactionWrite>,
     spool: Option<fs::File>,
+    spilled: Option<pending_index::SpilledIndex>,
     relations: LtHash,
     edges: u64,
 }
@@ -465,6 +467,36 @@ struct Plugin {
 
 const MAX_PENDING_BANKS: usize = 512;
 
+impl Banks {
+    fn make_index_room(&mut self) -> io::Result<()> {
+        if self.pending.len() < MAX_PENDING_BANKS {
+            return Ok(());
+        }
+        let mut resident_count = 0;
+        let oldest = self
+            .pending
+            .iter()
+            .filter_map(|(key, bank)| {
+                if bank.spilled.is_none() {
+                    resident_count += 1;
+                    Some(*key)
+                } else {
+                    None
+                }
+            })
+            .min();
+        if resident_count >= MAX_PENDING_BANKS
+            && let Some(key) = oldest
+        {
+            self.pending
+                .get_mut(&key)
+                .expect("resident bank")
+                .spill_index()?;
+        }
+        Ok(())
+    }
+}
+
 impl Plugin {
     fn lock(&self) -> Result<MutexGuard<'_, Banks>> {
         self.banks
@@ -552,10 +584,22 @@ impl Plugin {
         let mut banks = self.lock()?;
         // A hot reload may start mid-bank. Only a synchronous creation callback
         // proves we have been listening for its entire lifetime.
-        let Some(bank) = banks.pending.get_mut(&key) else {
+        let Some(current) = banks.pending.get(&key) else {
             return Ok(());
         };
-        match change(bank).and_then(|_| bank.ready()) {
+        if current.spilled.is_some()
+            && let Err(error) = banks.make_index_room()
+        {
+            banks.pending.remove(&key);
+            return Err(GeyserPluginError::Custom(error.into()));
+        }
+        let bank = banks.pending.get_mut(&key).expect("bank present");
+        match bank
+            .restore_index()
+            .map_err(Error::from)
+            .and_then(|_| change(bank))
+            .and_then(|_| bank.ready())
+        {
             Ok(false) => return Ok(()),
             Err(error) => {
                 banks.pending.remove(&key);
@@ -627,11 +671,8 @@ impl GeyserPlugin for Plugin {
             Startup::Awaiting(_) => Startup::Disabled,
             other => other,
         };
-        if banks.pending.len() >= MAX_PENDING_BANKS {
-            return Err(GeyserPluginError::Custom(
-                format!("skipping bank {slot}/{bank_id}: waiting for too many incomplete banks")
-                    .into(),
-            ));
+        if !banks.pending.contains_key(&(slot, bank_id)) {
+            banks.make_index_room()?;
         }
         banks
             .pending
@@ -763,21 +804,11 @@ impl GeyserPlugin for Plugin {
             }
             SlotStatus::Rooted => {
                 let mut banks = self.lock()?;
-                // Earlier roots may still be waiting on the independent transaction
-                // or block metadata notifier. Bound retention if a callback is lost.
-                let mut expired = Vec::new();
-                banks.pending.retain(|k, v| {
-                    if *k == key || k.0 > slot {
-                        return true;
-                    }
-                    if v.rooted && slot.saturating_sub(k.0) <= MAX_PENDING_BANKS as u64 {
-                        return true;
-                    }
-                    if v.rooted {
-                        expired.push(*k);
-                    }
-                    false
-                });
+                // Root notifications are ordered. An earlier rooted bank can still
+                // receive block metadata or transactions from another notifier.
+                banks
+                    .pending
+                    .retain(|k, bank| *k == key || k.0 > slot || bank.rooted);
                 let retry = banks.retry.pop_front();
                 drop(banks);
                 let result = self.update(key, |bank| {
@@ -791,12 +822,6 @@ impl GeyserPlugin for Plugin {
                     self.write(old_slot, payload)?;
                 }
                 result?;
-                if !expired.is_empty() {
-                    return Err(GeyserPluginError::Custom(
-                        format!("missing observations for incomplete rooted banks {expired:?}")
-                            .into(),
-                    ));
-                }
             }
             _ => {}
         }
@@ -844,7 +869,94 @@ mod tests {
     }
 
     #[test]
-    fn an_incomplete_root_expires_without_archiving() {
+    fn replay_pressure_preserves_account_versions_and_transaction_indexes() {
+        fn receipt() -> Receipt {
+            Receipt {
+                id: Site([1; 32]),
+                succeeded: true,
+                term: LtHash::default(),
+                edges: 1,
+            }
+        }
+
+        fn account<'a>(version: u64, data: &'a [u8]) -> Account<'a> {
+            Account {
+                key: Site([3; 32]),
+                owner: Site([4; 32]),
+                balance: 17,
+                executable: false,
+                rent_epoch: 5,
+                version,
+                data,
+            }
+        }
+
+        let work = tempfile::tempdir().unwrap();
+        let mut archives = Vec::new();
+        for pressure in [false, true] {
+            let output = work
+                .path()
+                .join(if pressure { "pressured" } else { "control" });
+            fs::create_dir(&output).unwrap();
+            let plugin = Plugin {
+                output: output.clone(),
+                ..Plugin::default()
+            };
+            plugin.notify_bank_creation(1, Some(0), 1).unwrap();
+            plugin
+                .update((1, 1), |bank| {
+                    bank.account(&output, 1, &account(2, b"final account"))?;
+                    bank.receipt(&output, 0, receipt(), b"transaction")?;
+                    bank.block = Some(Block {
+                        parent: 0,
+                        parent_hash: Site([1; 32]),
+                        hash: Site([2; 32]),
+                        transactions: 2,
+                    });
+                    Ok(())
+                })
+                .unwrap();
+            if pressure {
+                for slot in 2..=MAX_PENDING_BANKS as u64 + 2 {
+                    plugin
+                        .notify_bank_creation(slot, Some(slot - 1), slot)
+                        .unwrap();
+                }
+                let banks = plugin.lock().unwrap();
+                assert!(banks.pending[&(1, 1)].spilled.is_some());
+                assert_eq!(
+                    banks
+                        .pending
+                        .values()
+                        .filter(|bank| bank.spilled.is_none())
+                        .count(),
+                    MAX_PENDING_BANKS
+                );
+            }
+
+            // Late duplicate callbacks must obey the same conflict/version rules as
+            // the in-memory path, and an additional raw record must append normally.
+            plugin
+                .update((1, 1), |bank| {
+                    bank.account(&output, 1, &account(1, b"stale account"))?;
+                    bank.receipt(&output, 0, receipt(), b"transaction")
+                })
+                .unwrap();
+            plugin
+                .update_bank_status(1, Some(0), &SlotStatus::Rooted, 1)
+                .unwrap();
+            plugin
+                .update((1, 1), |bank| {
+                    bank.receipt(&output, 1, receipt(), b"second transaction")
+                })
+                .unwrap();
+            archives.push(fs::read(output.join("archive-1.holo")).unwrap());
+        }
+        assert_eq!(archives[0], archives[1]);
+    }
+
+    #[test]
+    fn delayed_root_is_retained_until_its_last_callback() {
         let work = tempfile::tempdir().unwrap();
         let plugin = Plugin {
             output: work.path().to_path_buf(),
@@ -855,11 +967,22 @@ mod tests {
             .update_bank_status(7, Some(4), &SlotStatus::Rooted, 71)
             .unwrap();
         let late = 8 + MAX_PENDING_BANKS as u64;
-        let err = plugin
+        plugin
             .update_bank_status(late, Some(late - 1), &SlotStatus::Rooted, 500)
-            .unwrap_err();
-        assert!(err.to_string().contains("(7, 71)"));
-        assert!(!plugin.lock().unwrap().pending.contains_key(&(7, 71)));
+            .unwrap();
+        assert!(plugin.lock().unwrap().pending.contains_key(&(7, 71)));
         assert_eq!(fs::read_dir(work.path()).unwrap().count(), 0);
+        plugin
+            .update((7, 71), |bank| {
+                bank.block = Some(Block {
+                    parent: 4,
+                    parent_hash: Site([1; 32]),
+                    hash: Site([2; 32]),
+                    transactions: 0,
+                });
+                Ok(())
+            })
+            .unwrap();
+        assert!(work.path().join("archive-7.holo").exists());
     }
 }
