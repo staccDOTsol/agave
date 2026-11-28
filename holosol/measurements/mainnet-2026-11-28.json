@@ -171,6 +171,81 @@
           "block_time": 1795899330
         }
       ]
+    },
+    {
+      "from": 475074379,
+      "through": 475076427,
+      "produced_successors": 2048,
+      "seconds_between_block_time": 439,
+      "chain_roots_per_second": 4.665148063781321,
+      "endpoints": [
+        {
+          "slot": 475074379,
+          "parent_slot": 475074378,
+          "blockhash": "3dGowPumgNgSVMWzJV7Eusz4pvzNm9nR5o1gtQexCM5t",
+          "bank_hash": "6ezjdoX5KunfBVYstbqaUPmjkqMjGhyfBqxL29udFHMa",
+          "block_height": 453086800,
+          "block_time": 1795894783
+        },
+        {
+          "slot": 475076427,
+          "parent_slot": 475076426,
+          "blockhash": "H67Pp1PQvJagKZUdAKrCPCtXKYLbW8fWGBcUrLM2dkbw",
+          "bank_hash": "Gu79ukN7dFpJcbHsaH2Nq6j9P6ugpu7SPijhdVhFWQdh",
+          "block_height": 453088848,
+          "block_time": 1795895222
+        }
+      ]
+    },
+    {
+      "from": 475076427,
+      "through": 475078475,
+      "produced_successors": 2048,
+      "seconds_between_block_time": 441,
+      "chain_roots_per_second": 4.6439909297052155,
+      "endpoints": [
+        {
+          "slot": 475076427,
+          "parent_slot": 475076426,
+          "blockhash": "H67Pp1PQvJagKZUdAKrCPCtXKYLbW8fWGBcUrLM2dkbw",
+          "bank_hash": "Gu79ukN7dFpJcbHsaH2Nq6j9P6ugpu7SPijhdVhFWQdh",
+          "block_height": 453088848,
+          "block_time": 1795895222
+        },
+        {
+          "slot": 475078475,
+          "parent_slot": 475078474,
+          "blockhash": "HR1iLWmcUHrKmfjQhKSyGBYZhjHZkfF6VBGKrGHkCNZE",
+          "bank_hash": "7LsQBfZxw8rwjsuXEewiVPMjRwfy3pjSy3crQw46hKHY",
+          "block_height": 453090896,
+          "block_time": 1795895663
+        }
+      ]
+    },
+    {
+      "from": 475074379,
+      "through": 475078475,
+      "produced_successors": 4096,
+      "seconds_between_block_time": 880,
+      "chain_roots_per_second": 4.654545454545454,
+      "endpoints": [
+        {
+          "slot": 475074379,
+          "parent_slot": 475074378,
+          "blockhash": "3dGowPumgNgSVMWzJV7Eusz4pvzNm9nR5o1gtQexCM5t",
+          "bank_hash": "6ezjdoX5KunfBVYstbqaUPmjkqMjGhyfBqxL29udFHMa",
+          "block_height": 453086800,
+          "block_time": 1795894783
+        },
+        {
+          "slot": 475078475,
+          "parent_slot": 475078474,
+          "blockhash": "HR1iLWmcUHrKmfjQhKSyGBYZhjHZkfF6VBGKrGHkCNZE",
+          "bank_hash": "7LsQBfZxw8rwjsuXEewiVPMjRwfy3pjSy3crQw46hKHY",
+          "block_height": 453090896,
+          "block_time": 1795895663
+        }
+      ]
     }
   ],
   "live_native_disk": {
@@ -199,20 +274,6 @@
       }
     ],
     "method": "statvfs used bytes on the dedicated accounts filesystem, du -sx -B1 on the ledger, and st_blocks * 512 for each distinct retained stock archive inode. Existing layout on the live node. Scratch and the operating system are excluded."
-  },
-  "warm_ladder_reference": {
-    "base": 475073165,
-    "through": 475075213,
-    "canonical_successors": 2048,
-    "available_original_manifests": 2048,
-    "available_workload": {
-      "changed_accounts": 3010311,
-      "transactions": 845114,
-      "failed_transactions": 351684,
-      "pack_bytes": 15096751024
-    },
-    "manifest_sequence_sha256": "8f5d1b9cec1209e3e80abc41dd8567502acde959afe905994469255d74df853d",
-    "method": "Ascending slot, ASCII JSON array [slot,pack_hash,pack_bytes,changed_accounts,transactions] without spaces and LF per row. pack_hash covers original decoded record stream. Each archive blockhash and parent matched the independent witness."
   },
   "paired_archive_writer": {
     "first_slot": 475089180,
@@ -302,6 +363,60 @@
         "native_record_bytes": 431859223,
         "physical_extent_bytes": 155512832
       }
+    }
+  },
+  "original_archive_reference_475073165": {
+    "base": 475073165,
+    "through": 475075213,
+    "canonical_successors": 2048,
+    "available_original_manifests": 2048,
+    "available_workload": {
+      "changed_accounts": 3010311,
+      "transactions": 845114,
+      "failed_transactions": 351684,
+      "pack_bytes": 15096751024
+    },
+    "manifest_sequence_sha256": "8f5d1b9cec1209e3e80abc41dd8567502acde959afe905994469255d74df853d",
+    "method": "Ascending slot, ASCII JSON array [slot,pack_hash,pack_bytes,changed_accounts,transactions] without spaces and LF per row. pack_hash covers original decoded record stream. Each archive blockhash and parent matched the independent witness."
+  },
+  "compact_trial_reference": {
+    "full_snapshot_slot": 474987563,
+    "incremental_snapshot_slot": 475074379,
+    "cold_successors": {
+      "base": 475074379,
+      "through": 475076427,
+      "canonical_successors": 2048,
+      "available_original_manifests": 2048,
+      "missing": [],
+      "available_workload": {
+        "changed_accounts": 3008059,
+        "transactions": 845229,
+        "failed_transactions": 339989,
+        "pack_bytes": 15204327076
+      },
+      "source_generations": {
+        "archive": 2048
+      },
+      "manifest_sequence_sha256": "8c21a464bc09d86733f64f6daf76508e68ee17158c63e1159c1f357c7e69aea7",
+      "method": "Ascending slot, ASCII JSON array [slot,pack_hash,pack_bytes,changed_accounts,transactions] without spaces and LF per row. pack_hash covers original decoded record stream. Each archive blockhash and parent matched the independent witness."
+    },
+    "warm_successors": {
+      "base": 475076427,
+      "through": 475078475,
+      "canonical_successors": 2048,
+      "available_original_manifests": 2048,
+      "missing": [],
+      "available_workload": {
+        "changed_accounts": 3019509,
+        "transactions": 959969,
+        "failed_transactions": 468516,
+        "pack_bytes": 15634875397
+      },
+      "source_generations": {
+        "archive": 2048
+      },
+      "manifest_sequence_sha256": "98e2982e50093c1d964cd1c8e53b50667bafe1cc6b8e14f2bf89d802653cc193",
+      "method": "Ascending slot, ASCII JSON array [slot,pack_hash,pack_bytes,changed_accounts,transactions] without spaces and LF per row. pack_hash covers original decoded record stream. Each archive blockhash and parent matched the independent witness."
     }
   }
 }
