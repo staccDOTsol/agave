@@ -45,7 +45,10 @@ def node(args, work, phase, account_file):
     ledger = work / "ledger"
     output = work / phase
     config = work / f"{phase}.json"
-    config.write_text(json.dumps({"libpath": str(args.plugin.resolve()), "output_dir": str(output)}))
+    settings = {"libpath": str(args.plugin.resolve()), "output_dir": str(output)}
+    if codec := getattr(args, "archive_codec", None):
+        settings["archive_codec"] = codec
+    config.write_text(json.dumps(settings))
     command = [args.validator, "--quiet", "--ledger", ledger, "--geyser-plugin-config", config,
                "--account", ACCOUNT, account_file, "--mint", "6CbuN3ssK9RrBPbZGLQLTLfxMuYMShdpwTX7DUTsUdFS",
                "--rpc-port", str(args.port), "--faucet-port", str(args.port + 5),

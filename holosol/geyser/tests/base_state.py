@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import tempfile
 
@@ -18,6 +19,7 @@ FROZEN = re.compile(
 
 
 def run(args):
+    args.archive_codec = "e8-lz4"
     os.environ["RUST_LOG"] = "warn,solana_runtime::bank=info"
     with tempfile.TemporaryDirectory(prefix="holosol-base-state-") as directory:
         work = Path(directory)
@@ -47,6 +49,11 @@ def run(args):
         report = json.loads(subprocess.check_output(cmd))
         assert all(report[k] == value for k, value in frozen.items())
         assert report["records"] == manifest["records"]
+        if args.evidence_directory:
+            args.evidence_directory.mkdir(parents=True, exist_ok=False)
+            pack = base.parent / f"data-{manifest['pack_hash']}.hpack"
+            for source in (witness, base, pack):
+                shutil.copyfile(source, args.evidence_directory / source.name)
         for field, wrong in (("capitalization", cap + 1), ("accounts_lt_hash_checksum", SYSTEM)):
             witness.write_text(json.dumps({**frozen, field: wrong}) + "\n")
             rejected = subprocess.run(cmd, capture_output=True, text=True)
@@ -58,5 +65,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for option in ("validator", "plugin", "reader"):
         parser.add_argument("--" + option, type=Path, required=True)
+    parser.add_argument("--evidence-directory", type=Path, help="save the startup pack, manifest and independent Bank witness to a new directory")
     parser.add_argument("--port", type=int, default=29380)
     run(parser.parse_args())
