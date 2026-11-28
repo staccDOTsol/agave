@@ -137,5 +137,46 @@
         }
       ]
     }
-  ]
+  ],
+  "live_native_disk": {
+    "utc": "2026-11-28T21:41:39.757184+00:00",
+    "dedicated_native_accounts_volume": {
+      "capacity_bytes": 2163350618112,
+      "allocated_bytes": 532704428032,
+      "available_to_process_bytes": 1630629412864
+    },
+    "native_ledger_allocated_bytes": 58589544448,
+    "stock_snapshot_archives": [
+      {
+        "file": "incremental-snapshot-474987563-475108195-qzZc8CanUyLdJK2gp7G9as3LJsisKQfUAzZwehiFdjP.tar.zst",
+        "length_bytes": 519738124,
+        "allocated_bytes": 519745536
+      },
+      {
+        "file": "incremental-snapshot-474987563-475108395-8z9ecm2f2GkatBrfaUVkxVQf15mbbyuGe1Gp75P1HX4c.tar.zst",
+        "length_bytes": 520999902,
+        "allocated_bytes": 521007104
+      },
+      {
+        "file": "snapshot-474987563-2DtP16aaY2eTbmdKhBAZQ6TDoCCYtajL9vtfPC397wbS.tar.zst",
+        "length_bytes": 126700445322,
+        "allocated_bytes": 126700511232
+      }
+    ],
+    "method": "statvfs used bytes on the dedicated accounts filesystem, du -sx -B1 on the ledger, and st_blocks * 512 for each distinct retained stock archive inode. Existing layout on the live node. Scratch and the operating system are excluded."
+  },
+  "warm_ladder_reference": {
+    "base": 475073165,
+    "through": 475075213,
+    "canonical_successors": 2048,
+    "available_original_manifests": 2048,
+    "available_workload": {
+      "changed_accounts": 3010311,
+      "transactions": 845114,
+      "failed_transactions": 351684,
+      "pack_bytes": 15096751024
+    },
+    "manifest_sequence_sha256": "8f5d1b9cec1209e3e80abc41dd8567502acde959afe905994469255d74df853d",
+    "method": "Ascending slot, ASCII JSON array [slot,pack_hash,pack_bytes,changed_accounts,transactions] without spaces and LF per row. pack_hash covers original decoded record stream. Each archive blockhash and parent matched the independent witness."
+  }
 }
