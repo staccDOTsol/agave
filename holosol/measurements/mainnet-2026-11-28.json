@@ -1172,7 +1172,15 @@
       },
       "file_length": 795740274312,
       "physical_extent_bytes": 360659738624,
-      "extent_method": "Btrfs zstd:1; per-file compressed extent bytes; filesystem metadata excluded"
+      "extent_method": "Btrfs zstd:1; per-file compressed extent bytes; filesystem metadata excluded",
+      "complete_readback": {
+        "utc": "2026-11-28T23:29:40.931218+00:00",
+        "verified_all_records": true,
+        "archive_equals_native_storage_scan": true,
+        "codec": "e8-lz4",
+        "manifest_sha256": "3ee11f9e41649d0624eba5f6821c239cd334ca998a967310de1ffed945cb46a3",
+        "scope": "Every record decoded and pack length/hash checked after native exit. The record count matched the independently logged native storage scan. Latest-account state reconstruction and capitalization are a separate check."
+      }
     },
     "cgroup": {
       "samples": 1725,
@@ -1379,6 +1387,27 @@
       "native_checkpoint_accounts_btrfs_extent_bytes": 522941765318,
       "archive_startup_pack_btrfs_extent_bytes": 360659738624,
       "four_roles_filesystem_bytes": 1016814558537
+    },
+    "successor_pack_verification": {
+      "utc": "2026-11-28T23:06:01.554605+00:00",
+      "roots": 2048,
+      "begin": 475074379,
+      "halt": 475076427,
+      "transactions": 845229,
+      "failed": 339989,
+      "account_records": 3008059,
+      "logical_record_bytes": 15204327076,
+      "compact_native_roster_sha256": "8c21a464bc09d86733f64f6daf76508e68ee17158c63e1159c1f357c7e69aea7",
+      "terminal_frozen_bank": {
+        "unix": 1795907087.741409,
+        "hash": "Gu79ukN7dFpJcbHsaH2Nq6j9P6ugpu7SPijhdVhFWQdh",
+        "blockhash": "H67Pp1PQvJagKZUdAKrCPCtXKYLbW8fWGBcUrLM2dkbw",
+        "capitalization": 638346285023338010,
+        "lt": "GTXmJGh2xQnVk5uefvozrYkBRSQrqwVWdLFtzD6sradF",
+        "sigs": 613
+      },
+      "each_origin_manifest_bytes_match": true,
+      "each_hpack_read_verified": true
     }
   }
 }
