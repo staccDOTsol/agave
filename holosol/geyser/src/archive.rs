@@ -82,6 +82,7 @@ impl PackWriter {
     fn flush_page(&mut self) -> io::Result<()> {
         if !self.page.is_empty() {
             self.temp.write_all(&encode_page(&self.page, self.codec)?)?;
+            self.hash.update(&self.page);
             self.page.clear();
         }
         Ok(())
@@ -95,7 +96,6 @@ impl Write for PackWriter {
         }
         let n = bytes.len().min(PAGE - self.page.len());
         self.page.extend_from_slice(&bytes[..n]);
-        self.hash.update(&bytes[..n]);
         self.bytes += n as u64;
         Ok(n)
     }
@@ -325,6 +325,30 @@ mod tests {
             assert!(persist(second).is_err());
         }
         assert!(sizes[1] < sizes[0]);
+    }
+
+    #[test]
+    fn pack_hash_matches_stream_across_fragmented_writes() -> io::Result<()> {
+        let dir = tempfile::tempdir()?;
+        let bytes: Vec<_> = (0..PAGE * 2 + 1).map(|i| (i % 251) as u8).collect();
+        for len in [0, 1, PAGE - 1, PAGE, PAGE + 1, bytes.len()] {
+            let data = &bytes[..len];
+            let mut writer = PackWriter::with_codec(dir.path(), PackCodec::E8Lz4)?;
+            for piece in data.chunks(106) {
+                writer.write_all(piece)?;
+                writer.flush()?;
+            }
+            let pack = writer.finish(dir.path())?;
+            assert_eq!(pack.bytes, len as u64);
+            assert_eq!(pack.hash.0, *blake3::hash(data).as_bytes());
+            let expected = data
+                .chunks(PAGE)
+                .map(|page| encode_page(page, PackCodec::E8Lz4))
+                .collect::<io::Result<Vec<_>>>()?
+                .concat();
+            assert_eq!(fs::read(pack.path(dir.path()))?, expected);
+        }
+        Ok(())
     }
 
     #[test]

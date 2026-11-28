@@ -51,6 +51,15 @@ At cold startup the plugin streams snapshot notifications to disk with their sou
 
 Live accounts are selected by greatest write version in each bank. The archive stores the resulting value once with a normalized version of zero, so a replay can produce identical bytes. Account payloads and transaction wires stay in a temporary file while a bank is pending. The collector holds addresses, write versions, locations and receipt digests in memory. It emits retained account values in pubkey order and transactions in block order. Startup records keep their callback order, so independent valid scans of a snapshot can produce different pack hashes. All packs are encoded in pages of up to 16 KiB, each with 256-byte rings, one sum ring per sixteen and E8-protected headers. The manifest's BLAKE3 digest binds the concatenated decoded pages.
 
+The writer updates BLAKE3 once per completed or final partial page. An A/B test replayed the same 28,219,407 canonical bytes from mainnet slots 475,089,180 through 475,089,183. It submitted the header and payload separately for each of 5,628 account records and 1,472 signed transactions, matching the startup writer’s fragmented calls. Each timed pass encoded, wrote, synced and published four E8-LZ4 packs after loading the source bytes into memory. The old and new writers alternated first position by slot and round. Both produced identical encoded files and canonical hashes.
+
+| Host and output filesystem | Measured rounds | Mean thread CPU per four slots, before | After | CPU reduction |
+| --- | ---: | ---: | ---: | ---: |
+| Ryzen Threadripper PRO 7965WX, Linux tmpfs, one pinned logical CPU | 20 | 52.08 ms | 44.34 ms | 14.86% |
+| Apple M3 Pro, local APFS | 12 | 109.64 ms | 102.96 ms | 6.09% |
+
+These timings cover the archive writer. Full-bank replay also takes time to restore AccountsDB, execute transactions and publish callback data.
+
 The relation checksum covers the parent edge, payer, signers, requested read/write keys and declared outer programs. Agave supplies lookup resolution and fee metadata. A failed transaction can stop before reaching every declared program. The ordered receipt checksum covers signature-derived identity, relation checksum and status. The byte archive retains failed signed transactions.
 
 Only banks witnessed from creation qualify. The collector separates competing bank instances, discards dead forks, and waits for root, block metadata and every expected transaction index. A reload, missed notification, storage failure or shutdown can leave gaps. The collector keeps full account and transaction indexes for up to 512 pending banks in memory. If replay gets ahead of root callbacks, older indexes spill into their existing anonymous bank spools and reload when needed. Each pending nonempty bank uses a spool file descriptor. A rooted bank remains pending while it awaits missing metadata or transaction callbacks. It reports failures through Geyser callback errors. Data files are synced before publishing the archive manifest. A crash may leave an unreferenced pack. Publication preserves an existing rooted record when replay disagrees.
