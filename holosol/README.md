@@ -21,6 +21,10 @@ The next slot, **475,056,180**, was produced by `HEL1USMZKAL2odpNBj2oCjffnFGaYwm
 
 To reproduce the wire check, request `getBlock(475056180)` at finalized commitment with base64 encoding, full transaction details and `maxSupportedTransactionVersion: 1`. Decode each transaction in array order, prefix its bytes with its four-byte little-endian length, and feed the resulting stream to SHA-256. Both the public block and the retained pack yielded `edbe6c3d186abf725f3783caaf56e99577e459764c39645244e4ce00e7729b43`. [Solana getBlock reference](https://solana.com/docs/rpc/http/getblock)
 
+During catch-up, replay outran the original collector's 512-bank memory limit. A comparison against the ledger's canonical roots found 6,041 missing archive packs in the first collector's 21,757-root audit. The first missing root was 475,059,134 and the last was 475,073,164. Queries that reconstruct an account across this interval can miss a write or deletion. The validator continued replaying mainnet throughout.
+
+The replacement collector spills pending indexes to disk and retains rooted banks until their transaction and block callbacks arrive. It took over on the running validator at slot 475,077,937. A separate check found a pack for each of the 3,676 canonical roots through 475,081,616. A historical repair needs an earlier bank, the original ledger data and a replay whose resulting banks match the original finalized hashes. A transaction list alone cannot establish all changed account bytes. [Geyser format and durability](geyser/README.md)
+
 ## Who gets to change a balance?
 
 Consider two leaders in consecutive slots. The first declines a transaction. Other validators can verify its block without knowing what was in its inbox. The second includes a transaction and debits its payer another 45 lamports. Now every validator replaying that block must know why the debit is 45, who ultimately receives it, and which accounts and private counters to commit. A scheduler preference can explain the first block. The second requires agreement on the state transition.
