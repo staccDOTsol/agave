@@ -454,5 +454,143 @@
         "mean_write_MB_s": 0.07482160727790531
       }
     }
+  },
+  "compact_bank_cold_io_calibration": {
+    "method": "Sequential windows during extraction of different portions of the same full mainnet snapshot. Kernel cgroup byte counters and CPU time for the native job. The device average includes all I/O on the primary NVMe. Live RPC health and finalized slot advance monitored during the changes.",
+    "windows": [
+      {
+        "utc": "2026-11-28T22:16:10.107651+00:00",
+        "phase": "original_256",
+        "mirror_read_cap_MiB_s": 160,
+        "primary_write_cap_MiB_s": 256,
+        "observed": {
+          "seconds": 6.00152917000014,
+          "trial_write_MB_s": 268.3104126277141,
+          "trial_read_MB_s": 0.0,
+          "mirror_read_MB_s": 65.86873791700503,
+          "cpu_cores": 1.2451028376822546,
+          "device_busy_pct": 4.515515834775051,
+          "device_mean_completion_ms": 0.1612184663362477,
+          "live_root_advance": 28
+        }
+      },
+      {
+        "utc": "2026-11-28T22:17:16.147413+00:00",
+        "phase": "measured",
+        "mirror_read_cap_MiB_s": 160,
+        "primary_write_cap_MiB_s": 512,
+        "observed": {
+          "seconds": 60.012186332000056,
+          "trial_write_MB_s": 537.5147893720296,
+          "trial_read_MB_s": 0.0,
+          "mirror_read_MB_s": 127.60325853878595,
+          "cpu_cores": 1.5717309227526763,
+          "device_busy_pct": 9.034831642367358,
+          "device_mean_completion_ms": 0.12175869028786328,
+          "live_root_advance": 283,
+          "max_live_lag": 1,
+          "max_live_rpc_ms": 1.3644589998875745,
+          "max_live_io_psi": 0.18
+        }
+      },
+      {
+        "utc": "2026-11-28T22:18:22.187816+00:00",
+        "phase": "measured",
+        "mirror_read_cap_MiB_s": 160,
+        "primary_write_cap_MiB_s": 768,
+        "observed": {
+          "seconds": 60.01237790400046,
+          "trial_write_MB_s": 677.5761168645407,
+          "trial_read_MB_s": 0.0,
+          "mirror_read_MB_s": 168.01711860392479,
+          "cpu_cores": 1.6090987455033483,
+          "device_busy_pct": 12.755701852450198,
+          "device_mean_completion_ms": 0.07743697424865059,
+          "live_root_advance": 281,
+          "max_live_lag": 1,
+          "max_live_rpc_ms": 1.3711589999729767,
+          "max_live_io_psi": 0.98
+        }
+      },
+      {
+        "utc": "2026-11-28T22:19:28.227900+00:00",
+        "phase": "measured",
+        "mirror_read_cap_MiB_s": 160,
+        "primary_write_cap_MiB_s": 1024,
+        "observed": {
+          "seconds": 60.01230488300098,
+          "trial_write_MB_s": 641.0947292727293,
+          "trial_read_MB_s": 0.0,
+          "mirror_read_MB_s": 167.73776010811704,
+          "cpu_cores": 1.6340898119341842,
+          "device_busy_pct": 13.000667138532094,
+          "device_mean_completion_ms": 0.08375960216603012,
+          "live_root_advance": 282,
+          "max_live_lag": 2,
+          "max_live_rpc_ms": 1.5807170002517523,
+          "max_live_io_psi": 1.51
+        }
+      },
+      {
+        "utc": "2026-11-28T22:19:43.754227+00:00",
+        "phase": "read_write_baseline",
+        "mirror_read_cap_MiB_s": 160,
+        "primary_write_cap_MiB_s": 768,
+        "observed": {
+          "seconds": 15.003954525000154,
+          "trial_write_MB_s": 682.8511871939238,
+          "trial_read_MB_s": 0.0,
+          "mirror_read_MB_s": 167.72794104426106,
+          "cpu_cores": 1.6446726733864017,
+          "device_busy_pct": 12.630003622328232,
+          "device_mean_completion_ms": 0.08380486925519023,
+          "live_root_advance": 75,
+          "storage_slots_per_s": 526.994399164904,
+          "max_live_rpc_ms": 1.1161129987158347,
+          "max_live_lag": 2,
+          "max_live_io_psi": 2.1
+        }
+      },
+      {
+        "utc": "2026-11-28T22:20:28.793321+00:00",
+        "phase": "measured",
+        "mirror_read_cap_MiB_s": 320,
+        "primary_write_cap_MiB_s": 768,
+        "observed": {
+          "seconds": 40.00974150500042,
+          "trial_write_MB_s": 805.923458514973,
+          "trial_read_MB_s": 0.0,
+          "mirror_read_MB_s": 191.58060691399407,
+          "cpu_cores": 1.908573215611911,
+          "device_busy_pct": 14.209039564250842,
+          "device_mean_completion_ms": 0.08138649609191886,
+          "live_root_advance": 186,
+          "storage_slots_per_s": 633.2707747395314,
+          "max_live_rpc_ms": 1.2262200016266434,
+          "max_live_lag": 2,
+          "max_live_io_psi": 1.23
+        }
+      },
+      {
+        "utc": "2026-11-28T22:21:13.831077+00:00",
+        "phase": "measured",
+        "mirror_read_cap_MiB_s": 320,
+        "primary_write_cap_MiB_s": 1024,
+        "observed": {
+          "seconds": 40.010095375000674,
+          "trial_write_MB_s": 1074.0131726566592,
+          "trial_read_MB_s": 0.0,
+          "mirror_read_MB_s": 256.4169739622828,
+          "cpu_cores": 2.229253696199131,
+          "device_busy_pct": 18.265390100934937,
+          "device_mean_completion_ms": 0.09019017614571243,
+          "live_root_advance": 190,
+          "storage_slots_per_s": 842.2874198159652,
+          "max_live_rpc_ms": 1.273400999707519,
+          "max_live_lag": 1,
+          "max_live_io_psi": 3.76
+        }
+      }
+    ]
   }
 }
