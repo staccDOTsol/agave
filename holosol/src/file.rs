@@ -19,8 +19,6 @@
 //! The header, which names the payload's length and hash, is stored at both
 //! ends. With groups of sixteen a file costs about 4.4 bytes per byte.
 
-pub mod pack;
-
 use {crate::e8, std::fmt};
 
 const MAGIC: &[u8; 4] = b"HOLO";
