@@ -38,6 +38,8 @@ taskset -c 20 python3 holosol/measurements/compact-row-width/paired.py \
   --fixtures /path/to/native-locators --output paired.json
 ```
 
+The optional native locator diagnostic is `--accounts-db-verify-index`. The initial immutable smoke descriptor transposed the words in this flag name. The measured controls omitted the diagnostic.
+
 Build the separate native ledger tool from commit `cfb8744d49`, which includes the resolved development-binaries lockfile.
 
 ```sh
