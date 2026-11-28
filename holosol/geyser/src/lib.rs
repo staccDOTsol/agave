@@ -462,6 +462,7 @@ struct Banks {
 #[derive(Default, Debug)]
 struct Plugin {
     output: PathBuf,
+    skip_snapshot_capture: bool,
     banks: Mutex<Banks>,
 }
 
@@ -633,7 +634,16 @@ impl GeyserPlugin for Plugin {
             })?;
         self.output = Path::new(config_file).with_file_name(output);
         fs::create_dir_all(&self.output)?;
-        if !reload {
+        self.skip_snapshot_capture = match config.get("capture_snapshot_accounts") {
+            None => false,
+            Some(Value::Bool(enabled)) => !enabled,
+            _ => {
+                return Err(GeyserPluginError::ConfigFileReadError {
+                    msg: "capture_snapshot_accounts must be a boolean".into(),
+                });
+            }
+        };
+        if !reload && !self.skip_snapshot_capture {
             self.lock()?.startup = Startup::Awaiting(StartupStream {
                 writer: PackWriter::new(&self.output)?,
                 recent: None,
@@ -645,7 +655,7 @@ impl GeyserPlugin for Plugin {
     }
 
     fn account_data_snapshot_notifications_enabled(&self) -> bool {
-        true
+        !self.skip_snapshot_capture
     }
 
     fn transaction_notifications_enabled(&self) -> bool {
@@ -838,6 +848,32 @@ pub fn _create_plugin() -> *mut dyn GeyserPlugin {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn recovery_can_skip_the_snapshot_stream() {
+        let work = tempfile::tempdir().unwrap();
+        let config = work.path().join("config.json");
+        let mut plugin = Plugin::default();
+        fs::write(
+            &config,
+            r#"{"output_dir":"deltas","capture_snapshot_accounts":false}"#,
+        )
+        .unwrap();
+        plugin.on_load(config.to_str().unwrap(), false).unwrap();
+        assert!(!plugin.account_data_snapshot_notifications_enabled());
+        assert!(matches!(plugin.lock().unwrap().startup, Startup::Disabled));
+        assert!(plugin.account_data_notifications_enabled());
+        assert!(plugin.transaction_notifications_enabled());
+
+        let mut plugin = Plugin::default();
+        fs::write(&config, r#"{"output_dir":"base"}"#).unwrap();
+        plugin.on_load(config.to_str().unwrap(), false).unwrap();
+        assert!(plugin.account_data_snapshot_notifications_enabled());
+        assert!(matches!(
+            plugin.lock().unwrap().startup,
+            Startup::Awaiting(_)
+        ));
+    }
 
     #[test]
     fn persistence_errors_retry_on_the_next_root() {

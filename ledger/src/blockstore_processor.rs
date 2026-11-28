@@ -304,6 +304,10 @@ pub enum BlockstoreProcessorError {
     #[error("block component processor error: {0}")]
     BlockComponentProcessor(#[source] BlockComponentProcessorError),
 
+    #[error("witnessed replay at slot {0} expected parent {1}, got {2}")]
+    WitnessParentMismatch(Slot, Slot, Slot),
+    #[error("witnessed replay ended at {0} after {2} banks; expected root {1} and {3} banks")]
+    IncompleteWitnessedReplay(Slot, Slot, u64, usize),
     #[error("bank hash mismatch at slot {0}: expected {1}, got {2}")]
     BankHashMismatch(Slot, Hash, Hash),
 
@@ -340,8 +344,42 @@ impl BlockstoreProcessorError {
 /// processing the blockstore
 pub type ProcessSlotCallback = Arc<dyn Fn(&Bank) + Sync + Send>;
 
+/// Root evidence exported from an independent, already-rooted blockstore.
+/// A hook receives a bank only after replay reproduces its frozen bank hash.
+#[derive(Clone)]
+pub struct WitnessedReplay {
+    pub roots: Arc<HashMap<Slot, (Slot, Hash)>>,
+    pub notify: Arc<dyn Fn(&Bank, usize) + Send + Sync>,
+}
+
+impl WitnessedReplay {
+    fn verify(&self, bank: &Bank) -> result::Result<(), BlockstoreProcessorError> {
+        let slot = bank.slot();
+        let &(parent, expected) = self
+            .roots
+            .get(&slot)
+            .ok_or(BlockstoreProcessorError::FailedToLoadMeta)?;
+        if bank.parent_slot() != parent {
+            return Err(BlockstoreProcessorError::WitnessParentMismatch(
+                slot,
+                parent,
+                bank.parent_slot(),
+            ));
+        }
+        if bank.hash() != expected {
+            return Err(BlockstoreProcessorError::BankHashMismatch(
+                slot,
+                expected,
+                bank.hash(),
+            ));
+        }
+        Ok(())
+    }
+}
+
 #[derive(Default, Clone)]
 pub struct ProcessOptions {
+    pub witnessed_replay: Option<WitnessedReplay>,
     /// Run PoH, transaction signature and other transaction verification on the entries.
     pub run_verification: bool,
     /// For startup replay / ledger-tool skip checks that verify a block chains to its parent correctly
@@ -506,6 +544,19 @@ pub fn process_blockstore_from_root(
         ("forks", bank_forks.read().unwrap().banks().len(), i64),
     );
 
+    if let Some(witness) = &opts.witnessed_replay
+        && let Some(&last) = witness.roots.keys().max()
+    {
+        let root = bank_forks.read().unwrap().root();
+        if root != last || num_slots_processed != witness.roots.len() as u64 {
+            return Err(BlockstoreProcessorError::IncompleteWitnessedReplay(
+                root,
+                last,
+                num_slots_processed,
+                witness.roots.len(),
+            ));
+        }
+    }
     info!("ledger processing timing: {timing:?}");
     {
         let bank_forks = bank_forks.read().unwrap();
@@ -1851,6 +1902,13 @@ fn process_next_slots(
     // This is a fork point if there are multiple children, create a new child bank for each fork
     for next_slot in &meta.next_slots {
         if opts
+            .witnessed_replay
+            .as_ref()
+            .is_some_and(|witness| !witness.roots.contains_key(next_slot))
+        {
+            continue;
+        }
+        if opts
             .halt_at_slot
             .is_some_and(|halt_at_slot| *next_slot > halt_at_slot)
         {
@@ -2125,7 +2183,10 @@ fn load_frozen_forks(
             // If we've reached the last known root in blockstore, start looking
             // for newer cluster confirmed roots
             let new_root_bank = {
-                if bank_forks.read().unwrap().root() >= max_root {
+                if opts.witnessed_replay.is_some() {
+                    // process_single_slot verified this bank's parent and frozen hash.
+                    Some(&bank)
+                } else if bank_forks.read().unwrap().root() >= max_root {
                     supermajority_root_from_vote_accounts(
                         bank.total_epoch_stake(),
                         &bank.vote_accounts(),
@@ -2185,6 +2246,11 @@ fn load_frozen_forks(
                 let mut m = Measure::start("set_root");
                 root = new_root_bank.slot();
 
+                if let Some(witness) = &opts.witnessed_replay {
+                    // This bank passed both frozen hash verification and the native
+                    // migration root rule. Its parent is available until set_root.
+                    (witness.notify)(new_root_bank, progress.num_entries);
+                }
                 leader_schedule_cache.set_root(new_root_bank);
                 new_root_bank.root_program_cache(&bank_forks.read().unwrap());
                 let _ = bank_forks
@@ -2387,6 +2453,12 @@ pub fn process_single_slot(
     if !opts.skip_inter_slot_verification {
         match check_chained_block_id(blockstore, bank, migration_status) {
             ChainedBlockIdCheck::Inactive | ChainedBlockIdCheck::Pass => (),
+            ChainedBlockIdCheck::Unavailable if opts.witnessed_replay.is_some() => {
+                return Err(BlockstoreProcessorError::ChainedBlockIdFailure(
+                    slot,
+                    bank.parent_slot(),
+                ));
+            }
             ChainedBlockIdCheck::Unavailable => {
                 // no shreds to replay
                 return Ok(());
@@ -2447,6 +2519,9 @@ pub fn process_single_slot(
         ));
     }
 
+    if let Some(witness) = &opts.witnessed_replay {
+        witness.verify(bank)?;
+    }
     if let Some(slot_callback) = &opts.slot_callback {
         slot_callback(bank);
     }
@@ -4393,6 +4468,87 @@ pub mod tests {
         // Should be able to fetch slot 0 because we specified halting at slot 0, even
         // if there is a greater root at slot 1.
         assert!(bank_forks.get(0).is_some());
+    }
+
+    #[test]
+    fn witnessed_replay_checks_native_banks_and_ignores_unrooted_forks() {
+        let GenesisConfigInfo {
+            mut genesis_config, ..
+        } = create_tower_genesis_config(123);
+        genesis_config.ticks_per_slot = 1;
+        let (ledger_path, genesis_hash) = create_new_tmp_ledger_auto_delete!(&genesis_config);
+        let blockstore = Blockstore::open(ledger_path.path()).unwrap();
+        let first = fill_blockstore_slot_with_ticks(&blockstore, 1, 1, 0, genesis_hash);
+        let second = fill_blockstore_slot_with_ticks(&blockstore, 1, 2, 1, first);
+        fill_blockstore_slot_with_ticks(&blockstore, 1, 3, 1, first);
+        fill_blockstore_slot_with_ticks(&blockstore, 1, 4, 2, second);
+        let original = Arc::new(Mutex::new(HashMap::new()));
+        let hashes = original.clone();
+        let opts = ProcessOptions {
+            run_verification: true,
+            abort_on_invalid_block: true,
+            slot_callback: Some(Arc::new(move |bank| {
+                hashes
+                    .lock()
+                    .unwrap()
+                    .insert(bank.slot(), (bank.parent_slot(), bank.hash()));
+            })),
+            ..ProcessOptions::default()
+        };
+        let _ = test_process_blockstore_with_custom_options(
+            &genesis_config,
+            &blockstore,
+            &opts,
+            AccessType::ReadOnly,
+        );
+        let mut roots = original.lock().unwrap().clone();
+        assert_eq!(roots.len(), 4);
+        assert!(roots.remove(&3).is_some());
+        let emitted = Arc::new(Mutex::new(Vec::new()));
+        let output = emitted.clone();
+        let witness = WitnessedReplay {
+            roots: Arc::new(roots.clone()),
+            notify: Arc::new(move |bank, entry_count| {
+                assert!(bank.is_frozen());
+                output.lock().unwrap().push((
+                    bank.slot(),
+                    bank.parent_slot(),
+                    bank.hash(),
+                    entry_count,
+                ));
+            }),
+        };
+        let opts = ProcessOptions {
+            halt_at_slot: Some(4),
+            witnessed_replay: Some(witness),
+            slot_callback: None,
+            ..opts
+        };
+        let (replayed, _) = test_process_blockstore_with_custom_options(
+            &genesis_config,
+            &blockstore,
+            &opts,
+            AccessType::ReadOnly,
+        );
+        let tip = replayed.read().unwrap().root_bank();
+        assert_eq!(tip.slot(), 4);
+        assert_eq!(
+            *emitted.lock().unwrap(),
+            vec![
+                (1, 0, roots[&1].1, 1),
+                (2, 1, roots[&2].1, 1),
+                (4, 2, roots[&4].1, 2),
+            ]
+        );
+        roots.get_mut(&4).unwrap().1 = Hash::new_unique();
+        let changed = WitnessedReplay {
+            roots: Arc::new(roots),
+            notify: Arc::new(|_, _| panic!("unverified bank was emitted")),
+        };
+        assert_matches!(
+            changed.verify(&tip),
+            Err(BlockstoreProcessorError::BankHashMismatch(4, _, _))
+        );
     }
 
     #[test]

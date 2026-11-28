@@ -1728,6 +1728,12 @@ fn main() {
                 .arg(&allow_dead_slots_arg)
                 .arg(&debug_key_arg)
                 .arg(&geyser_plugin_args)
+                .arg(Arg::with_name("geyser_root_witness")
+                    .long("geyser-root-witness")
+                    .takes_value(true)
+                    .value_name("JSONL")
+                    .requires("geyser_plugin_config")
+                    .help("Replay only this independently rooted parent/slot/bank-hash chain, verify each frozen bank, and notify Geyser of its block metadata and root"))
                 .arg(&log_messages_bytes_limit_arg)
                 .arg(
                     Arg::with_name("skip_poh_verify")

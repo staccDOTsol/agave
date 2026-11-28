@@ -14,7 +14,7 @@ use {
 type Error = Box<dyn std::error::Error>;
 const ROOT: &str = "holosol-rooted-archive-v1";
 const BASE: &str = "holosol-account-base-v1";
-const USAGE: &str = "usage: holosol-geyser-read MANIFEST | records MANIFEST | transaction MANIFEST INDEX | account PUBKEY BASE [ROOT ...]";
+const USAGE: &str = "usage: holosol-geyser-read MANIFEST | verify MANIFEST | records MANIFEST | transaction MANIFEST INDEX | account PUBKEY BASE [ROOT ...]";
 
 fn visit(
     path: &Path,
@@ -149,6 +149,9 @@ fn read() -> Result<(), Error> {
             }
             serde_json::to_writer_pretty(&mut out, &value)?;
             writeln!(out)?;
+        }
+        [cmd, path] if cmd == "verify" => {
+            visit(Path::new(path), &manifest(path)?, |_| Ok(()))?;
         }
         [cmd, path] if cmd == "records" => {
             let value = manifest(path)?;

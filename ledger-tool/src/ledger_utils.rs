@@ -69,14 +69,15 @@ pub struct LoadAndProcessLedgerOutput {
     pub accounts_background_service: AccountsBackgroundService,
 }
 
-const PROCESS_SLOTS_HELP_STRING: &str =
-    "The starting slot is either the latest found snapshot slot, or genesis (slot 0) if the \
+const PROCESS_SLOTS_HELP_STRING: &str = "The starting slot is either the latest found snapshot slot, or genesis (slot 0) if the \
      --no-snapshot flag was specified or if no snapshots were found. The ending slot is the \
      snapshot creation slot for create-snapshot, the value for --halt-at-slot if specified, or \
      the highest slot in the blockstore.";
 
 #[derive(Error, Debug)]
 pub(crate) enum LoadAndProcessLedgerError {
+    #[error("invalid Geyser root witness: {0}")]
+    GeyserRootWitness(#[source] std::io::Error),
     #[error("failed to create all account run directories: {0}")]
     CreateAllAccountsRunDirectories(#[source] std::io::Error),
 
@@ -135,6 +136,7 @@ pub fn load_and_process_ledger(
     process_options: ProcessOptions,
     transaction_status_sender: Option<TransactionStatusSender>,
 ) -> Result<LoadAndProcessLedgerOutput, LoadAndProcessLedgerError> {
+    let mut process_options = process_options;
     let mut starting_slot = 0; // default start check with genesis
     let snapshot_config = {
         let snapshots_dir = arg_matches
@@ -271,7 +273,8 @@ pub fn load_and_process_ledger(
     snapshot_utils::purge_incomplete_bank_snapshots(&snapshot_config.bank_snapshots_dir);
 
     let geyser_plugin_active = arg_matches.is_present("geyser_plugin_config");
-    let (accounts_update_notifier, transaction_notifier) = if geyser_plugin_active {
+    let (accounts_update_notifier, transaction_notifier, replay_notifiers) = if geyser_plugin_active
+    {
         let geyser_config_files = values_t_or_exit!(arg_matches, "geyser_plugin_config", String)
             .into_iter()
             .map(PathBuf::from)
@@ -285,13 +288,22 @@ pub fn load_and_process_ledger(
         (
             geyser_service.get_accounts_update_notifier(),
             geyser_service.get_transaction_notifier(),
+            geyser_service
+                .get_block_metadata_notifier()
+                .zip(geyser_service.get_slot_status_notifier()),
         )
     } else {
-        (None, None)
+        (None, None, None)
     };
 
     let exit = Arc::new(AtomicBool::new(false));
 
+    let witnessed = arg_matches.is_present("geyser_root_witness");
+    let transaction_service_exit = if witnessed {
+        Arc::default()
+    } else {
+        exit.clone()
+    };
     let enable_rpc_transaction_history = arg_matches.is_present("enable_rpc_transaction_history");
 
     let (transaction_status_sender, transaction_status_service) =
@@ -323,7 +335,7 @@ pub fn load_and_process_ledger(
                     dependency_tracker: None,
                     transaction_history_notification_sender: None,
                 },
-                exit.clone(),
+                transaction_service_exit.clone(),
                 None,
             );
 
@@ -384,6 +396,52 @@ pub fn load_and_process_ledger(
                 storage.disable_remove_on_drop();
             }
         }
+    }
+
+    if let Some(path) = arg_matches.value_of("geyser_root_witness") {
+        let base = bank_forks.read().unwrap().root_bank();
+        let (roots, last) = load_root_witness(
+            Path::new(path),
+            base.slot(),
+            base.hash(),
+            process_options.halt_at_slot,
+        )
+        .map_err(LoadAndProcessLedgerError::GeyserRootWitness)?;
+        let (metadata, status) = replay_notifiers.ok_or_else(|| {
+            LoadAndProcessLedgerError::GeyserRootWitness(std::io::Error::other(
+                "plugin does not provide Geyser replay notifiers",
+            ))
+        })?;
+        process_options.witnessed_replay = Some(blockstore_processor::WitnessedReplay {
+            roots: Arc::new(roots),
+            notify: Arc::new(move |bank, entries| {
+                let parent = bank
+                    .parent()
+                    .expect("verified replay child retains its parent before rooting");
+                metadata.notify_block_metadata(
+                    parent.slot(),
+                    &parent.last_blockhash().to_string(),
+                    bank.slot(),
+                    bank.bank_id(),
+                    &bank.last_blockhash().to_string(),
+                    &bank.get_rewards_and_num_partitions(),
+                    Some(bank.clock().unix_timestamp),
+                    Some(bank.block_height()),
+                    bank.executed_transaction_count(),
+                    entries as u64,
+                );
+                status.read().unwrap().notify_slot_rooted(
+                    bank.slot(),
+                    Some(parent.slot()),
+                    bank.bank_id(),
+                );
+            }),
+        });
+        process_options.halt_at_slot = Some(last);
+        process_options.run_verification = true;
+        process_options.allow_dead_slots = false;
+        process_options.skip_inter_slot_verification = false;
+        process_options.abort_on_invalid_block = true;
     }
 
     let leader_schedule_cache =
@@ -484,8 +542,84 @@ pub fn load_and_process_ledger(
     if let Some(service) = transaction_status_service {
         service.join().unwrap();
     }
+    if witnessed && transaction_service_exit.load(Ordering::Relaxed) {
+        return Err(LoadAndProcessLedgerError::GeyserRootWitness(
+            std::io::Error::other("transaction status service reported a replay failure"),
+        ));
+    }
 
     result
+}
+
+/// Consume genuine Root-column rows and their recorded frozen bank hashes. Do
+/// not allow gaps in the parent chain, silently shorten a run, or infer a hash.
+fn load_root_witness(
+    path: &Path,
+    base: Slot,
+    base_hash: solana_hash::Hash,
+    halt: Option<Slot>,
+) -> std::io::Result<(
+    std::collections::HashMap<Slot, (Slot, solana_hash::Hash)>,
+    Slot,
+)> {
+    use std::io::{BufRead, BufReader, Error, ErrorKind};
+    #[derive(serde::Deserialize)]
+    struct Row {
+        slot: Slot,
+        parent_slot: Option<Slot>,
+        bank_hash: Option<String>,
+    }
+    let invalid = |msg: String| Error::new(ErrorKind::InvalidData, msg);
+    let mut roots = std::collections::HashMap::new();
+    let mut previous = base;
+    let mut verified_base = false;
+    let mut last_row = None;
+    for line in BufReader::new(std::fs::File::open(path)?).lines() {
+        let row: Row = serde_json::from_str(&line?).map_err(|e| invalid(e.to_string()))?;
+        if last_row.is_some_and(|slot| row.slot <= slot) {
+            return Err(invalid(format!("out-of-order root {}", row.slot)));
+        }
+        last_row = Some(row.slot);
+        if row.slot < base {
+            continue;
+        }
+        if halt.is_some_and(|limit| row.slot > limit) {
+            break;
+        }
+        if row.slot == base {
+            if row.bank_hash.as_deref() != Some(&base_hash.to_string()) {
+                return Err(invalid(format!(
+                    "missing or different snapshot bank hash at {base}"
+                )));
+            }
+            verified_base = true;
+            continue;
+        }
+        if !verified_base {
+            return Err(invalid(format!(
+                "restored bank {base} is missing from root witness"
+            )));
+        }
+        if row.parent_slot != Some(previous) {
+            return Err(invalid(format!(
+                "root {} does not descend directly from {previous}",
+                row.slot
+            )));
+        }
+        let hash = row
+            .bank_hash
+            .ok_or_else(|| invalid(format!("root {} has no frozen bank hash", row.slot)))?
+            .parse()
+            .map_err(|e| invalid(format!("bad frozen bank hash at {}: {e}", row.slot)))?;
+        roots.insert(row.slot, (previous, hash));
+        previous = row.slot;
+    }
+    if previous == base || halt.is_some_and(|limit| limit != previous) {
+        return Err(invalid(format!(
+            "last witnessed root {previous} does not cover requested replay from {base} to {halt:?}"
+        )));
+    }
+    Ok((roots, previous))
 }
 
 pub fn open_blockstore(
@@ -627,6 +761,48 @@ mod tests {
         std::fs,
         tempfile::TempDir,
     };
+
+    #[test]
+    fn root_witness_requires_complete_ancestry_and_frozen_hashes() {
+        use {solana_hash::Hash, std::io::Write};
+        let hash = Hash::new_unique();
+        let row = |slot: u64, parent: Option<u64>, value: Option<Hash>| {
+            serde_json::json!({"slot":slot,"parent_slot":parent,"bank_hash":value.map(|h| h.to_string())}).to_string()
+        };
+        let read = |rows: &[String], halt: Option<u64>| {
+            let mut file = tempfile::NamedTempFile::new().unwrap();
+            for line in rows {
+                writeln!(file, "{line}").unwrap();
+            }
+            load_root_witness(file.path(), 5, hash, halt)
+        };
+        let valid = vec![
+            row(5, None, Some(hash)),
+            row(8, Some(5), Some(hash)),
+            row(9, Some(8), Some(hash)),
+        ];
+        assert_eq!(read(&valid, None).unwrap().0.len(), 2);
+        assert_eq!(read(&valid, Some(8)).unwrap().1, 8);
+        assert!(read(&valid, Some(10)).is_err());
+        assert!(
+            read(
+                &[row(5, None, Some(Hash::new_unique())), valid[1].clone()],
+                None
+            )
+            .is_err()
+        );
+        assert!(read(&valid[1..], None).is_err());
+        assert!(read(&[row(5, None, None), valid[1].clone()], None).is_err());
+        assert!(read(&[valid[0].clone(), row(8, Some(6), Some(hash))], None).is_err());
+        assert!(read(&[valid[0].clone(), row(8, Some(5), None)], None).is_err());
+        assert!(
+            read(
+                &[valid[0].clone(), valid[1].clone(), valid[1].clone()],
+                None
+            )
+            .is_err()
+        );
+    }
 
     /// Ensure that snapshot slot is properly loaded and set as latest_full_snapshot_slot in accounts db
     /// when snapshot_slot is provided as an argument to load_and_process_ledger.

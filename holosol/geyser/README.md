@@ -45,6 +45,8 @@ reader=holosol/geyser/target/release/holosol-geyser-read
 | `data-HASH.hpack` | Content-addressed stream of independently repairable E8 pages. Each account stores its address, owner, lamports, executable flag, rent epoch and every data byte. Each transaction stores its index and entire signed wire record. |
 | `rooted-SLOT.holo` | Compact observation retained for existing readers. The account-write checksum covers each final changed address and its native account lattice-hash term. |
 
+Set `"capture_snapshot_accounts": false` in a separate offline recovery configuration when an existing archive already has its account base. Agave still restores the full bank, and the plugin captures each replayed bank’s updates and transactions. The default is `true`.
+
 At cold startup the plugin streams snapshot notifications to disk with their source slot and write version. Agave's end-of-startup callback seals the stream and the restored bank's creation callback supplies its slot. A genesis start streams slot-zero writes through creation of the first child. A complete rooted direct child supplies the base blockhash. When offline replay omits that child's notifications, the plugin reads the restored slot's own RecentBlockhashes sysvar and waits for a later complete root before publishing. In this checkout the sysvar's first entry is the Bank's final blockhash. The reader checks parent links across every supplied delta, including near a startup-replay gap. A hot reload can archive subsequently created banks. Resuming a chain of account lookups across a reload requires every intermediate rooted archive, or another complete cold-start base.
 
 Live accounts are selected by greatest write version in each bank. The archive stores the resulting value once with a normalized version of zero, so a replay can produce identical bytes. Account payloads and transaction wires stay in a temporary file while a bank is pending. The collector holds addresses, write versions, locations and receipt digests in memory. It emits retained account values in pubkey order and transactions in block order. Startup records keep their callback order, so independent valid scans of a snapshot can produce different pack hashes. All packs are encoded in pages of up to 16 KiB, each with 256-byte rings, one sum ring per sixteen and E8-protected headers. The manifest's BLAKE3 digest binds the concatenated decoded pages.
@@ -62,4 +64,33 @@ python3 holosol/geyser/tests/snapshot.py \
   --validator target/debug/solana-test-validator \
   --plugin holosol/geyser/target/release/libholosol_geyser.dylib \
   --reader holosol/geyser/target/release/holosol-geyser-read
+```
+
+## Recovering archived roots from a retained ledger
+
+Use a separate ledger copy, a stock Agave full snapshot with its matching incremental if needed, and a Geyser config that writes to an empty staging directory. Set `"capture_snapshot_accounts": false` when the original archive already has an account base. The restored slot must precede every missing delta you intend to recover. Recovering the snapshot slot's own delta requires an earlier bank.
+
+`agave-ledger-tool verify --geyser-root-witness` consumes sorted JSON lines. Each row records `slot`, `parent_slot` and `bank_hash`. Include the independently verified hash for the restored base and every subsequent rooted bank through the requested halt. A parent can skip numeric slot heights. Obtain the rooted slot and parent from an original rooted blockstore. Obtain its frozen bank hash from that blockstore or from an unambiguous historical freeze record for the same canonical block. The frozen bank hash, last blockhash and Accounts LtHash checksum are different values.
+
+```sh
+agave-ledger-tool --ledger "$RECOVERY_LEDGER" verify \
+  --full-snapshot-archive-path "$FULL_SNAPSHOTS" \
+  --incremental-snapshot-archive-path "$INCREMENTALS" \
+  --use-snapshot-archives-at-startup always --halt-at-slot "$LAST_ROOT" \
+  --geyser-plugin-config "$RECOVERY_PLUGIN_CONFIG" \
+  --geyser-root-witness "$WITNESS_JSONL"
+
+python3 holosol/geyser/verify_replayed_archive.py \
+  --reader "$READER" --witness "$WITNESS_JSONL" --original "$ORIGINAL_ARCHIVE" \
+  --staged "$STAGED_ARCHIVE" --base-slot "$SNAPSHOT_SLOT" --halt-at-slot "$LAST_ROOT"
+```
+
+For the second command include the independently observed canonical `blockhash` in every witness row, including the base. The first command uses the native bank replay, verifies each frozen bank hash and delivers the normal Geyser transaction, account, block metadata and root notifications. The second checks each staged archive's blockhash and parent, reads all account and transaction records, checks the pack digest, and compares encoded bytes against each surviving original manifest and pack. Its JSON report lists missing originals with validated staged replacements. Both commands leave publication to the archive operator.
+
+Run the end-to-end loopback fixture with the matching checkout's binaries. It captures live rooted transactions and accounts, restores the cluster's stock snapshot into a separate ledger, withholds an original manifest from the comparison set and checks its recovered bytes against the original.
+
+```sh
+python3 holosol/geyser/tests/witnessed_replay.py \
+  --validator "$TEST_VALIDATOR" --plugin "$PLUGIN" --reader "$READER" \
+  --ledger-tool "$LEDGER_TOOL"
 ```
