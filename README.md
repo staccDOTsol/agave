@@ -2,6 +2,8 @@
 
 This fork builds a Solana validator with a relational E8 archive and cumulative reference fees on outer program calls. The Holosol guide describes how client adoption can carry a consensus change, reproduces a fee calculation and explains what is live on mainnet. [Read the Holosol guide](holosol/README.md)
 
+The mainnet-beta validator identity is `EimgziyPcdpPeQArPdAf1FBLh8G4Mtw8payWdEaXn7cv`. Its vote account is `MJnfCZPZFDjKVMDSiNAug4gdeURDM1CpJQtFyL23NL9`. The vote account has a registered BLS key and was created with 0% staking-reward commission. [Validator identity](https://explorer.solana.com/address/EimgziyPcdpPeQArPdAf1FBLh8G4Mtw8payWdEaXn7cv) · [Vote account and delegation target](https://explorer.solana.com/address/MJnfCZPZFDjKVMDSiNAug4gdeURDM1CpJQtFyL23NL9)
+
 <p align="center">
   <a href="https://anza.xyz">
     <img alt="Anza" src="https://i.postimg.cc/VkKTnMM9/agave-logo-talc-1.png" width="250" />

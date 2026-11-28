@@ -4,6 +4,15 @@ Give a byte two coordinates. One says what it contains. The other says how it di
 
 This repository contains an Agave validator fork, a Geyser plugin, a standalone RPC reader and an sBPF beneficiary registry. Agave supplies networking, signature verification, execution, block production and consensus. The fork adds a reloadable leader filter and a feature-gated Bank accounting rule. The plugin and reader expose the relational representation. Validators can preserve Solana's signed transaction format throughout. The public feature, registry and network stake addresses were all absent from mainnet-beta at finalized slot **475,042,503** on 28 November 2026. This fork’s native Solana CLI also reported an inactive feature and `featureActivationAllowed: false` in a read-only mainnet check that day.
 
+## Mainnet operator identity
+
+| Role | Mainnet public address |
+| --- | --- |
+| Validator node and authorized voter | [`EimgziyPcdpPeQArPdAf1FBLh8G4Mtw8payWdEaXn7cv`](https://explorer.solana.com/address/EimgziyPcdpPeQArPdAf1FBLh8G4Mtw8payWdEaXn7cv) |
+| Vote account and stake delegation target | [`MJnfCZPZFDjKVMDSiNAug4gdeURDM1CpJQtFyL23NL9`](https://explorer.solana.com/address/MJnfCZPZFDjKVMDSiNAug4gdeURDM1CpJQtFyL23NL9) |
+
+The vote account was created on mainnet in slot 475,057,564 with 0% staking-reward commission. Its BLS registration finalized in slot 475,057,668. Stake accounts delegate through the Stake Program to the vote address. Mainnet admission and stake-weighted leader scheduling determine when the validator can produce a block. [Anza vote account guide](https://docs.anza.xyz/operations/guides/vote-accounts) · [Fork and source](https://github.com/staccDOTsol/agave/tree/main)
+
 ## Who gets to change a balance?
 
 Consider two leaders in consecutive slots. The first declines a transaction. Other validators can verify its block without knowing what was in its inbox. The second includes a transaction and debits its payer another 45 lamports. Now every validator replaying that block must know why the debit is 45, who ultimately receives it, and which accounts and private counters to commit. A scheduler preference can explain the first block. The second requires agreement on the state transition.
