@@ -13,6 +13,14 @@ This repository contains an Agave validator fork, a Geyser plugin, a standalone 
 
 The vote account was created on mainnet in slot 475,057,564 with 0% staking-reward commission. Its BLS registration finalized in slot 475,057,668. Stake accounts delegate through the Stake Program to the vote address. Mainnet admission and stake-weighted leader scheduling determine when the validator can produce a block. [Anza vote account guide](https://docs.anza.xyz/operations/guides/vote-accounts) · [Fork and source](https://github.com/staccDOTsol/agave/tree/main)
 
+### First mainnet archive
+
+On 28 November 2026, Holosol restored the mainnet bank at slot **475,056,179** on a 24-core Threadripper PRO 7965WX with 512 GB ECC memory and local NVMe storage. Geyser wrote **1,243,311,224 startup account records**. The raw record stream was 491,681,315,744 bytes. The resulting E8 file had a logical length of 2,121,335,989,920 bytes before filesystem compression. The base manifest records the bank’s blockhash, which matched finalized public RPC. [Snapshot block](https://explorer.solana.com/block/475056179)
+
+The next slot, **475,056,180**, was produced by `HEL1USMZKAL2odpNBj2oCjffnFGaYwmbGmyewGv1e2TU`. Holosol replayed it and archived 1,410 changed accounts and 383 signed transactions. The archive reader recovered all 383 wires in ledger order. Every byte matched the independently fetched finalized block, including the signatures. The wires totaled 506,219 bytes. [Finalized block](https://explorer.solana.com/block/475056180) · [Archive reader](geyser/src/bin/holosol-geyser-read.rs)
+
+To reproduce the wire check, request `getBlock(475056180)` at finalized commitment with base64 encoding, full transaction details and `maxSupportedTransactionVersion: 1`. Decode each transaction in array order, prefix its bytes with its four-byte little-endian length, and feed the resulting stream to SHA-256. Both the public block and the retained pack yielded `edbe6c3d186abf725f3783caaf56e99577e459764c39645244e4ce00e7729b43`. [Solana getBlock reference](https://solana.com/docs/rpc/http/getblock)
+
 ## Who gets to change a balance?
 
 Consider two leaders in consecutive slots. The first declines a transaction. Other validators can verify its block without knowing what was in its inbox. The second includes a transaction and debits its payer another 45 lamports. Now every validator replaying that block must know why the debit is 45, who ultimately receives it, and which accounts and private counters to commit. A scheduler preference can explain the first block. The second requires agreement on the state transition.
