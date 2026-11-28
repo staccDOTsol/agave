@@ -194,5 +194,95 @@
     },
     "manifest_sequence_sha256": "8f5d1b9cec1209e3e80abc41dd8567502acde959afe905994469255d74df853d",
     "method": "Ascending slot, ASCII JSON array [slot,pack_hash,pack_bytes,changed_accounts,transactions] without spaces and LF per row. pack_hash covers original decoded record stream. Each archive blockhash and parent matched the independent witness."
+  },
+  "paired_archive_writer": {
+    "first_slot": 475089180,
+    "last_slot": 475089243,
+    "roots": 64,
+    "measured_utc": "2026-11-28T21:48:00.680794+00:00",
+    "linux_binary_sha256": "416a0c79bc643aec4ba69d92a9c9f86133d5b733be4b8000e75627cc661562f6",
+    "method": "Three paired passes on one logical CPU. Each mainnet slot used every layout in each order position once. A common buffered input, BLAKE3, file and directory fsync, and durable publication were used for each. Timings exclude rereading for byte verification. Writer-thread CPU excludes asynchronous filesystem work. Warm input, Btrfs zstd:1, shared live host.",
+    "passes": [
+      {
+        "plain": {
+          "writer_thread_cpu_seconds": 0.421898355,
+          "write_sync_wall_seconds": 0.560939,
+          "native_record_bytes": 431859223,
+          "physical_extent_bytes": 78458880
+        },
+        "e8": {
+          "writer_thread_cpu_seconds": 1.837620133,
+          "write_sync_wall_seconds": 2.230512,
+          "native_record_bytes": 431859223,
+          "physical_extent_bytes": 207069184
+        },
+        "e8-lz4": {
+          "writer_thread_cpu_seconds": 0.911538866,
+          "write_sync_wall_seconds": 1.138693,
+          "native_record_bytes": 431859223,
+          "physical_extent_bytes": 155512832
+        }
+      },
+      {
+        "plain": {
+          "writer_thread_cpu_seconds": 0.435170906,
+          "write_sync_wall_seconds": 0.581661,
+          "native_record_bytes": 431859223,
+          "physical_extent_bytes": 78458880
+        },
+        "e8": {
+          "writer_thread_cpu_seconds": 2.044979292,
+          "write_sync_wall_seconds": 2.436984,
+          "native_record_bytes": 431859223,
+          "physical_extent_bytes": 207069184
+        },
+        "e8-lz4": {
+          "writer_thread_cpu_seconds": 0.915336754,
+          "write_sync_wall_seconds": 1.15932,
+          "native_record_bytes": 431859223,
+          "physical_extent_bytes": 155512832
+        }
+      },
+      {
+        "plain": {
+          "writer_thread_cpu_seconds": 0.43307763,
+          "write_sync_wall_seconds": 0.6012,
+          "native_record_bytes": 431859223,
+          "physical_extent_bytes": 78458880
+        },
+        "e8": {
+          "writer_thread_cpu_seconds": 1.800517172,
+          "write_sync_wall_seconds": 2.237382,
+          "native_record_bytes": 431859223,
+          "physical_extent_bytes": 207069184
+        },
+        "e8-lz4": {
+          "writer_thread_cpu_seconds": 0.895016533,
+          "write_sync_wall_seconds": 1.181464,
+          "native_record_bytes": 431859223,
+          "physical_extent_bytes": 155512832
+        }
+      }
+    ],
+    "median": {
+      "plain": {
+        "writer_thread_cpu_seconds": 0.43307763,
+        "write_sync_wall_seconds": 0.581661,
+        "native_record_bytes": 431859223,
+        "physical_extent_bytes": 78458880
+      },
+      "e8": {
+        "writer_thread_cpu_seconds": 1.837620133,
+        "write_sync_wall_seconds": 2.237382,
+        "native_record_bytes": 431859223,
+        "physical_extent_bytes": 207069184
+      },
+      "e8-lz4": {
+        "writer_thread_cpu_seconds": 0.911538866,
+        "write_sync_wall_seconds": 1.15932,
+        "native_record_bytes": 431859223,
+        "physical_extent_bytes": 155512832
+      }
+    }
   }
 }

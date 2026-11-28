@@ -66,6 +66,16 @@ The following comparison used the same 64 consecutive finalized roots, **475,089
 
 Compact E8 saved **24.9% of physical archive space** compared with the original E8 format in this run and used **1.98 times** the space of ordinary records. Its combined write and sync time over these roots was 1.22 seconds versus 2.25 seconds for the original layout, with the layout tested first alternating each slot. The writes ran on a live host. On the unchanged E8 format, a separate alternating-order test measured only the encoder thread. Its median across three passes fell from **1.707 to 0.634 CPU-seconds** for 26,393 pages. Every one of the 1,863,324,712 output bytes matched the previous encoder.
 
+To measure the cost of repairability against ordinary files, the writer encoded those 431,859,223 bytes three ways. Each run included BLAKE3, file sync, atomic publication and directory sync. Across three passes each layout ran first, second and third on each root. The writer ran on a single logical CPU with cached input. All 576 outputs were reread and compared byte for byte.
+
+| Durable output for the same 64 roots | Median writer-thread CPU | Median elapsed for writes and syncs |
+| --- | ---: | ---: |
+| Ordinary per-root files | 0.433 s | 0.582 s |
+| Original repairable E8 | 1.838 s | 2.237 s |
+| Compact repairable E8 | 0.912 s | 1.159 s |
+
+Compact E8 added **0.478 CPU-seconds** and **0.578 elapsed seconds** compared with ordinary files for this workload. The additional CPU cost was **1.19 seconds per GiB of native records**. Geyser callbacks, account selection, readback verification and asynchronous filesystem-worker CPU fall outside the timed writer. To reproduce the three orderings, invoke the example with `--layout-offset 0`, `1` and `2` before the destination, using a new destination each time. [Per-pass measurements](measurements/mainnet-2026-11-28.json) · [Comparison executable](geyser/examples/compare_archive_pages.rs)
+
 An additional experiment started with an empty 64 MiB account-history budget and expressed each repeated account value as an XOR against its previous value of equal length. On the same 64 roots, zstd level 1 per root used 18,484,494 bytes for these records and 54,725,617 bytes when the transformed stream was encoded as E8 before zstd. The direct plain-record zstd reference used 55,672,402 bytes. These counts describe compressed streams in memory. Filesystem allocation, the space for independently recoverable checkpoints and the validator’s accounts index must each be measured separately.
 
 The sealed-history implementation uses previous values of the same public key across up to 64 parent-linked roots. On two disjoint mainnet intervals, sealed volumes used **63.65 MB and 74.21 MB on disk**, down from **207.24 MB and 225.35 MB** for the corresponding original E8 packs and manifests. Expansion reproduced all 384 original files byte for byte. On the first interval the new volume also fit below the 78.46 MB consumed by ordinary per-slot record files. Keeping several roots together changes the cost of reading one historical record. The live writer continues to publish each finalized root independently. [Cold volume format, commands and measurements](geyser/README.md#sealing-finalized-history)
