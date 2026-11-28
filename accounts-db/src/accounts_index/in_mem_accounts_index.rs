@@ -5,12 +5,12 @@ use {
             AccountMapEntry, AccountMapEntryMeta, PreAllocatedAccountMapEntry, SlotListWriteGuard,
         },
         bucket_map_holder::{Age, AtomicAge, BucketMapHolder},
+        compact::{BackingBin, CompactBin},
         stats::Stats,
     },
     agave_memory::{AllocOptions, HugePageAlign, HugePages, PageAllocator},
     hashbrown::hash_map::{Entry, HashMap},
     rand::{Rng, rng},
-    solana_bucket_map::bucket_api::BucketApi,
     solana_clock::Slot,
     solana_measure::measure::Measure,
     solana_pubkey::Pubkey,
@@ -48,7 +48,7 @@ pub struct InMemAccountsIndex<T: IndexValue, U: DiskIndexValue + From<T> + Into<
     storage: Arc<BucketMapHolder<T, U>>,
     _bin: usize,
 
-    bucket: Option<Arc<BucketApi<(Slot, U)>>>,
+    bucket: Option<BackingBin<U>>,
 
     // set to true while this bin is being actively flushed
     flushing_active: AtomicBool,
@@ -150,11 +150,14 @@ impl<T: IndexValue, U: DiskIndexValue + From<T> + Into<T>> InMemAccountsIndex<T,
             map_internal,
             storage: Arc::clone(storage),
             _bin: bin,
-            bucket: storage
-                .disk
-                .as_ref()
-                .map(|disk| disk.get_bucket_from_index(bin))
-                .cloned(),
+            bucket: if storage.compact {
+                Some(BackingBin::Compact(RwLock::new(CompactBin::default())))
+            } else {
+                storage
+                    .disk
+                    .as_ref()
+                    .map(|disk| BackingBin::Disk(Arc::clone(disk.get_bucket_from_index(bin))))
+            },
             flushing_active: AtomicBool::default(),
             // initialize this to max, to make it clear we have not flushed at age 0, the starting age
             last_age_flushed: AtomicAge::new(Age::MAX),
@@ -292,17 +295,18 @@ impl<T: IndexValue, U: DiskIndexValue + From<T> + Into<T>> InMemAccountsIndex<T,
             } else {
                 // not in cache, look on disk
                 let stats = self.stats();
-                let disk_entry = self.load_account_entry_from_disk(pubkey);
-                if disk_entry.is_none() {
+                if self.load_from_disk(pubkey).is_none() {
                     return callback(None).1;
                 }
-                let disk_entry = disk_entry.unwrap();
                 let mut map = self.map_internal.write().unwrap();
                 let capacity_pre = map.capacity();
                 let entry = map.entry(*pubkey);
                 let retval = match entry {
                     Entry::Occupied(occupied) => callback(Some(occupied.get())).1,
                     Entry::Vacant(vacant) => {
+                        let Some(disk_entry) = self.load_account_entry_from_disk(pubkey) else {
+                            return callback(None).1;
+                        };
                         debug_assert!(!disk_entry.dirty());
                         let (add_to_cache, rt) = callback(Some(&disk_entry));
                         // We are holding a write lock to the in-memory map.
@@ -459,25 +463,11 @@ impl<T: IndexValue, U: DiskIndexValue + From<T> + Into<T>> InMemAccountsIndex<T,
         result
     }
 
-    /// Writes `disk_entry` for `pubkey` to `disk`, retrying after a grow if needed.
-    /// Returns the total time spent waiting for disk grows, in microseconds.
-    fn write_to_disk(
-        disk: &BucketApi<(Slot, U)>,
-        pubkey: &Pubkey,
-        disk_entry: &[(Slot, U)],
-    ) -> u64 {
-        let mut grow_us = 0u64;
-        loop {
-            match disk.try_write(pubkey, disk_entry) {
-                Ok(_) => break,
-                Err(err) => {
-                    let m = Measure::start("flush_grow");
-                    disk.grow(err);
-                    grow_us += m.end_as_us();
-                }
-            }
+    pub(super) fn compact_allocation(&self) -> (usize, usize) {
+        match &self.bucket {
+            Some(BackingBin::Compact(bin)) => bin.read().unwrap().allocation(),
+            _ => (0, 0),
         }
-        grow_us
     }
 
     /// Write `(slot, account_info)` to the disk index, then under the slot list read lock
@@ -491,16 +481,17 @@ impl<T: IndexValue, U: DiskIndexValue + From<T> + Into<T>> InMemAccountsIndex<T,
     /// the entry dirty for the next write to clean up; if it runs after, it will re-dirty
     /// the now-clean entry and call write_through itself.
     fn write_through(&self, pubkey: &Pubkey, slot: Slot, account_info: T) {
-        let disk = self.bucket.as_ref().unwrap();
-        let disk_entry = [(slot, account_info.into())];
-        let grow_us = Self::write_to_disk(disk, pubkey, &disk_entry);
-        Self::update_stat(&self.stats().flush_entries_updated_on_disk_immediate, 1);
-        Self::update_stat(&self.stats().flush_grow_us, grow_us);
+        let backing = self.bucket.as_ref().unwrap();
         self.get_only_in_mem(pubkey, false, |entry| {
             if let Some(entry) = entry {
                 let slot_list = entry.slot_list_read_lock();
-                if slot_list.len() == 1 && slot_list[0] == (slot, account_info) {
+                if slot_list[..] == [(slot, account_info)] && entry.dirty() {
+                    // Hold the canonical entry through publication so a delayed write cannot
+                    // resurrect a deleted key or replace an already-clean newer version.
+                    let grow_us = backing.write(pubkey, (slot, account_info.into()));
                     entry.clear_dirty();
+                    Self::update_stat(&self.stats().flush_entries_updated_on_disk_immediate, 1);
+                    Self::update_stat(&self.stats().flush_grow_us, grow_us);
                 }
             }
         });
@@ -1433,6 +1424,15 @@ impl<T: IndexValue, U: DiskIndexValue + From<T> + Into<T>> InMemAccountsIndex<T,
         (map.len(), map.capacity())
     }
 
+    #[cfg(test)]
+    pub(super) fn singleton_heap_bytes(&self) -> usize {
+        let hot = self.map_internal.read().unwrap();
+        // Fixture entries are singletons, kept inline inside the boxed entry.
+        hot.allocation_size()
+            + hot.len() * size_of::<AccountMapEntry<T>>()
+            + self.compact_allocation().1
+    }
+
     /// Returns the number of entries currently held in memory for this bin.
     pub(crate) fn len(&self) -> usize {
         self.map_internal.read().unwrap().len()
@@ -1632,8 +1632,7 @@ mod tests {
             .bucket
             .as_ref()
             .unwrap()
-            .try_write(&pubkey, disk_entry)
-            .unwrap();
+            .write(&pubkey, disk_entry[0]);
 
         // Ensure the entry is not found in memory
         let mut found = false;

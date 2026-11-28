@@ -55,8 +55,8 @@ impl BgThreads {
         threads: NonZeroUsize,
         exit: Arc<AtomicBool>,
     ) -> Self {
-        let is_disk_index_enabled = storage.is_disk_index_enabled();
-        let num_threads = if is_disk_index_enabled {
+        let has_backing_index = storage.has_backing_index();
+        let num_threads = if has_backing_index {
             threads.get()
         } else {
             // no disk index, so only need 1 thread to report stats

@@ -53,6 +53,7 @@ pub const MINIMAL_THRESHOLD_NUM_BYTES: u64 = 25_000_000_000;
 
 pub struct BucketMapHolder<T: IndexValue, U: DiskIndexValue + From<T> + Into<T>> {
     pub disk: Option<BucketMap<(Slot, U)>>,
+    pub(super) compact: bool,
 
     pub count_buckets_flushed: AtomicUsize,
 
@@ -114,6 +115,10 @@ impl<T: IndexValue, U: DiskIndexValue + From<T> + Into<T>> BucketMapHolder<T, U>
         self.disk.is_some()
     }
 
+    pub(super) fn has_backing_index(&self) -> bool {
+        self.compact || self.disk.is_some()
+    }
+
     /// If true, flush dirty entries to disk once `slot_list.len() == 1`, making it evictable
     pub(crate) fn should_write_through(&self) -> bool {
         self.should_write_through
@@ -123,7 +128,7 @@ impl<T: IndexValue, U: DiskIndexValue + From<T> + Into<T>> BucketMapHolder<T, U>
     /// The threshold is the configured `high_water_mark`.
     pub fn should_evict_based_on_count(&self, count: usize) -> bool {
         match &self.threshold_entries_per_bin {
-            None => self.is_disk_index_enabled(),
+            None => self.has_backing_index(),
             Some(threshold_entries_per_bin) => count > threshold_entries_per_bin.high_water_mark,
         }
     }
@@ -133,7 +138,7 @@ impl<T: IndexValue, U: DiskIndexValue + From<T> + Into<T>> BucketMapHolder<T, U>
     /// The threshold is the overhead gap between `target_entries` and `high_water_mark`.
     pub fn should_evict_based_on_free_entries(&self, free_entries: usize) -> bool {
         match &self.threshold_entries_per_bin {
-            None => self.is_disk_index_enabled(),
+            None => self.has_backing_index(),
             Some(threshold_entries_per_bin) => {
                 let overhead = threshold_entries_per_bin
                     .target_entries
@@ -210,7 +215,7 @@ impl<T: IndexValue, U: DiskIndexValue + From<T> + Into<T>> BucketMapHolder<T, U>
     /// return when the bg threads have reached an 'idle' state
     pub fn wait_for_idle(&self) {
         assert!(self.get_startup());
-        if !self.is_disk_index_enabled() {
+        if !self.has_backing_index() {
             return;
         }
 
@@ -284,13 +289,18 @@ impl<T: IndexValue, U: DiskIndexValue + From<T> + Into<T>> BucketMapHolder<T, U>
             .map(|drive| drive.join("accounts_index_restart"));
 
         let disk = match config.index_limit {
-            IndexLimit::InMemOnly => None,
+            IndexLimit::InMemOnly | IndexLimit::Compact => None,
             IndexLimit::Threshold(_) => Some(BucketMap::new(bucket_config)),
         };
 
         // Compute threshold_entries once here
         let threshold_entries_per_bin = match &config.index_limit {
             IndexLimit::InMemOnly => None,
+            IndexLimit::Compact => Some(ThresholdEntriesPerBin {
+                target_entries: 1_792,
+                high_water_mark: 1_536,
+                low_water_mark: 768,
+            }),
             IndexLimit::Threshold(threshold) => {
                 let limit_bytes = threshold.num_bytes;
                 let bytes_per_entry = InMemAccountsIndex::<T, U>::size_of_uninitialized()
@@ -329,7 +339,7 @@ impl<T: IndexValue, U: DiskIndexValue + From<T> + Into<T>> BucketMapHolder<T, U>
         // the memory threshold is not exceeded
         let should_write_through = match config.index_limit {
             IndexLimit::InMemOnly => false,
-            IndexLimit::Threshold(_) => true,
+            IndexLimit::Compact | IndexLimit::Threshold(_) => true,
         };
 
         // The age interval, `age_ms`, varies depending on `config.index_limit`
@@ -338,7 +348,7 @@ impl<T: IndexValue, U: DiskIndexValue + From<T> + Into<T>> BucketMapHolder<T, U>
                 // the disk index is disabled, thus this value doesn't actually matter
                 2_000
             }
-            IndexLimit::Threshold(_) => {
+            IndexLimit::Compact | IndexLimit::Threshold(_) => {
                 // In this case, we do not evict unless the memory threshold was exceeded.
                 // Thus it is necessary to check often enough so that we avoid growing
                 // the in-mem hashmaps unintentionally.
@@ -348,6 +358,7 @@ impl<T: IndexValue, U: DiskIndexValue + From<T> + Into<T>> BucketMapHolder<T, U>
 
         Self {
             disk,
+            compact: matches!(config.index_limit, IndexLimit::Compact),
             ages_to_stay_in_cache,
             count_buckets_flushed: AtomicUsize::default(),
             // age = 0
@@ -456,7 +467,7 @@ impl<T: IndexValue, U: DiskIndexValue + From<T> + Into<T>> BucketMapHolder<T, U>
         can_advance_age: bool,
     ) {
         let bins = in_mem.len();
-        let flush = self.is_disk_index_enabled();
+        let flush = self.has_backing_index();
         let mut throttling_wait_ms = None;
         loop {
             if !flush {
