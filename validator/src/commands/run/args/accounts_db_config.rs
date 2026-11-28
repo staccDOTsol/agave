@@ -56,6 +56,7 @@ pub(crate) fn new_config(
     enum CliIndexLimit {
         Unlimited,
         Compact,
+        CompactFile,
         Threshold(u64),
     }
     let cli_index_limit = match accounts_index_limit.as_str() {
@@ -67,6 +68,7 @@ pub(crate) fn new_config(
         }
         "unlimited" => CliIndexLimit::Unlimited,
         "compact" => CliIndexLimit::Compact,
+        "compact-file" => CliIndexLimit::CompactFile,
         "25GB" => CliIndexLimit::Threshold(25_000_000_000),
         "50GB" => CliIndexLimit::Threshold(50_000_000_000),
         "100GB" => CliIndexLimit::Threshold(100_000_000_000),
@@ -82,6 +84,7 @@ pub(crate) fn new_config(
     let index_limit = match cli_index_limit {
         CliIndexLimit::Unlimited => IndexLimit::InMemOnly,
         CliIndexLimit::Compact => IndexLimit::Compact,
+        CliIndexLimit::CompactFile => IndexLimit::CompactFile,
         CliIndexLimit::Threshold(num_bytes) => IndexLimit::Threshold(IndexLimitThreshold {
             num_bytes,
             num_entries_overhead: DEFAULT_NUM_ENTRIES_OVERHEAD,
@@ -299,6 +302,7 @@ pub(crate) fn args(default_args: &DefaultArgs) -> Vec<Arg<'_, '_>> {
                 "800GB",
                 "unlimited",
                 "compact",
+                "compact-file",
             ])
             .default_value("unlimited")
             .help("Sets the memory limit for the accounts index")
@@ -306,7 +310,7 @@ pub(crate) fn args(default_args: &DefaultArgs) -> Vec<Arg<'_, '_>> {
                 "Sets the memory limit for the accounts index. The size options will limit the \
                  accounts index memory to the specified value. E.g. \"50GB\" means the accounts \
                  index may use up to 50 GB of memory. The \"unlimited\" option keeps the entire \
-                 accounts index in memory. The compact option stores single-version entries in dense resident rows. \
+                 accounts index in memory. The compact option stores single-version entries in dense resident rows. The compact-file option stores these rows in private reclaimable files on the accounts index drives. \
                  All index entries that are not in memory are kept in \
                  the disk-backed index. The disk-backed index has lower performance; prefer \
                  higher explicit limits here. \"minimal\" is deprecated and behaves as \"25GB\".",

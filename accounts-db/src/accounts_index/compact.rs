@@ -2,6 +2,9 @@
 //! The hash table stores offsets. A probe checks the complete key in a dense row.
 use {ahash::RandomState, hashbrown::HashTable, solana_pubkey::Pubkey};
 
+mod file_rows;
+use {file_rows::FileRows, std::path::PathBuf};
+
 const CHUNK: usize = 256;
 type Row<V> = (Pubkey, V);
 
@@ -47,9 +50,78 @@ impl RowOffsets {
     }
 }
 
+enum Rows<V> {
+    Resident(Vec<Vec<Row<V>>>),
+    File(Box<FileRows<V>>),
+}
+
+impl<V: Copy> Rows<V> {
+    fn key(&self, i: usize) -> Pubkey {
+        match self {
+            Self::Resident(rows) => rows[i / CHUNK][i % CHUNK].0,
+            Self::File(rows) => rows.key(i),
+        }
+    }
+
+    fn value(&self, i: usize) -> V {
+        match self {
+            Self::Resident(rows) => rows[i / CHUNK][i % CHUNK].1,
+            Self::File(rows) => rows.value(i),
+        }
+    }
+
+    fn write(&mut self, i: usize, row: Row<V>) {
+        match self {
+            Self::Resident(rows) => rows[i / CHUNK][i % CHUNK] = row,
+            Self::File(rows) => rows.write(i, row),
+        }
+    }
+
+    fn push(&mut self, row: Row<V>) {
+        match self {
+            Self::Resident(rows) => {
+                if rows.last().is_none_or(|tail| tail.len() == CHUNK) {
+                    rows.push(Vec::new());
+                }
+                rows.last_mut().unwrap().push(row);
+            }
+            Self::File(rows) => rows.push(row),
+        }
+    }
+
+    fn pop(&mut self) -> Row<V> {
+        match self {
+            Self::Resident(rows) => {
+                let tail = rows.last_mut().unwrap();
+                let moved = tail.pop().unwrap();
+                if tail.is_empty() {
+                    rows.pop();
+                    if rows.len().saturating_mul(4) < rows.capacity() {
+                        rows.shrink_to_fit();
+                    }
+                }
+                moved
+            }
+            Self::File(rows) => rows.pop(),
+        }
+    }
+
+    fn heap_bytes(&self) -> usize {
+        match self {
+            Self::Resident(rows) => {
+                let capacity = rows
+                    .last()
+                    .map_or(0, |tail| (rows.len() - 1) * CHUNK + tail.capacity());
+                capacity * size_of::<Row<V>>() + rows.capacity() * size_of::<Vec<Row<V>>>()
+            }
+            Self::File(_) => size_of::<FileRows<V>>(),
+        }
+    }
+}
+
 pub(super) struct CompactBin<V> {
     // Full chunks have exactly CHUNK rows. Only the tail can have unused space.
-    rows: Vec<Vec<Row<V>>>,
+    rows: Rows<V>,
     offsets: RowOffsets,
     hasher: RandomState,
 }
@@ -57,7 +129,7 @@ pub(super) struct CompactBin<V> {
 impl<V: Copy> Default for CompactBin<V> {
     fn default() -> Self {
         Self {
-            rows: Vec::new(),
+            rows: Rows::Resident(Vec::new()),
             offsets: RowOffsets::Narrow(HashTable::new()),
             hasher: RandomState::default(),
         }
@@ -67,7 +139,7 @@ impl<V: Copy> Default for CompactBin<V> {
 impl<V: Copy> CompactBin<V> {
     fn position(&self, key: &Pubkey) -> Option<usize> {
         let hash = self.hasher.hash_one(key);
-        let matches = |i: usize| self.rows[i / CHUNK][i % CHUNK].0 == *key;
+        let matches = |i: usize| self.rows.key(i) == *key;
         match &self.offsets {
             RowOffsets::Narrow(table) => table
                 .find(hash, |&i| matches(i as usize))
@@ -77,36 +149,31 @@ impl<V: Copy> CompactBin<V> {
     }
 
     pub(super) fn get(&self, key: &Pubkey) -> Option<V> {
-        self.position(key)
-            .map(|i| self.rows[i / CHUNK][i % CHUNK].1)
+        self.position(key).map(|i| self.rows.value(i))
     }
 
     pub(super) fn keys(&self) -> Vec<Pubkey> {
-        self.rows.iter().flatten().map(|(key, _)| *key).collect()
+        (0..self.offsets.len()).map(|i| self.rows.key(i)).collect()
     }
 
     /// Returns the original value on duplicate. Startup needs that value for fork cleanup.
     pub(super) fn insert(&mut self, key: Pubkey, value: V, replace: bool) -> Option<V> {
         if let Some(i) = self.position(&key) {
-            let old = &mut self.rows[i / CHUNK][i % CHUNK].1;
-            return Some(if replace {
-                std::mem::replace(old, value)
-            } else {
-                *old
-            });
-        }
-        if self.rows.last().is_none_or(|tail| tail.len() == CHUNK) {
-            self.rows.push(Vec::new());
+            let old = self.rows.value(i);
+            if replace {
+                self.rows.write(i, (key, value));
+            }
+            return Some(old);
         }
         let i = self.offsets.len();
-        self.rows.last_mut().unwrap().push((key, value));
+        self.rows.push((key, value));
         let Self {
             offsets,
             hasher,
             rows,
         } = self;
         offsets.insert(i, hasher.hash_one(key), |idx| {
-            hasher.hash_one(rows[idx / CHUNK][idx % CHUNK].0)
+            hasher.hash_one(rows.key(idx))
         });
         None
     }
@@ -125,19 +192,13 @@ impl<V: Copy> CompactBin<V> {
 
     /// Allocated row, chunk-directory and hash-table bytes, including empty buckets and controls.
     pub(super) fn allocation(&self) -> (usize, usize) {
-        let allocated_rows = self
-            .rows
-            .last()
-            .map_or(0, |last| (self.rows.len() - 1) * CHUNK + last.capacity());
-        let bytes = allocated_rows * size_of::<Row<V>>()
-            + self.rows.capacity() * size_of::<Vec<Row<V>>>()
-            + self.offsets.allocation_size();
+        let bytes = self.rows.heap_bytes() + self.offsets.allocation_size();
         (self.offsets.len(), bytes)
     }
 }
 
-fn remove_row<V, I: Copy>(
-    rows: &mut Vec<Vec<Row<V>>>,
+fn remove_row<V: Copy, I: Copy>(
+    rows: &mut Rows<V>,
     hasher: &RandomState,
     offsets: &mut HashTable<I>,
     key: &Pubkey,
@@ -145,34 +206,27 @@ fn remove_row<V, I: Copy>(
 ) {
     let Ok(entry) = offsets.find_entry(hasher.hash_one(key), |&i| {
         let i = to_index(i);
-        rows[i / CHUNK][i % CHUNK].0 == *key
+        rows.key(i) == *key
     }) else {
         return;
     };
     let (encoded, _) = entry.remove();
     let i = to_index(encoded);
-    let tail = rows.last_mut().unwrap();
-    let moved = tail.pop().unwrap();
-    if tail.is_empty() {
-        rows.pop();
-    }
+    let moved = rows.pop();
     let last = offsets.len();
     if i != last {
         let position = offsets
             .find_mut(hasher.hash_one(moved.0), |&idx| to_index(idx) == last)
             .expect("last row is indexed");
         *position = encoded;
-        rows[i / CHUNK][i % CHUNK] = moved;
+        rows.write(i, moved);
     }
     // Release a substantially underused table without rehashing on normal churn.
     if offsets.len().saturating_mul(4) < offsets.capacity() {
         offsets.shrink_to_fit(|&idx| {
             let idx = to_index(idx);
-            hasher.hash_one(rows[idx / CHUNK][idx % CHUNK].0)
+            hasher.hash_one(rows.key(idx))
         });
-    }
-    if rows.len().saturating_mul(4) < rows.capacity() {
-        rows.shrink_to_fit();
     }
 }
 
@@ -183,6 +237,56 @@ use {
     solana_measure::measure::Measure,
     std::sync::{Arc, RwLock},
 };
+
+impl<V: DiskIndexValue> CompactBin<(Slot, V)> {
+    pub(super) fn file(directory: Arc<PathBuf>) -> Self {
+        assert!(
+            V::COMPACT_FILE_CODEC.is_some(),
+            "unsupported compact-file locator type"
+        );
+        Self {
+            rows: Rows::File(Box::new(FileRows::new(
+                directory,
+                |(slot, value): (Slot, V)| {
+                    let mut bytes = [0; 16];
+                    bytes[..8].copy_from_slice(&slot.to_le_bytes());
+                    bytes[8..].copy_from_slice(&(V::COMPACT_FILE_CODEC.unwrap().0)(value));
+                    bytes
+                },
+                |bytes| {
+                    (
+                        Slot::from_le_bytes(bytes[..8].try_into().unwrap()),
+                        (V::COMPACT_FILE_CODEC.unwrap().1)(bytes[8..].try_into().unwrap()),
+                    )
+                },
+            ))),
+            ..Self::default()
+        }
+    }
+
+    #[cfg(all(test, target_os = "linux"))]
+    pub(super) fn drop_cached_pages(&mut self) {
+        if let Rows::File(rows) = &mut self.rows {
+            rows.drop_cached_pages().unwrap();
+        }
+    }
+
+    #[cfg(all(test, unix))]
+    pub(super) fn file_disk_bytes(&self) -> u64 {
+        match &self.rows {
+            Rows::File(rows) => rows.disk_bytes(),
+            Rows::Resident(_) => 0,
+        }
+    }
+
+    #[cfg(test)]
+    pub(super) fn mapped_bytes(&self) -> usize {
+        match &self.rows {
+            Rows::File(rows) => rows.mapped_bytes(),
+            Rows::Resident(_) => 0,
+        }
+    }
+}
 
 pub(super) enum BackingBin<V: DiskIndexValue> {
     Disk(Arc<BucketApi<(Slot, V)>>),

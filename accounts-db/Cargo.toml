@@ -52,6 +52,7 @@ dashmap = { workspace = true, features = ["rayon", "raw-api"] }
 hashbrown = { workspace = true, features = ["allocator-api2", "inline-more"] }
 itertools = { workspace = true }
 log = { workspace = true }
+memmap2 = { workspace = true }
 modular-bitfield = { workspace = true }
 num_cpus = { workspace = true }
 qualifier_attr = { workspace = true, optional = true }
@@ -95,6 +96,9 @@ spl-generic-token = { workspace = true }
 tempfile = { workspace = true }
 thiserror = { workspace = true }
 wincode = { workspace = true }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+nix = { workspace = true, features = ["fs"] }
 
 [dev-dependencies]
 agave-logger = { path = "../logger", features = ["agave-unstable-api"] }

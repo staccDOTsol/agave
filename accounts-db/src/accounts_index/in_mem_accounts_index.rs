@@ -152,7 +152,13 @@ impl<T: IndexValue, U: DiskIndexValue + From<T> + Into<T>> InMemAccountsIndex<T,
             storage: Arc::clone(storage),
             _bin: bin,
             bucket: if storage.compact {
-                Some(BackingBin::Compact(RwLock::new(CompactBin::default())))
+                let cold = storage
+                    .compact_drives
+                    .as_ref()
+                    .map_or_else(CompactBin::default, |drives| {
+                        CompactBin::file(Arc::clone(&drives[bin % drives.len()]))
+                    });
+                Some(BackingBin::Compact(RwLock::new(cold)))
             } else {
                 storage
                     .disk
@@ -1454,6 +1460,29 @@ impl<T: IndexValue, U: DiskIndexValue + From<T> + Into<T>> InMemAccountsIndex<T,
     pub(crate) fn len_and_cap_for_startup(&self) -> (usize, usize) {
         let map = self.map_internal.read().unwrap();
         (map.len(), map.capacity())
+    }
+
+    #[cfg(all(test, unix))]
+    pub(super) fn compact_file_disk_bytes(&self) -> u64 {
+        match &self.bucket {
+            Some(BackingBin::Compact(bin)) => bin.read().unwrap().file_disk_bytes(),
+            _ => 0,
+        }
+    }
+
+    #[cfg(test)]
+    pub(super) fn mapped_compact_bytes(&self) -> usize {
+        match &self.bucket {
+            Some(BackingBin::Compact(bin)) => bin.read().unwrap().mapped_bytes(),
+            _ => 0,
+        }
+    }
+
+    #[cfg(all(test, target_os = "linux"))]
+    pub(super) fn drop_cached_file_pages(&self) {
+        if let Some(BackingBin::Compact(bin)) = &self.bucket {
+            bin.write().unwrap().drop_cached_pages();
+        }
     }
 
     #[cfg(test)]

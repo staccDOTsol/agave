@@ -49,7 +49,22 @@ impl IsZeroLamport for AccountInfo {
 
 impl IndexValue for AccountInfo {}
 
-impl DiskIndexValue for AccountInfo {}
+impl DiskIndexValue for AccountInfo {
+    const COMPACT_FILE_CODEC: Option<crate::accounts_index::CompactFileCodec<Self>> = Some((
+        |value| {
+            let mut bytes = [0; 8];
+            bytes[..4].copy_from_slice(&value.store_id.to_le_bytes());
+            bytes[4..].copy_from_slice(&value.account_offset_and_flags.into_bytes());
+            bytes
+        },
+        |bytes| Self {
+            store_id: u32::from_le_bytes(bytes[..4].try_into().unwrap()),
+            account_offset_and_flags: PackedOffsetAndFlags::from_bytes(
+                bytes[4..].try_into().unwrap(),
+            ),
+        },
+    ));
+}
 
 impl AccountInfo {
     pub fn new(storage_location: StorageLocation, is_zero_lamport: bool) -> Self {
