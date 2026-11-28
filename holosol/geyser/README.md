@@ -74,6 +74,8 @@ For each final account write, the encoder uses the previous value of the same pu
 
 Sealing reads and verifies each source pack and rereads the volume before publishing its descriptor. Verification recomputes the logical pack hash for every root. Expansion reconstructs the original encoding and original manifest bytes in a separate directory, then publishes that directory after verification. The transaction command can return one signed wire directly from a volume. It retains the selected wire in memory while verifying every root and the enclosing stream, so a historical lookup needs no expanded copy on disk. The numeric endpoints in the filename identify the range.
 
+The account command accepts a startup base followed by any parent-linked combination of individual roots and whole volumes. It checks the first embedded parent against the preceding slot and blockhash, reconstructs the requested account’s last write, and verifies every root in each volume. A volume with no write to that key preserves its previous state. A zero-lamport write removes it. The reported state is at the end of the last supplied input. Across the two mainnet ranges below, ten account queries matched independent scans of the original per-root packs, including a 4,236,440-byte value, accounts written in all 64 roots, deletions and absent writes. A loopback validator also reproduced the clock and an unchanged 1,024-byte account using a startup base, a hot root, a volume and another hot root in sequence.
+
 ```sh
 reader=holosol-geyser-read
 volume=$("$reader" compact "$ARCHIVE" "$COLD" {475089180..475089243})

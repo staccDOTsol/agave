@@ -15,7 +15,7 @@ use std::{
 use tempfile::{NamedTempFile, TempDir};
 
 const MAGIC: &[u8; 8] = b"HOLODV01";
-const FORMAT: &str = "holosol-rooted-delta-volume-v1";
+pub const FORMAT: &str = "holosol-rooted-delta-volume-v1";
 const ARCHIVE: &str = "holosol-rooted-archive-v1";
 const SUMMARY: &str = "holosol-rooted-observation-v1";
 const MANIFEST_LIMIT: usize = 64 * 1024;
@@ -129,7 +129,7 @@ struct Root {
     pack: Pack,
 }
 
-fn root(archive: &[u8], summary: &[u8], previous: Option<&Root>) -> io::Result<Root> {
+fn root(archive: &[u8], summary: &[u8], previous: Option<(u64, Site)>) -> io::Result<Root> {
     let mut v = parse(archive)?;
     if v["format"] != ARCHIVE {
         return Err(invalid("expected a rooted archive"));
@@ -138,7 +138,7 @@ fn root(archive: &[u8], summary: &[u8], previous: Option<&Root>) -> io::Result<R
     let hash = site(&v, "blockhash")?;
     let parent = field(&v, "parent_slot")?;
     let parent_hash = site(&v, "parent_blockhash")?;
-    if parent >= slot || previous.is_some_and(|r| (r.slot, r.hash) != (parent, parent_hash)) {
+    if parent >= slot || previous.is_some_and(|tip| tip != (parent, parent_hash)) {
         return Err(invalid("discontinuous rooted bank chain"));
     }
     let accounts = field(&v, "changed_accounts")?;
@@ -199,15 +199,22 @@ fn xor(data: &mut [u8], previous: &[u8]) {
     }
 }
 
-struct TransactionLookup {
-    slot: u64,
-    index: u64,
-    wire: Option<Vec<u8>>,
+enum Lookup {
+    Transaction {
+        slot: u64,
+        index: u64,
+        wire: Option<Vec<u8>>,
+    },
+    Account {
+        key: Site,
+        tip: (u64, Site),
+        latest: Option<Record>,
+    },
 }
 
 enum Direction<'a> {
     Encode,
-    Decode(Option<&'a mut TransactionLookup>),
+    Decode(Option<&'a mut Lookup>),
 }
 fn records(
     r: &mut impl Read,
@@ -253,6 +260,24 @@ fn records(
             xor(&mut data, old);
         }
         w.write_all(&data)?;
+        if let Direction::Decode(Some(Lookup::Account {
+            key: wanted,
+            latest,
+            ..
+        })) = &mut dir
+            && *wanted == key
+        {
+            *latest = Some(Record::Account {
+                slot,
+                version,
+                key,
+                owner,
+                balance,
+                executable,
+                rent_epoch,
+                data: data.clone(),
+            });
+        }
         if let (Direction::Encode, Some(old)) = (&dir, old) {
             xor(&mut data, &old);
         }
@@ -268,11 +293,15 @@ fn records(
         let n = usize::try_from(index).map_err(|_| invalid("transaction index out of range"))?;
         w.write_all(&transaction_header(n, wire.len())?)?;
         w.write_all(&wire)?;
-        if let Direction::Decode(Some(lookup)) = &mut dir
-            && lookup.slot == root.slot
-            && lookup.index == index
+        if let Direction::Decode(Some(Lookup::Transaction {
+            slot,
+            index: wanted,
+            wire: found,
+        })) = &mut dir
+            && *slot == root.slot
+            && *wanted == index
         {
-            lookup.wire = Some(wire);
+            *found = Some(wire);
         }
     }
     if r.limit() != 0 {
@@ -323,7 +352,7 @@ pub fn compact(source: &Path, slots: &[u64], output: &Path) -> io::Result<PathBu
             Ok(bytes) if bytes.is_empty() => return Err(invalid("empty rooted observation")),
             other => other?,
         };
-        let item = root(&bytes, &summary, previous.as_ref())?;
+        let item = root(&bytes, &summary, previous)?;
         if item.slot != slot {
             return Err(invalid("root filename and slot differ"));
         }
@@ -345,7 +374,7 @@ pub fn compact(source: &Path, slots: &[u64], output: &Path) -> io::Result<PathBu
         if reader.read(&mut [0])? != 0 {
             return Err(invalid("trailing bytes in root pack"));
         }
-        previous = Some(item);
+        previous = Some((item.slot, item.hash));
     }
     drop(cache);
     let pack = writer.finish(output)?;
@@ -362,11 +391,7 @@ pub fn compact(source: &Path, slots: &[u64], output: &Path) -> io::Result<PathBu
     Ok(path)
 }
 
-fn unpack(
-    path: &Path,
-    out: Option<&Path>,
-    lookup: Option<&mut TransactionLookup>,
-) -> io::Result<Vec<u64>> {
+fn unpack(path: &Path, out: Option<&Path>, lookup: Option<&mut Lookup>) -> io::Result<Vec<u64>> {
     unpack_manifest(path, &parse(&manifest_bytes(path)?)?, out, lookup)
 }
 
@@ -374,7 +399,7 @@ fn unpack_manifest(
     path: &Path,
     meta: &Value,
     out: Option<&Path>,
-    mut lookup: Option<&mut TransactionLookup>,
+    mut lookup: Option<&mut Lookup>,
 ) -> io::Result<Vec<u64>> {
     let first = field(meta, "first_slot")?;
     let last = field(meta, "last_slot")?;
@@ -399,7 +424,10 @@ fn unpack_manifest(
     {
         return Err(invalid("volume header does not match its manifest"));
     }
-    let mut previous = None;
+    let mut previous = match lookup.as_deref() {
+        Some(Lookup::Account { tip, .. }) => Some(*tip),
+        _ => None,
+    };
     let mut slots = Vec::with_capacity(count as usize);
     let mut cache = Cache::new(CACHE_LIMIT);
     for n in 0..count {
@@ -410,7 +438,7 @@ fn unpack_manifest(
         };
         let bytes = read_bytes(&mut reader)?;
         let summary = read_bytes(&mut reader)?;
-        let item = root(&bytes, &summary, previous.as_ref())?;
+        let item = root(&bytes, &summary, previous)?;
         if (n == 0 && item.slot != first) || (n + 1 == count && item.slot != last) {
             return Err(invalid("volume endpoint mismatch"));
         }
@@ -445,10 +473,13 @@ fn unpack_manifest(
             }
         }
         slots.push(item.slot);
-        previous = Some(item);
+        previous = Some((item.slot, item.hash));
     }
     if reader.read(&mut [0])? != 0 {
         return Err(invalid("trailing volume data"));
+    }
+    if let Some(Lookup::Account { tip, .. }) = lookup {
+        *tip = previous.ok_or_else(|| invalid("empty account history volume"))?;
     }
     Ok(slots)
 }
@@ -462,15 +493,40 @@ pub fn verify(volume: &Path) -> io::Result<Vec<u64>> {
 /// entire volume and every reconstructed root are authenticated before the
 /// result or a missing-record response is returned.
 pub fn transaction(volume: &Path, slot: u64, index: u64) -> io::Result<Vec<u8>> {
-    let mut lookup = TransactionLookup {
+    let mut lookup = Lookup::Transaction {
         slot,
         index,
         wire: None,
     };
     unpack(volume, None, Some(&mut lookup))?;
-    lookup
-        .wire
-        .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "transaction not in volume"))
+    match lookup {
+        Lookup::Transaction {
+            wire: Some(wire), ..
+        } => Ok(wire),
+        _ => Err(io::Error::new(
+            io::ErrorKind::NotFound,
+            "transaction not in volume",
+        )),
+    }
+}
+
+/// Continue a verified account history across a sealed volume. An absent write
+/// preserves the caller's previous account, while a zero-lamport write deletes it.
+pub fn account_after(
+    volume: &Path,
+    key: Site,
+    parent: (u64, Site),
+) -> io::Result<((u64, Site), Option<Record>)> {
+    let mut lookup = Lookup::Account {
+        key,
+        tip: parent,
+        latest: None,
+    };
+    unpack(volume, None, Some(&mut lookup))?;
+    match lookup {
+        Lookup::Account { tip, latest, .. } => Ok((tip, latest)),
+        _ => unreachable!(),
+    }
 }
 
 /// Atomically publish all reconstructed packs and original manifests after
@@ -667,6 +723,35 @@ mod tests {
         write_root(&source, 4, 2, PackCodec::E8Lz4, b"second");
         let cold = base.path().join("cold");
         let manifest = compact(&source, &[2, 4], &cold).unwrap();
+        let parent = (1, Site::of(&1_u64.to_le_bytes()));
+        let end = (4, Site::of(&4_u64.to_le_bytes()));
+        let key = Site::of(b"test account");
+        let latest = Record::Account {
+            slot: 4,
+            version: 3,
+            key,
+            owner: Site::of(b"owner"),
+            balance: 14,
+            executable: false,
+            rent_epoch: u64::MAX,
+            data: b"second".to_vec(),
+        };
+        assert_eq!(
+            account_after(&manifest, key, parent).unwrap(),
+            (end, Some(latest))
+        );
+        assert_eq!(
+            account_after(&manifest, Site::of(b"unchanged"), parent).unwrap(),
+            (end, None)
+        );
+        for invalid_parent in [(2, parent.1), (1, Site::of(b"another fork"))] {
+            assert_eq!(
+                account_after(&manifest, key, invalid_parent)
+                    .unwrap_err()
+                    .kind(),
+                io::ErrorKind::InvalidData
+            );
+        }
         let wire = transaction(&manifest, 2, 0).unwrap();
         assert_eq!(wire, signed_wire(2));
         assert!(holosol::tx::Transaction::parse(&wire).unwrap().verify());
@@ -711,6 +796,14 @@ mod tests {
                 transaction(&manifest, 2, 0).unwrap_err().kind(),
                 io::ErrorKind::InvalidData
             );
+            for requested in [key, Site::of(b"unchanged")] {
+                assert_eq!(
+                    account_after(&manifest, requested, parent)
+                        .unwrap_err()
+                        .kind(),
+                    io::ErrorKind::InvalidData
+                );
+            }
             assert_eq!(
                 transaction(&manifest, 3, 0).unwrap_err().kind(),
                 io::ErrorKind::InvalidData

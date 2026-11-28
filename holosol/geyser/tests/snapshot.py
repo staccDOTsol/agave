@@ -91,6 +91,34 @@ def run(args):
                 assert observed["rentEpoch"] == value["rentEpoch"] == account["rent_epoch"]
                 print(json.dumps({"base": phase, "slot": slot, "account_bytes": len(data), "base_records": summary["records"]}), flush=True)
                 if phase == "genesis":
+                    def first_roots():
+                        roots = sorted(output.glob("archive-*.holo"),
+                                       key=lambda path: int(path.stem.split("-")[1]))
+                        return roots[:4] if len(roots) >= 4 else None
+
+                    roots = wait(process, first_roots, log)
+                    slots = [path.stem.split("-")[1] for path in roots]
+                    volume = subprocess.check_output(
+                        [args.reader, "compact", output, work / "sealed", *slots[1:3]],
+                        text=True).strip()
+                    cold_inputs = [roots[0], volume, roots[3]]
+                    clock = "SysvarC1ock11111111111111111111111111111111"
+                    for address in (ACCOUNT, clock):
+                        command = [args.reader, "account", address, base]
+                        hot = subprocess.check_output(command + roots)
+                        cold = subprocess.check_output(command + cold_inputs)
+                        assert cold == hot, address
+                        state = json.loads(cold)
+                        if address == clock:
+                            assert state["source_slot"] == int(slots[-1]), state
+                            # End on the volume too, so a later hot clock update
+                            # cannot hide a missed cold write.
+                            sealed = subprocess.check_output(command + cold_inputs[:2])
+                            assert sealed == subprocess.check_output(command + roots[:3])
+                            assert json.loads(sealed)["source_slot"] == int(slots[2])
+                        else:
+                            assert state == account
+                    print(json.dumps({"mixed_archive_slots": slots, "verified_accounts": 2}), flush=True)
                     wait(process, lambda: next((work / "ledger").glob("snapshot-*.tar.zst"), None), log)
 
 
