@@ -1,3 +1,6 @@
+#[path = "holosol-geyser-read/base_state.rs"]
+mod base_state;
+
 use {
     base64::{Engine, engine::general_purpose::STANDARD},
     holosol::site::Site,
@@ -14,7 +17,7 @@ use {
 type Error = Box<dyn std::error::Error>;
 const ROOT: &str = "holosol-rooted-archive-v1";
 const BASE: &str = "holosol-account-base-v1";
-const USAGE: &str = "usage: holosol-geyser-read MANIFEST | verify MANIFEST | records MANIFEST | transaction MANIFEST INDEX | transaction VOLUME_MANIFEST SLOT INDEX | account PUBKEY BASE [ROOT_OR_VOLUME ...] | reframe CODEC SOURCE_DIRECTORY NEW_DIRECTORY SLOT ... | compact SOURCE_DIRECTORY NEW_VOLUME_DIRECTORY SLOT ... | verify-volume VOLUME_MANIFEST | expand VOLUME_MANIFEST NEW_OUTPUT_DIRECTORY";
+const USAGE: &str = "usage: holosol-geyser-read MANIFEST | verify MANIFEST | audit-base BASE FROZEN_BANKS.jsonl SCRATCH_DIRECTORY | records MANIFEST | transaction MANIFEST INDEX | transaction VOLUME_MANIFEST SLOT INDEX | account PUBKEY BASE [ROOT_OR_VOLUME ...] | reframe CODEC SOURCE_DIRECTORY NEW_DIRECTORY SLOT ... | compact SOURCE_DIRECTORY NEW_VOLUME_DIRECTORY SLOT ... | verify-volume VOLUME_MANIFEST | expand VOLUME_MANIFEST NEW_OUTPUT_DIRECTORY";
 
 fn visit(
     path: &Path,
@@ -187,6 +190,12 @@ fn read() -> Result<(), Error> {
                 return Err("unrecognized observation format".into());
             }
             serde_json::to_writer_pretty(&mut out, &value)?;
+            writeln!(out)?;
+        }
+        [cmd, path, witness, scratch] if cmd == "audit-base" => {
+            let report =
+                base_state::audit(Path::new(path), Path::new(witness), Path::new(scratch))?;
+            serde_json::to_writer(&mut out, &report)?;
             writeln!(out)?;
         }
         [cmd, path] if cmd == "verify" => {

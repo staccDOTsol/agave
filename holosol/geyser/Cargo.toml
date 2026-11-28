@@ -17,6 +17,7 @@ serde_json = "1"
 wincode = "=0.6.3"
 solana-transaction = { version = "=6.0.0", features = ["wincode"] }
 tempfile = "3"
+solana-lattice-hash = { path = "../../lattice-hash", features = ["agave-unstable-api"] }
 solana-message = "=6.0.0"
 solana-sdk-ids = "=3.1.0"
 solana-sysvar = { version = "=5.0.0", features = ["wincode"] }

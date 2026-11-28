@@ -75,6 +75,16 @@ python3 holosol/geyser/tests/snapshot.py \
   --reader holosol/geyser/target/release/holosol-geyser-read
 ```
 
+## Checking the startup archive against a frozen Bank
+
+`holosol-geyser-read audit-base BASE FROZEN_BANKS.jsonl SCRATCH_DIRECTORY` rebuilds the account-state commitment from a captured base. Supply an independent frozen Bank witness with integer `slot` and `capitalization` and base58 `blockhash`, `bank_hash`, and `accounts_lt_hash_checksum` fields. Exactly one row must represent the base slot. The reader checks the base blockhash, authenticates the entire pack on each of two sequential passes, and exits successfully only when both capitalization in lamports and the checksum of the native 2 KiB AccountsLtHash agree. The reported Bank hash identifies the witness. Other Bank fields also feed the Bank hash.
+
+The first pass sorts public key, source slot, write version and record position to select each key’s latest value independently of delivery order. A latest zero-lamport record deletes that key. A repeated public key with identical slot and write version is ambiguous and stops the audit. On the second pass the reader feeds each live account’s lamports, data, executable flag, owner and key into Agave’s native batched lattice hash. Rent epoch is absent from Agave’s commitment.
+
+Scratch files use 52 bytes per input record and close when the merge ends. The in-memory sort holds up to 416 MiB of rows. The following merge uses a winner bitmap of one bit per record plus a 64 KiB buffer per run, with one run for every 8,388,608 records. Record positions support up to 4,294,967,296 records. For 1,243,902,790 records, provision 64.69 GB of writable scratch and room for the operating system’s file cache. The published archive stays read-only.
+
+`python3 holosol/geyser/tests/base_state.py --validator VALIDATOR --plugin PLUGIN --reader READER` runs the comparison against a fresh local validator and checks that altering either frozen-state witness value causes failure.
+
 ## Sealing finalized history
 
 `holosol-geyser-read compact SOURCE VOLUME_DIRECTORY SLOT ...` writes a self-contained volume of one to 64 rooted banks. Supply their slots in parent order. Skipped Solana slots are valid when the recorded parent slot and blockhash agree. Each volume starts with an empty account dictionary, so recovery needs only its descriptor and data pack. [Volume codec and tests](src/archive/delta.rs)
