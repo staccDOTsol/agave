@@ -185,19 +185,29 @@ pub fn decode(points: &[u8]) -> Result<(Vec<u8>, Repairs), HoloError> {
 /// For an undamaged ring every local word belongs to H8, and every relation
 /// equals the XOR of its two neighbouring local words, including the wrap.
 fn decode_clean(points: &[u8]) -> Option<Vec<u8>> {
+    let mut out = vec![0; points.len() / 4];
+    decode_clean_into::<0>(points, &mut out).then_some(out)
+}
+
+pub(crate) fn decode_clean_into<const OFFSET: u8>(points: &[u8], out: &mut [u8]) -> bool {
     let pairs = points.chunks_exact(4);
+    if pairs.len() != out.len() || !pairs.remainder().is_empty() {
+        return false;
+    }
     let mut previous = pairs.clone().next_back().map_or(0, |last| last[2]);
-    let mut bytes = Vec::with_capacity(pairs.len());
-    for pair in pairs {
-        let high = EXACT_NIBBLE[usize::from(pair[0])];
-        let low = EXACT_NIBBLE[usize::from(pair[2])];
-        if (high | low) > 0xf || pair[1] != (previous ^ pair[0]) || pair[3] != (pair[0] ^ pair[2]) {
-            return None;
+    for (pair, byte) in pairs.zip(out) {
+        let high = EXACT_NIBBLE[usize::from(pair[0] ^ OFFSET)];
+        let low = EXACT_NIBBLE[usize::from(pair[2] ^ OFFSET)];
+        if (high | low) > 0xf
+            || pair[1] ^ OFFSET != previous ^ pair[0]
+            || pair[3] ^ OFFSET != pair[0] ^ pair[2]
+        {
+            return false;
         }
-        bytes.push((high << 4) | low);
+        *byte = (high << 4) | low;
         previous = pair[2];
     }
-    Some(bytes)
+    true
 }
 
 fn decode_with_repair(points: &[u8]) -> Result<(Vec<u8>, Repairs), HoloError> {

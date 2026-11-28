@@ -14,7 +14,7 @@ use {
 type Error = Box<dyn std::error::Error>;
 const ROOT: &str = "holosol-rooted-archive-v1";
 const BASE: &str = "holosol-account-base-v1";
-const USAGE: &str = "usage: holosol-geyser-read MANIFEST | verify MANIFEST | records MANIFEST | transaction MANIFEST INDEX | account PUBKEY BASE [ROOT ...] | compact SOURCE_DIRECTORY NEW_VOLUME_DIRECTORY SLOT ... | verify-volume VOLUME_MANIFEST | expand VOLUME_MANIFEST NEW_OUTPUT_DIRECTORY";
+const USAGE: &str = "usage: holosol-geyser-read MANIFEST | verify MANIFEST | records MANIFEST | transaction MANIFEST INDEX | transaction VOLUME_MANIFEST SLOT INDEX | account PUBKEY BASE [ROOT_OR_VOLUME ...] | reframe CODEC SOURCE_DIRECTORY NEW_DIRECTORY SLOT ... | compact SOURCE_DIRECTORY NEW_VOLUME_DIRECTORY SLOT ... | verify-volume VOLUME_MANIFEST | expand VOLUME_MANIFEST NEW_OUTPUT_DIRECTORY";
 
 fn visit(
     path: &Path,
@@ -88,9 +88,18 @@ fn manifest(path: &str) -> Result<Value, Error> {
 
 fn account_at(key: Site, paths: &[String]) -> Result<Value, Error> {
     let mut latest: Option<((u64, u64), Record)> = None;
-    let mut parent: Option<(u64, String)> = None;
+    let mut parent: Option<(u64, Site)> = None;
     for path in paths {
         let value = manifest(path)?;
+        if value["format"] == archive::delta::FORMAT {
+            let predecessor = parent.ok_or("account reconstruction requires a startup base")?;
+            let (tip, update) = archive::delta::account_after(Path::new(path), key, predecessor)?;
+            if let Some(record @ Record::Account { slot, version, .. }) = update {
+                latest = Some(((slot, version), record));
+            }
+            parent = Some(tip);
+            continue;
+        }
         let slot = value["slot"].as_u64().ok_or("missing slot")?;
         let blockhash: Site = value["blockhash"]
             .as_str()
@@ -100,7 +109,7 @@ fn account_at(key: Site, paths: &[String]) -> Result<Value, Error> {
             if value["format"] != ROOT
                 || slot <= previous_slot
                 || value["parent_slot"].as_u64() != Some(previous_slot)
-                || value["parent_blockhash"].as_str() != Some(previous_hash.as_str())
+                || value["parent_blockhash"].as_str() != Some(&previous_hash.to_string())
             {
                 return Err("discontinuous rooted archive sequence".into());
             }
@@ -127,7 +136,7 @@ fn account_at(key: Site, paths: &[String]) -> Result<Value, Error> {
             }
             Ok(())
         })?;
-        parent = Some((slot, blockhash.to_string()));
+        parent = Some((slot, blockhash));
     }
     Ok(match latest {
         None | Some((_, Record::Account { balance: 0, .. })) => Value::Null,
@@ -139,6 +148,18 @@ fn read() -> Result<(), Error> {
     let args: Vec<_> = env::args().skip(1).collect();
     let mut out = io::stdout().lock();
     match args.as_slice() {
+        [cmd, codec, source, destination, slots @ ..] if cmd == "reframe" => {
+            let slots = slots
+                .iter()
+                .map(|s| s.parse())
+                .collect::<Result<Vec<u64>, _>>()?;
+            archive::delta::reframe(
+                Path::new(source),
+                &slots,
+                Path::new(destination),
+                codec.parse()?,
+            )?;
+        }
         [cmd, source, volume, slots @ ..] if cmd == "compact" => {
             let slots = slots
                 .iter()
@@ -178,6 +199,11 @@ fn read() -> Result<(), Error> {
                 writeln!(out)?;
                 Ok(())
             })?;
+        }
+        [cmd, volume, slot, index] if cmd == "transaction" => {
+            let wire =
+                archive::delta::transaction(Path::new(volume), slot.parse()?, index.parse()?)?;
+            out.write_all(&wire)?;
         }
         [cmd, path, index] if cmd == "transaction" => {
             let index: u64 = index.parse()?;

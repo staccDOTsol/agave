@@ -407,14 +407,17 @@ pub fn load_and_process_ledger(
             process_options.halt_at_slot,
         )
         .map_err(LoadAndProcessLedgerError::GeyserRootWitness)?;
-        let (metadata, status) = replay_notifiers.ok_or_else(|| {
-            LoadAndProcessLedgerError::GeyserRootWitness(std::io::Error::other(
-                "plugin does not provide Geyser replay notifiers",
-            ))
-        })?;
+        if geyser_plugin_active && replay_notifiers.is_none() {
+            return Err(LoadAndProcessLedgerError::GeyserRootWitness(
+                std::io::Error::other("plugin does not provide Geyser replay notifiers"),
+            ));
+        }
         process_options.witnessed_replay = Some(blockstore_processor::WitnessedReplay {
             roots: Arc::new(roots),
             notify: Arc::new(move |bank, entries| {
+                let Some((metadata, status)) = &replay_notifiers else {
+                    return;
+                };
                 let parent = bank
                     .parent()
                     .expect("verified replay child retains its parent before rooting");

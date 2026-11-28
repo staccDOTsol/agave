@@ -2,6 +2,20 @@
 
 This fork builds a Solana validator with a relational E8 archive and cumulative reference fees on outer program calls. The Holosol guide describes how client adoption can carry a consensus change, reproduces a fee calculation and explains what is live on mainnet. [Read the Holosol guide](holosol/README.md)
 
+## Mainnet measurements
+
+**4,190 finalized blocks in 15 minutes** · 2,006,260 signed transactions · one archive writer
+
+| Average validator CPU | Peak validator RSS | Hot archive growth |
+| ---: | ---: | ---: |
+| **2.08 cores** | **151.89 GiB** | **1.30 TB/day** |
+
+On 28 November 2026 the Frankfurt validator followed slots 475,100,508–475,104,697 with the stock in-memory accounts index and the compact E8 archive enabled. Its largest sampled archive lag was one slot. Disk growth projects the 13.56 GB of compressed file extents written during that window. Startup and leader duties have separate resource demands. [Live measurement method and hardware](holosol/README.md#what-the-archive-costs-on-mainnet)
+
+**Sealed history used 57–59% less disk** in two 64-root comparisons when each account was encoded relative to its previous value. Both sides used the same records, grouping, page codec and filesystem. [Matched storage measurements](holosol/geyser/README.md#sealing-finalized-history)
+
+**Full-bank startup took 72 min 45 s** with the stock index and original E8 archive. The startup pack holds 1.24 billion account records in 400.71 GB on disk. The compact-index sizing run uses mainnet snapshot 475,062,579 and captures its startup accounts. Its first 10,586 rooted successors took 37 min 38 s on mainnet. The minimum RAM and CPU for compact-index replay are still under measurement. [Run data and mainnet timing references](holosol/measurements/mainnet-2026-11-28.json)
+
 The mainnet-beta validator identity is `EimgziyPcdpPeQArPdAf1FBLh8G4Mtw8payWdEaXn7cv`. Its vote account is `MJnfCZPZFDjKVMDSiNAug4gdeURDM1CpJQtFyL23NL9`. The vote account has a registered BLS key and was created with 0% staking-reward commission. [Validator identity](https://explorer.solana.com/address/EimgziyPcdpPeQArPdAf1FBLh8G4Mtw8payWdEaXn7cv) · [Vote account and delegation target](https://explorer.solana.com/address/MJnfCZPZFDjKVMDSiNAug4gdeURDM1CpJQtFyL23NL9)
 
 <p align="center">

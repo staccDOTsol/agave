@@ -27,9 +27,30 @@ During catch-up, replay outran the original collector's 512-bank memory limit. A
 
 The replacement collector spills pending indexes to disk and retains rooted banks until their transaction and block callbacks arrive. It took over on the running validator at slot 475,077,937. At 20:34 UTC the highest archive manifest matched the public finalized tip at slot 475,089,690. A separate range check found a pack for all 11,742 canonical roots through 475,089,682. A historical repair needs an earlier bank, the original ledger data and a replay whose resulting banks match the original finalized hashes. A transaction list alone cannot establish all changed account bytes. [Geyser format and durability](geyser/README.md)
 
+Frankfurt switched to a single compact archive writer at **21:12 UTC**. The old and new writers observed the same validator during the handover. Both covered all 664 canonical roots from 475,099,648 through 475,100,311. The first 64 produced byte-identical root manifests and decoded to the same 85,258 changed accounts and 19,515 signed transactions. The previous writer was then unloaded. At that point the validator, compact archive and independent finalized tip all reported slot 475,100,320. Transaction 146 of slot 475,099,711 also matched the public transaction when read directly from a sealed volume. [Sample mainnet transaction](https://explorer.solana.com/tx/2DRp5orPgxUVkjogv5eDopjqrH65SVhF1pZiRp3mdfHNkg7XRPrn8mfbVfoDrga14RruJxgGnLzytTT7WnSJiyZB)
+
+An earlier native restart left one additional missing root, **475,095,603**, before the compact writer was introduced. The original collector had published through 475,095,602 and the restarted one first published 475,095,604 with 475,095,603 as its parent. The node retained the native ledger segment and bank hash witnesses needed to check a replay of that slot. The historical gap remains open until its recovered records pass verification.
+
 ### What the archive costs on mainnet
 
-For 15 minutes on 28 November 2026 the Frankfurt node replayed 4,194 slots with the archive enabled. The local root advanced from 475,091,399 to 475,095,593. All 46 health samples passed, and the newest archive manifest stayed within two slots of the local finalized root. Process CPU averaged 1.90 cores and median process RSS was 152.32 GiB. This window covered steady replay. Cold restore, catch-up and a scheduled leader slot have different resource demands.
+The Frankfurt host has a 24-core AMD Threadripper PRO 7965WX and 512 GiB of installed RAM. With the stock in-memory index and original E8 archive enabled, its first successful restore loaded the full snapshot at slot 474,987,563 and the incremental at 475,056,179. The frozen bank appeared **72 min 45 s** after the snapshot load started. Native metrics attributed 98.69 s to unpacking the full snapshot, 2.46 s to unpacking the incremental and 4,262.69 s to rebuilding the bank. The startup archive contains 1,243,311,224 callbacks, including older versions. Its 491.68 GB of records became a 2.12 TB E8 file occupying **400.71 GB of physical Btrfs extents**. The hot archive rate below measures subsequent finalized history. [Node measurements and timing endpoints](measurements/mainnet-2026-11-28.json)
+
+On 28 November 2026 the Frankfurt validator archived **4,190 finalized mainnet blocks in 15 minutes** with compact E8, including 2,006,260 signed transactions and 6,437,147 changed-account records. Both windows cover replay at the live tip and include Geyser in the validator’s CPU usage. The independent historical replay was idle. Cold restore, catch-up and local leader duties require separate measurements.
+
+| Live measurement | Original E8 | Compact E8 |
+| --- | ---: | ---: |
+| UTC window | 20:40:28–20:55:28 | 21:12:58–21:27:58 |
+| First and last sampled block | 475,091,400–475,095,593 | 475,100,508–475,104,697 |
+| Finalized blocks archived | 4,190 | 4,190 |
+| Average CPU cores | 1.90 | 2.08 |
+| Median validator RSS | 152.32 GiB | 151.09 GiB |
+| Largest sampled archive lag behind the local finalized slot | 2 slots | 1 slot |
+| Physical archive file extents | 16,309,199,771 bytes | 13,563,462,673 bytes |
+| Daily archive growth at the observed rate | 1.566 TB | 1.302 TB |
+
+Each window passed all 46 health checks. The compact interval peaked at **151.89 GiB RSS** and **3.11 CPU cores** averaged over its busiest 20-second sample. Native validator UDP traffic averaged 84.24 Mb/s inbound and 18.69 Mb/s outbound. During the handover both writers captured the **same 664 roots** with 920,135 changed-account records and 213,816 signed transactions. Those files occupied 2,462,586,879 bytes with original E8 and 1,895,679,999 bytes with compact E8, a **23.02% reduction** on identical records.
+
+For each interval, `getBlocks` at finalized commitment identified the produced slots. `compsize -b` measured each slot’s observation manifest, archive manifest and referenced pack on Btrfs. The compact window added 12,570 such files. The whole mount grew by 15.69 GB while those files occupied 13.56 GB. With **4.87 TB free**, the compact file rate projects **3.74 days** of additional history at that traffic level. Filesystem metadata, other data sharing the mount and changes in transaction and account traffic affect the available retention time.
 
 The live Agave accounts index held **1,238,257,603 entries** entirely in memory. Its internal estimator reported **125.35 GiB**. This is part of the running validator’s memory footprint. Changing the archive encoding can reduce NVMe traffic and archive retention cost while the index still sets much of the machine’s RAM requirement. A lower hardware tier needs a successful full restore, sustained catch-up, timely voting and block production on that tier. [Agave accounts index](../accounts-db/src/accounts_index) · [Operator hardware baseline](https://docs.anza.xyz/operations/requirements)
 

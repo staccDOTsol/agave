@@ -103,15 +103,36 @@ fn ring(record: &[u8]) -> Vec<u8> {
 
 /// Reads a ring back. `None` if it is beyond repair or its checksum fails.
 fn unring(stored: &[u8], repairs: &mut e8::Repairs) -> Option<Vec<u8>> {
-    let points: Vec<u8> = stored.iter().map(|byte| byte ^ OFFSET).collect();
-    let (mut record, ring) = e8::decode(&points).ok()?;
-    let check = record.split_off(record.len().checked_sub(CHECK)?);
-    if crc16(&record).to_be_bytes() != check[..] {
+    let mut record = vec![0; stored.len() / EXPANSION];
+    if !unring_into(stored, &mut record, repairs) {
         return None;
     }
-    repairs.corrected += ring.corrected;
-    repairs.rebuilt += ring.rebuilt;
+    record.truncate(record.len() - CHECK);
     Some(record)
+}
+
+fn unring_into(stored: &[u8], record: &mut [u8], repairs: &mut e8::Repairs) -> bool {
+    let Some(len) = record.len().checked_sub(CHECK) else {
+        return false;
+    };
+    let mut fixed = e8::Repairs::default();
+    if !e8::decode_clean_into::<OFFSET>(stored, record) {
+        let points: Vec<u8> = stored.iter().map(|byte| byte ^ OFFSET).collect();
+        let Ok((bytes, ring)) = e8::decode(&points) else {
+            return false;
+        };
+        if bytes.len() != record.len() {
+            return false;
+        }
+        record.copy_from_slice(&bytes);
+        fixed = ring;
+    }
+    if crc16(&record[..len]).to_be_bytes() != record[len..] {
+        return false;
+    }
+    repairs.corrected += fixed.corrected;
+    repairs.rebuilt += fixed.rebuilt;
+    true
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -310,39 +331,58 @@ pub fn decode(stored: &[u8]) -> Result<(Vec<u8>, Healed), FileError> {
         return Err(FileError::Length);
     }
 
-    // Every group's rings as they read back, in the group's own order.
+    // The sum ring of each group follows all its data rings. Scatter data directly
+    // to its logical offset and keep only the missing position until the sum arrives.
+    #[derive(Clone, Copy)]
+    enum Missing {
+        None,
+        One(usize),
+        Multiple,
+    }
     let groups = records.div_ceil(header.group);
-    let mut read: Vec<Vec<Option<Vec<u8>>>> = (0..groups)
-        .map(|index| vec![None; header.group.min(records - index * header.group) + 1])
-        .collect();
+    let mut missing = vec![Missing::None; groups];
+    let mut lost_group: Option<usize> = None;
+    let mut payload = vec![0; records * header.record];
+    let mut scratch = vec![0; header.record + CHECK];
     let body = stored[HEADER_RING..len - HEADER_RING].chunks_exact(header.ring());
     for ((index, place), ring) in order(records, header.group).into_iter().zip(body) {
-        read[index][place] = unring(ring, &mut points);
-    }
-
-    let mut payload = Vec::with_capacity(records * header.record);
-    for (index, mut rings) in read.into_iter().enumerate() {
-        let sum = rings.pop().flatten();
-        let lost: Vec<usize> = (0..rings.len())
-            .filter(|place| rings[*place].is_none())
-            .collect();
-        match (lost.as_slice(), sum) {
-            ([], Some(_)) => {}
-            ([], None) => healed.spares += 1,
-            // The lost ring is the sum of its group, less every ring that
-            // survived.
-            (&[place], Some(mut sum)) => {
-                for record in rings.iter().flatten() {
-                    for (sum, byte) in sum.iter_mut().zip(record) {
+        let group_start = index * header.group;
+        let count = header.group.min(records - group_start);
+        let readable = unring_into(ring, &mut scratch, &mut points);
+        let data = &mut scratch[..header.record];
+        if place < count {
+            if readable {
+                let start = (group_start + place) * header.record;
+                payload[start..start + header.record].copy_from_slice(data);
+            } else {
+                missing[index] = match missing[index] {
+                    Missing::None => Missing::One(place),
+                    _ => Missing::Multiple,
+                };
+            }
+            continue;
+        }
+        match (missing[index], readable) {
+            (Missing::None, true) => {}
+            (Missing::None, false) => healed.spares += 1,
+            (Missing::One(place), true) => {
+                let start = group_start * header.record;
+                let group_data = &mut payload[start..start + count * header.record];
+                // The missing record is still all zeroes.
+                for sibling in group_data.chunks_exact(header.record) {
+                    for (sum, byte) in data.iter_mut().zip(sibling) {
                         *sum ^= byte;
                     }
                 }
-                rings[place] = Some(sum);
+                let offset = place * header.record;
+                group_data[offset..offset + header.record].copy_from_slice(data);
                 healed.rings += 1;
             }
-            _ => return Err(FileError::Lost(index)),
+            _ => lost_group = Some(lost_group.map_or(index, |old| old.min(index))),
         }
-        payload.extend(rings.into_iter().flatten().flatten());
+    }
+    if let Some(index) = lost_group {
+        return Err(FileError::Lost(index));
     }
     payload.truncate(header.len);
     if *blake3::hash(&payload).as_bytes() != header.hash {

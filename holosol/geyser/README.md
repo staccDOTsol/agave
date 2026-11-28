@@ -72,12 +72,15 @@ python3 holosol/geyser/tests/snapshot.py \
 
 For each final account write, the encoder uses the previous value of the same public key in the volume. It XORs the bytes over their shared length and copies the remainder of the new value. The decoder reconstructs the new value before recording it as the next reference. A deterministic 64 MiB accounting budget charges value bytes and per-key overhead. Least-recently-used entries are evicted. Signed transaction wires and account metadata keep their original bytes and order. The resulting stream goes through the independent repairable E8-LZ4 page writer.
 
-Sealing reads and verifies each source pack and rereads the volume before publishing its descriptor. Verification recomputes the logical pack hash for every root. Expansion reconstructs the original encoding and original manifest bytes in a separate directory, then publishes that directory after verification. Reads that require only one root can require decoding earlier roots in its volume. The numeric endpoints in the filename identify the range.
+Sealing reads and verifies each source pack and rereads the volume before publishing its descriptor. Verification recomputes the logical pack hash for every root. Expansion reconstructs the original encoding and original manifest bytes in a separate directory, then publishes that directory after verification. The transaction command can return one signed wire directly from a volume. It retains the selected wire in memory while verifying every root and the enclosing stream, so a historical lookup needs no expanded copy on disk. The numeric endpoints in the filename identify the range.
+
+The account command accepts a startup base followed by any parent-linked combination of individual roots and whole volumes. It checks the first embedded parent against the preceding slot and blockhash, reconstructs the requested account’s last write, and verifies every root in each volume. A volume with no write to that key preserves its previous state. A zero-lamport write removes it. The reported state is at the end of the last supplied input. Across the two mainnet ranges below, ten account queries matched independent scans of the original per-root packs, including a 4,236,440-byte value, accounts written in all 64 roots, deletions and absent writes. A loopback validator also reproduced the clock and an unchanged 1,024-byte account using a startup base, a hot root, a volume and another hot root in sequence.
 
 ```sh
 reader=holosol-geyser-read
 volume=$("$reader" compact "$ARCHIVE" "$COLD" {475089180..475089243})
 "$reader" verify-volume "$volume"
+"$reader" transaction "$volume" 475089243 0 > transaction.bin
 "$reader" expand "$volume" "$RESTORED"
 "$reader" verify "$RESTORED/archive-475089243.holo"
 ```
@@ -88,6 +91,10 @@ Two trials used disjoint 64-root intervals on the Frankfurt Btrfs archive. The c
 | --- | ---: | ---: | ---: |
 | 475,089,180–475,089,243 | 207,236,690 | 63,648,317 | 69.3% |
 | 475,099,648–475,099,711 | 225,349,349 | 74,207,803 | 67.1% |
+
+To isolate the effect of representing an account relative to its earlier value, a second comparison kept the root grouping, embedded manifests, page codec and Btrfs mount identical. For slots 475,089,180–243, a single E8-LZ4 pack containing complete account values occupied **155,967,488** physical bytes. Using the previous value of each key brought the data pack to **63,647,744 bytes**, a **59.2% reduction**. The second interval went from **171,577,344** to **74,207,232 bytes**, a **56.8% reduction**. These four counts exclude the small volume descriptor. With only filesystem compression on the same two framed streams, the corresponding savings were 18.1% and 32.8%. The page codec and the filesystem therefore affect how much of the repeated data turns into disk savings.
+
+The reader decodes interleaved E8 data directly to logical offsets and uses one scratch buffer for repair. Six warm-cache rounds over the 449,610,481 native bytes from slots 475,099,648–711 alternated the old and new readers on one logical CPU. Median verification throughput rose from **225 to 374 MiB/s** for the legacy pages and **587 to 767 MiB/s** for compact pages. All timed rounds had zero block reads and zero major faults. Across 2,000 deterministic damage cases, the two decoders agreed on recovered bytes, repair counters and unrecoverable errors. These timings measure historical reads from cache. Disk-bound queries and live block replay have different costs.
 
 The operation writes a separate volume and preserves the source files. Retention cost depends on how many hot packs an operator keeps alongside their sealed history. A volume preserves the banks supplied to it. The original startup base and every intermediate parent are still needed for account reconstruction across longer intervals.
 
@@ -111,6 +118,19 @@ python3 holosol/geyser/verify_replayed_archive.py \
 ```
 
 For the second command include the independently observed canonical `blockhash` in every witness row, including the base. The first command uses the native bank replay, verifies each frozen bank hash and delivers the normal Geyser transaction, account, block metadata and root notifications. The second checks each staged archive's blockhash and parent, reads all account and transaction records, checks the pack digest, and compares encoded bytes against each surviving original manifest and pack. Its JSON report lists missing originals with validated staged replacements. Both commands leave publication to the archive operator.
+
+For a repeatable comparison, add `--write-witnessed-checkpoint "$RECOVERY_LEDGER/checkpoint-snapshots/snapshots"` to the first command. At the witnessed halt the ledger tool flushes the frozen bank, writes its native fastboot state and retains its storage files. Make a filesystem snapshot or copy of the entire recovery ledger for each run. Give each copy its own writable accounts and index paths. Agave discovers the snapshot from its original archive directory and opens the retained account files from the copy. The witness must cover this checkpoint through the new halt.
+
+```sh
+agave-ledger-tool --ledger "$CLONE" verify \
+  --use-snapshot-archives-at-startup never \
+  --full-snapshot-archive-path "$FULL_SNAPSHOTS" \
+  --snapshots "$CLONE/checkpoint-snapshots" \
+  --accounts "$CLONE/ledger_tool/accounts" \
+  --halt-at-slot "$NEXT_ROOT" --geyser-root-witness "$WITNESS_JSONL" --print-bank-hash
+```
+
+Add `--geyser-plugin-config` to capture the same successor banks during a second run. Both runs check every frozen bank against the same witness. To recover the original plain E8 layout from an E8-LZ4 capture, run `holosol-geyser-read reframe e8 SOURCE NEW_DIRECTORY SLOT ...` with the witnessed parent-linked roots, then give the new directory to `verify_replayed_archive.py`. Reframing validates every source pack's decoded length and BLAKE3 hash, preserves both encoded manifests, and publishes all selected roots together. On mainnet slots 475,099,648–711 it reproduced 1,939,906,144 bytes of original E8 packs across 19,515 signed transactions and 85,258 changed-account records.
 
 Run the end-to-end loopback fixture with the matching checkout's binaries. It captures live rooted transactions and accounts, restores the cluster's stock snapshot into a separate ledger, withholds an original manifest from the comparison set and checks its recovered bytes against the original.
 

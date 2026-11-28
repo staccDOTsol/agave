@@ -1732,8 +1732,13 @@ fn main() {
                     .long("geyser-root-witness")
                     .takes_value(true)
                     .value_name("JSONL")
-                    .requires("geyser_plugin_config")
-                    .help("Replay only this independently rooted parent/slot/bank-hash chain, verify each frozen bank, and notify Geyser of its block metadata and root"))
+                    .help("Replay this independently rooted parent/slot/bank-hash chain and notify any configured Geyser plugin after checking each frozen bank"))
+                .arg(Arg::with_name("write_witnessed_checkpoint")
+                    .long("write-witnessed-checkpoint")
+                    .takes_value(true)
+                    .value_name("BANK_SNAPSHOTS_DIR")
+                    .requires_all(&["geyser_root_witness", "halt_at_slot"])
+                    .help("Write a native fastboot checkpoint of the verified final root and retain its account storage files"))
                 .arg(&log_messages_bytes_limit_arg)
                 .arg(
                     Arg::with_name("skip_poh_verify")
@@ -2436,14 +2441,53 @@ fn main() {
                         arg_matches,
                         get_access_type(&process_options),
                     );
-                    let LoadAndProcessLedgerOutput { bank_forks, .. } =
-                        load_and_process_ledger_or_exit(
-                            arg_matches,
-                            &genesis_config,
-                            Arc::new(blockstore),
-                            process_options,
-                            transaction_status_sender,
+                    let LoadAndProcessLedgerOutput {
+                        bank_forks,
+                        accounts_background_service,
+                        ..
+                    } = load_and_process_ledger_or_exit(
+                        arg_matches,
+                        &genesis_config,
+                        Arc::new(blockstore),
+                        process_options,
+                        transaction_status_sender,
+                    );
+
+                    if let Some(directory) = arg_matches.value_of("write_witnessed_checkpoint") {
+                        accounts_background_service
+                            .join()
+                            .expect("join accounts background service");
+                        let root = bank_forks.read().unwrap().root_bank();
+                        let halt_slot = value_t_or_exit!(arg_matches, "halt_at_slot", Slot);
+                        assert_eq!(
+                            root.slot(),
+                            halt_slot,
+                            "checkpoint must be the witnessed final root"
                         );
+                        assert!(root.is_frozen() && root.block_id().is_some());
+                        root.force_flush_accounts_cache();
+                        let package = solana_runtime::snapshot_package::SnapshotPackage::new(
+                            agave_snapshots::SnapshotKind::Fastboot,
+                            &root,
+                            root.get_snapshot_storages(None),
+                            root.status_cache.read().unwrap().root_slot_deltas(),
+                        );
+                        solana_runtime::snapshot_utils::serialize_snapshot(
+                            directory,
+                            SnapshotVersion::default(),
+                            package.bank_snapshot_package,
+                            &package.snapshot_storages,
+                            true,
+                            &package.startup_hints,
+                            &Default::default(),
+                        )
+                        .expect("persist all native storages and final fastboot marker");
+                        info!(
+                            "Wrote witnessed fastboot checkpoint for root {} hash {}",
+                            root.slot(),
+                            root.hash()
+                        );
+                    }
 
                     let working_bank = bank_forks.read().unwrap().working_bank();
                     if print_accounts_stats {
