@@ -621,6 +621,16 @@
     }
   },
   "compact_bank_index_growth": {
+    "row_payload_and_offset_bytes": 56,
+    "lower_bound_crossings": [
+      {
+        "threshold_GiB": 32,
+        "utc": "2026-11-28T22:40:33.669370+00:00",
+        "entries": 615639214,
+        "minimum_payload_bytes": 34475795984,
+        "native_allocated_bytes": 39331703552
+      }
+    ],
     "method": "First native accounts_index_startup counter crossing each 100 million compact entries. Bin allocation includes full keys, values, row capacity and hash table capacity. Cgroup memory and scanned storage slots use the nearest timestamps, with offsets shown. File memory includes reclaimable Linux page cache. Temporary archive bytes are apparent length.",
     "samples": [
       {
@@ -676,8 +686,63 @@
         "hard_limit_events": 0,
         "oom_kills": 0,
         "temporary_archive_apparent_bytes": 189418651984
+      },
+      {
+        "utc": "2026-11-28T22:34:03.628481+00:00",
+        "compact_entries": 402756430,
+        "compact_allocated_bytes": 24231203840,
+        "allocated_bytes_per_entry": 60.163,
+        "scanned_storage_slots": 163014,
+        "input_storage_slots": 506103,
+        "storage_sample_offset_s": 0.083,
+        "cgroup_offset_s": 0.617,
+        "cgroup_charge_bytes": 171791462400,
+        "anonymous_bytes": 25842593792,
+        "file_bytes": 143671758848,
+        "kernel_bytes": 2275897344,
+        "swap_bytes": 0,
+        "hard_limit_events": 0,
+        "oom_kills": 0,
+        "temporary_archive_apparent_bytes": 255459501944
+      },
+      {
+        "utc": "2026-11-28T22:37:03.646700+00:00",
+        "compact_entries": 500546454,
+        "compact_allocated_bytes": 33757078784,
+        "allocated_bytes_per_entry": 67.44,
+        "scanned_storage_slots": 202718,
+        "input_storage_slots": 506103,
+        "storage_sample_offset_s": 0.089,
+        "cgroup_offset_s": 0.45,
+        "cgroup_charge_bytes": 171794759680,
+        "anonymous_bytes": 35518787584,
+        "file_bytes": 133832323072,
+        "kernel_bytes": 2442731520,
+        "swap_bytes": 0,
+        "hard_limit_events": 0,
+        "oom_kills": 0,
+        "temporary_archive_apparent_bytes": 321073904504
+      },
+      {
+        "utc": "2026-11-28T22:40:13.668432+00:00",
+        "compact_entries": 604615240,
+        "compact_allocated_bytes": 38802583424,
+        "allocated_bytes_per_entry": 64.177,
+        "scanned_storage_slots": 245653,
+        "input_storage_slots": 506103,
+        "storage_sample_offset_s": 0.141,
+        "cgroup_offset_s": 0.297,
+        "cgroup_charge_bytes": 170442776576,
+        "anonymous_bytes": 40674484224,
+        "file_bytes": 127157673984,
+        "kernel_bytes": 2607091712,
+        "swap_bytes": 0,
+        "hard_limit_events": 0,
+        "oom_kills": 0,
+        "temporary_archive_apparent_bytes": 386590672160
       }
-    ]
+    ],
+    "lower_bound_method": "Per occupied entry on the pinned 64-bit build: 32-byte full public key, 8-byte slot, 8-byte native AccountInfo and 8-byte hash-table row offset. All four are populated per resident entry. The lower bound excludes hash controls, unused capacity, allocator metadata, native Bank state and file cache. Each crossing uses the first logged native entry count above its threshold. This is a representation limit, independent of a completed capped run."
   },
   "compact_hot_retention_16384_roots": {
     "archive_generation": "capture-compact-70932364ee7b",
