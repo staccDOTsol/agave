@@ -2,7 +2,8 @@ use {
     super::{
         DiskIndexValue, IndexValue, ReclaimsSlotList, SlotList, SlotListItem, UpsertReclaim,
         account_map_entry::{
-            AccountMapEntry, AccountMapEntryMeta, PreAllocatedAccountMapEntry, SlotListWriteGuard,
+            AccountMapEntry, AccountMapEntryMeta, PreAllocatedAccountMapEntry, SlotListReadGuard,
+            SlotListWriteGuard,
         },
         bucket_map_holder::{Age, AtomicAge, BucketMapHolder},
         compact::{BackingBin, CompactBin},
@@ -281,6 +282,23 @@ impl<T: IndexValue, U: DiskIndexValue + From<T> + Into<T>> InMemAccountsIndex<T,
         entry.set_age(self.storage.future_age_to_flush(is_cached));
     }
 
+    /// A read-only caller cannot promote or modify a cold value. A held hot-bin
+    /// read lock excludes insertion, deletion and relocation of that cold key
+    /// while the callback pins the referenced storage.
+    pub(super) fn with_read_only_slots<R>(
+        &self,
+        key: &Pubkey,
+        f: impl FnOnce(Option<SlotListReadGuard<'_, T>>) -> R,
+    ) -> R {
+        let map = self.map_internal.read().unwrap();
+        if let Some(entry) = map.get(key) {
+            self.set_age_to_future(entry, false);
+            return f(Some(entry.slot_list_read_lock()));
+        }
+        let cold = self.load_account_entry_from_disk(key);
+        f(cold.as_ref().map(AccountMapEntry::slot_list_read_lock))
+    }
+
     /// lookup 'pubkey' in index (in_mem or disk).
     /// call 'callback' whether found or not
     pub(super) fn get_internal_inner<RT>(
@@ -295,7 +313,11 @@ impl<T: IndexValue, U: DiskIndexValue + From<T> + Into<T>> InMemAccountsIndex<T,
             } else {
                 // not in cache, look on disk
                 let stats = self.stats();
-                if self.load_from_disk(pubkey).is_none() {
+                // Compact reads take the map lock before touching the backing once.
+                // Disk misses avoid taking a writer lock for an absent address.
+                if self.bucket.is_none()
+                    || (!self.storage.compact && self.load_from_disk(pubkey).is_none())
+                {
                     return callback(None).1;
                 }
                 let mut map = self.map_internal.write().unwrap();
@@ -470,16 +492,9 @@ impl<T: IndexValue, U: DiskIndexValue + From<T> + Into<T>> InMemAccountsIndex<T,
         }
     }
 
-    /// Write `(slot, account_info)` to the disk index, then under the slot list read lock
-    /// verify the in-mem entry still matches; if so, clear the dirty flag so the entry
-    /// is eligible for eviction without waiting for the background flush.
-    ///
-    /// We hold the slot list read lock during the equality check to prevent concurrent
-    /// modifications from invalidating our check between the disk write and the dirty-clear.
-    /// Any concurrent upsert that modifies the slot list must hold the write lock, so it
-    /// cannot proceed until we release. If it ran before us the check will fail and we leave
-    /// the entry dirty for the next write to clean up; if it runs after, it will re-dirty
-    /// the now-clean entry and call write_through itself.
+    /// Publish only the current singleton. Bin and slot-list guards remain held
+    /// through the backing write so that deletion, relocation and competing
+    /// writes cannot invalidate a clean entry.
     fn write_through(&self, pubkey: &Pubkey, slot: Slot, account_info: T) {
         let backing = self.bucket.as_ref().unwrap();
         self.get_only_in_mem(pubkey, false, |entry| {
@@ -820,6 +835,23 @@ impl<T: IndexValue, U: DiskIndexValue + From<T> + Into<T>> InMemAccountsIndex<T,
         assert!(self.storage.get_startup());
         assert!(self.bucket.is_some());
 
+        if let Some(BackingBin::Compact(cold)) = &self.bucket {
+            // Startup callers partition each storage by bin. Publish its singleton rows
+            // directly. A second occurrence retains both versions for native cleanup.
+            let mut duplicates = self.startup_info.duplicates.lock().unwrap();
+            let mut cold = cold.write().unwrap();
+            let mut count = 0;
+            for (key, info) in items {
+                if let Some((old_slot, _)) = cold.insert(key, (slot, info.into()), false) {
+                    duplicates.duplicates_put_on_disk.insert((old_slot, key));
+                    duplicates.duplicates.push((slot, key, info));
+                } else {
+                    count += 1;
+                }
+            }
+            self.stats().inc_insert_count(count);
+            return;
+        }
         let mut insert = self.startup_info.insert.lock().unwrap();
         let m = Measure::start("copy");
         insert.extend(items.map(|(k, v)| (k, (slot, v.into()))));
@@ -1618,6 +1650,85 @@ mod tests {
         });
 
         assert!(callback_called);
+    }
+
+    #[test]
+    fn compact_lookup_and_delete_are_linearized_at_promotion() {
+        use std::{sync::mpsc, thread};
+        let holder = Arc::new(BucketMapHolder::new(
+            2,
+            &AccountsIndexConfig {
+                index_limit: IndexLimit::Compact,
+                ..Default::default()
+            },
+            1,
+        ));
+        let bin = InMemAccountsIndex::<u64, u64>::new(&holder, 0, None);
+        let key = Pubkey::new_unique();
+        bin.bucket.as_ref().unwrap().write(&key, (8, 9));
+        let (seen, inside) = mpsc::sync_channel(0);
+        let (attempted, deleting) = mpsc::sync_channel(0);
+        thread::scope(|threads| {
+            let bin_ref = &bin;
+            threads.spawn(move || {
+                bin_ref.get_internal_inner(&key, |entry| {
+                    assert_eq!(&*entry.unwrap().slot_list_read_lock(), &[(8, 9)]);
+                    seen.send(()).unwrap();
+                    deleting.recv().unwrap();
+                    // Deletion must wait until this promotion has committed.
+                    (true, ())
+                })
+            });
+            let bin_ref = &bin;
+            threads.spawn(move || {
+                inside.recv().unwrap();
+                assert!(bin_ref.map_internal.try_write().is_err());
+                attempted.send(()).unwrap();
+                let mut reclaims = Vec::new();
+                bin_ref.delete(&key, &mut reclaims);
+                assert_eq!(reclaims, [(8, 9)]);
+            });
+        });
+        assert!(!bin.get_internal_inner(&key, |entry| (true, entry.is_some())));
+        assert!(bin.bucket.as_ref().unwrap().read_value(&key).is_none());
+    }
+
+    #[test]
+    fn compact_cold_callback_promotion_and_delayed_writes() {
+        let holder = Arc::new(BucketMapHolder::new(
+            2,
+            &AccountsIndexConfig {
+                index_limit: IndexLimit::Compact,
+                ..Default::default()
+            },
+            1,
+        ));
+        let bin = InMemAccountsIndex::<u64, u64>::new(&holder, 0, None);
+        let key = Pubkey::new_unique();
+        let backing = bin.bucket.as_ref().unwrap();
+        backing.write(&key, (1, 11));
+        bin.get_internal_inner(&key, |entry| {
+            let entry = entry.unwrap();
+            entry.slot_list_write_lock().push((2, 22));
+            entry.mark_dirty();
+            (false, ())
+        });
+        // A mutating callback is retained even when it did not request caching.
+        assert_eq!(
+            bin.get_only_in_mem(&key, false, |e| e.unwrap().slot_list_lock_read_len()),
+            2
+        );
+        bin.try_write_through(&key);
+        assert_eq!(&backing.read_value(&key).unwrap()[..], &[(1, 11)]);
+        bin.slot_list_mut(&key, |slots| slots.retain_and_count(|(slot, _)| *slot == 2));
+        bin.try_write_through(&key);
+        bin.write_through(&key, 1, 11);
+        assert_eq!(&backing.read_value(&key).unwrap()[..], &[(2, 22)]);
+        let mut reclaims = Vec::new();
+        bin.delete(&key, &mut reclaims);
+        bin.write_through(&key, 2, 22);
+        assert_eq!(reclaims, [(2, 22)]);
+        assert!(backing.read_value(&key).is_none());
     }
 
     #[test]

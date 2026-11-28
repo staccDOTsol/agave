@@ -215,7 +215,9 @@ impl<T: IndexValue, U: DiskIndexValue + From<T> + Into<T>> BucketMapHolder<T, U>
     /// return when the bg threads have reached an 'idle' state
     pub fn wait_for_idle(&self) {
         assert!(self.get_startup());
-        if !self.has_backing_index() {
+        // Resident compact startup inserts synchronously; only disk mode has
+        // pending insert batches for the background flushers.
+        if !self.is_disk_index_enabled() {
             return;
         }
 

@@ -237,10 +237,10 @@ mod tests {
         assert_eq!(rows.keys(), keys);
     }
 
-    fn index(limit: IndexLimit) -> AccountsIndex<AccountInfo, AccountInfo> {
+    fn index(limit: IndexLimit, bins: usize) -> AccountsIndex<AccountInfo, AccountInfo> {
         AccountsIndex::new(
             &AccountsIndexConfig {
-                bins: Some(2),
+                bins: Some(bins),
                 num_flush_threads: NonZeroUsize::new(1),
                 index_limit: limit,
                 ..Default::default()
@@ -275,7 +275,7 @@ mod tests {
         let mut results = Vec::new();
         for limit in [IndexLimit::InMemOnly, IndexLimit::Compact] {
             let compact = matches!(limit, IndexLimit::Compact);
-            let idx = index(limit);
+            let idx = index(limit, 2);
             idx.set_startup(Startup::Startup);
             for (slot, count) in [(100, keys.len()), (101, 128)] {
                 let mut records = keys[..count]
@@ -357,7 +357,8 @@ mod tests {
             _ => panic!("set HOLOSOL_NATIVE_INDEX_MODE to unlimited or compact"),
         };
         let compact = matches!(limit, IndexLimit::Compact);
-        let idx = index(limit);
+        let bins = env::var("HOLOSOL_NATIVE_INDEX_BINS").map_or(2, |s| s.parse().unwrap());
+        let idx = index(limit, bins);
         let start = Instant::now();
         idx.set_startup(Startup::Startup);
         for (&slot, batch) in &batches {
@@ -376,20 +377,22 @@ mod tests {
             .iter()
             .map(|b| b.compact_allocation().0)
             .sum();
-        let start = Instant::now();
         let mut count = 0;
+        let ancestors =
+            crate::ancestors::Ancestors::from(vec![*batches.last_key_value().unwrap().0]);
+        let start = Instant::now();
         for (&slot, batch) in &batches {
             for (key, info) in batch {
-                idx.get_and_then(key, |e| {
-                    assert_eq!(&*e.unwrap().slot_list_read_lock(), &[(slot, *info)]);
-                    (false, ())
+                let value = idx.get_with_and_then(key, &ancestors, false, |location| {
+                    (location.slot(), location.info())
                 });
+                assert_eq!(value, Some((slot, *info)));
                 count += 1;
             }
         }
         let lookup_ns = start.elapsed().as_nanos();
         println!(
-            "compact={compact} keys={count} cold={cold_count} allocated_bytes={allocation} bytes_per_key={:.3} startup_ms={startup_ms} lookup_ns_per_key={:.1}",
+            "compact={compact} bins={bins} keys={count} cold={cold_count} allocated_bytes={allocation} bytes_per_key={:.3} startup_ms={startup_ms} lookup_ns_per_key={:.1}",
             allocation as f64 / count as f64,
             lookup_ns as f64 / count as f64
         );

@@ -1,7 +1,7 @@
 pub(crate) mod account_map_entry;
 mod accounts_index_storage;
-mod compact;
 mod bucket_map_holder;
+mod compact;
 pub(crate) mod in_mem_accounts_index;
 mod iter;
 mod secondary;
@@ -281,6 +281,13 @@ impl<T: IndexValue, U: DiskIndexValue + From<T> + Into<T>> AccountsIndex<T, U> {
         callback: impl FnOnce(LockedSlotListItem<'_, T>) -> R,
     ) -> Option<R> {
         let max_root = ancestors.min_slot();
+        if self.storage.storage.compact && !should_add_to_in_mem_cache {
+            return self.get_bin(pubkey).with_read_only_slots(pubkey, |slots| {
+                let slots = slots?;
+                let index = self.latest_slot(Some(ancestors), &slots, max_root)?;
+                Some(callback(slots.locked_item(index)))
+            });
+        }
         self.get_and_then(pubkey, |entry| {
             let callback_result = entry.and_then(|entry| {
                 self.get_account_info_with_and_then(entry, Some(ancestors), max_root, callback)
