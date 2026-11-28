@@ -14,7 +14,7 @@ use {
 type Error = Box<dyn std::error::Error>;
 const ROOT: &str = "holosol-rooted-archive-v1";
 const BASE: &str = "holosol-account-base-v1";
-const USAGE: &str = "usage: holosol-geyser-read MANIFEST | verify MANIFEST | records MANIFEST | transaction MANIFEST INDEX | transaction VOLUME_MANIFEST SLOT INDEX | account PUBKEY BASE [ROOT_OR_VOLUME ...] | compact SOURCE_DIRECTORY NEW_VOLUME_DIRECTORY SLOT ... | verify-volume VOLUME_MANIFEST | expand VOLUME_MANIFEST NEW_OUTPUT_DIRECTORY";
+const USAGE: &str = "usage: holosol-geyser-read MANIFEST | verify MANIFEST | records MANIFEST | transaction MANIFEST INDEX | transaction VOLUME_MANIFEST SLOT INDEX | account PUBKEY BASE [ROOT_OR_VOLUME ...] | reframe CODEC SOURCE_DIRECTORY NEW_DIRECTORY SLOT ... | compact SOURCE_DIRECTORY NEW_VOLUME_DIRECTORY SLOT ... | verify-volume VOLUME_MANIFEST | expand VOLUME_MANIFEST NEW_OUTPUT_DIRECTORY";
 
 fn visit(
     path: &Path,
@@ -148,6 +148,18 @@ fn read() -> Result<(), Error> {
     let args: Vec<_> = env::args().skip(1).collect();
     let mut out = io::stdout().lock();
     match args.as_slice() {
+        [cmd, codec, source, destination, slots @ ..] if cmd == "reframe" => {
+            let slots = slots
+                .iter()
+                .map(|s| s.parse())
+                .collect::<Result<Vec<u64>, _>>()?;
+            archive::delta::reframe(
+                Path::new(source),
+                &slots,
+                Path::new(destination),
+                codec.parse()?,
+            )?;
+        }
         [cmd, source, volume, slots @ ..] if cmd == "compact" => {
             let slots = slots
                 .iter()

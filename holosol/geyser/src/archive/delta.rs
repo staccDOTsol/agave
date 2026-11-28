@@ -332,6 +332,24 @@ fn publish(path: &Path, bytes: &[u8]) -> io::Result<()> {
     File::open(parent)?.sync_all()
 }
 
+fn read_root(
+    source: &Path,
+    slot: u64,
+    previous: Option<(u64, Site)>,
+) -> io::Result<(Root, Vec<u8>, Vec<u8>)> {
+    let bytes = manifest_bytes(&source.join(format!("archive-{slot}.holo")))?;
+    let summary = match manifest_bytes(&source.join(format!("rooted-{slot}.holo"))) {
+        Err(e) if e.kind() == io::ErrorKind::NotFound => Vec::new(),
+        Ok(bytes) if bytes.is_empty() => return Err(invalid("empty rooted observation")),
+        other => other?,
+    };
+    let item = root(&bytes, &summary, previous)?;
+    if item.slot != slot {
+        return Err(invalid("root filename and slot differ"));
+    }
+    Ok((item, bytes, summary))
+}
+
 /// Seal one through 64 rooted banks, in parent order, into a content-addressed
 /// native E8-LZ4 stream. Publication of the volume manifest is the commit point.
 pub fn compact(source: &Path, slots: &[u64], output: &Path) -> io::Result<PathBuf> {
@@ -346,16 +364,7 @@ pub fn compact(source: &Path, slots: &[u64], output: &Path) -> io::Result<PathBu
     let mut previous = None;
     let legacy_full_page = encode_page(&vec![0; PAGE], PackCodec::E8)?.len() as u64;
     for &slot in slots {
-        let bytes = manifest_bytes(&source.join(format!("archive-{slot}.holo")))?;
-        let summary = match manifest_bytes(&source.join(format!("rooted-{slot}.holo"))) {
-            Err(e) if e.kind() == io::ErrorKind::NotFound => Vec::new(),
-            Ok(bytes) if bytes.is_empty() => return Err(invalid("empty rooted observation")),
-            other => other?,
-        };
-        let item = root(&bytes, &summary, previous)?;
-        if item.slot != slot {
-            return Err(invalid("root filename and slot differ"));
-        }
+        let (item, bytes, summary) = read_root(source, slot, previous)?;
         let codec = source_codec(&item, source, legacy_full_page)?;
         writer.write_all(&[match codec {
             PackCodec::E8 => 0,
@@ -533,9 +542,16 @@ pub fn account_after(
 /// verification of every root and the enclosing pack. The destination must be
 /// new or empty. Existing archive contents are never replaced.
 pub fn expand(volume: &Path, destination: &Path) -> io::Result<Vec<u64>> {
+    staged_directory(destination, |out| unpack(volume, Some(out), None))
+}
+
+fn staged_directory<T>(
+    destination: &Path,
+    write: impl FnOnce(&Path) -> io::Result<T>,
+) -> io::Result<T> {
     match fs::symlink_metadata(destination) {
         Ok(m) if !m.is_dir() || destination.read_dir()?.next().is_some() => {
-            return Err(invalid("expansion destination must be new or empty"));
+            return Err(invalid("destination must be new or empty"));
         }
         Err(e) if e.kind() != io::ErrorKind::NotFound => return Err(e),
         _ => {}
@@ -545,10 +561,44 @@ pub fn expand(volume: &Path, destination: &Path) -> io::Result<Vec<u64>> {
         .filter(|p| !p.as_os_str().is_empty())
         .unwrap_or(Path::new("."));
     let staging = TempDir::new_in(parent)?;
-    let slots = unpack(volume, Some(staging.path()), None)?;
+    let result = write(staging.path())?;
     fs::rename(staging.path(), destination)?;
     File::open(parent)?.sync_all()?;
-    Ok(slots)
+    Ok(result)
+}
+
+/// Change the physical page codec of witnessed, parent-linked roots. Every
+/// source stream must match its manifest. The original manifest bytes and
+/// decoded transaction and account bytes are preserved.
+pub fn reframe(
+    source: &Path,
+    slots: &[u64],
+    destination: &Path,
+    codec: PackCodec,
+) -> io::Result<()> {
+    if slots.is_empty() {
+        return Err(invalid("expected at least one rooted slot"));
+    }
+    staged_directory(destination, |out| {
+        let mut previous = None;
+        for &slot in slots {
+            let (item, bytes, summary) = read_root(source, slot, previous)?;
+            regular(&item.pack.path(source))?;
+            let mut reader = PackReader::open(source, &item.pack)?;
+            let mut writer = PackWriter::with_codec(out, codec)?;
+            io::copy(&mut reader, &mut writer)?;
+            let result = writer.finish(out)?;
+            if result.hash != item.pack.hash || result.bytes != item.pack.bytes {
+                return Err(invalid("reframed root pack differs from source"));
+            }
+            publish(&out.join(format!("archive-{slot}.holo")), &bytes)?;
+            if !summary.is_empty() {
+                publish(&out.join(format!("rooted-{slot}.holo")), &summary)?;
+            }
+            previous = Some((slot, item.hash));
+        }
+        Ok(())
+    })
 }
 
 #[cfg(test)]
@@ -670,6 +720,45 @@ mod tests {
         // A subset starts cold too, regardless of preceding root existence.
         let subset = compact(&source, &slots[3..], &cold).unwrap();
         assert_eq!(verify(&subset).unwrap(), slots[3..]);
+    }
+
+    #[test]
+    fn reframe_restores_exact_native_bytes_and_rejects_incomplete_chains() {
+        let tmp = tempfile::tempdir().unwrap();
+        let original = tmp.path().join("legacy");
+        let compacted = tmp.path().join("compact");
+        let restored = tmp.path().join("restored");
+        fs::create_dir(&original).unwrap();
+        for (slot, parent) in [(8, 6), (11, 8)] {
+            write_root(&original, slot, parent, PackCodec::E8, &vec![31; PAGE + 17]);
+        }
+        let slots = [8, 11];
+        reframe(&original, &slots, &compacted, PackCodec::E8Lz4).unwrap();
+        reframe(&compacted, &slots, &restored, PackCodec::E8).unwrap();
+        let item = read_root(&original, 8, None).unwrap().0;
+        assert!(
+            fs::metadata(item.pack.path(&compacted)).unwrap().len()
+                < fs::metadata(item.pack.path(&original)).unwrap().len()
+        );
+        for file in original.read_dir().unwrap() {
+            let file = file.unwrap();
+            assert_eq!(
+                fs::read(file.path()).unwrap(),
+                fs::read(restored.join(file.file_name())).unwrap()
+            );
+        }
+        assert!(reframe(&original, &slots, &restored, PackCodec::E8).is_err());
+        let invalid = tmp.path().join("invalid");
+        assert!(reframe(&original, &[11, 8], &invalid, PackCodec::E8).is_err());
+        let item = read_root(&compacted, 11, None).unwrap().0;
+        fs::OpenOptions::new()
+            .append(true)
+            .open(item.pack.path(&compacted))
+            .unwrap()
+            .write_all(&[1])
+            .unwrap();
+        assert!(reframe(&compacted, &slots, &invalid, PackCodec::E8).is_err());
+        assert!(!invalid.exists());
     }
 
     #[test]
