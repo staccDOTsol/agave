@@ -33,7 +33,22 @@ An earlier native restart left one additional missing root, **475,095,603**, bef
 
 ### What the archive costs on mainnet
 
-For 15 minutes on 28 November 2026 the Frankfurt node replayed 4,194 slots with the archive enabled. The local root advanced from 475,091,399 to 475,095,593. All 46 health samples passed, and the newest archive manifest stayed within two slots of the local finalized root. Process CPU averaged 1.90 cores and median process RSS was 152.32 GiB. This window covered steady replay. Cold restore, catch-up and a scheduled leader slot have different resource demands.
+On 28 November 2026 the Frankfurt validator archived **4,190 finalized mainnet blocks in 15 minutes** with compact E8, including 2,006,260 signed transactions and 6,437,147 changed-account records. Both windows cover replay at the live tip and include Geyser in the validator’s CPU usage. The independent historical replay was idle. Cold restore, catch-up and local leader duties require separate measurements.
+
+| Live measurement | Original E8 | Compact E8 |
+| --- | ---: | ---: |
+| UTC window | 20:40:28–20:55:28 | 21:12:58–21:27:58 |
+| First and last sampled block | 475,091,400–475,095,593 | 475,100,508–475,104,697 |
+| Finalized blocks archived | 4,190 | 4,190 |
+| Average CPU cores | 1.90 | 2.08 |
+| Median validator RSS | 152.32 GiB | 151.09 GiB |
+| Largest sampled archive lag behind the local finalized slot | 2 slots | 1 slot |
+| Physical archive file extents | 16,309,199,771 bytes | 13,563,462,673 bytes |
+| Daily archive growth at the observed rate | 1.566 TB | 1.302 TB |
+
+Each window passed all 46 health checks. The compact interval peaked at **151.89 GiB RSS** and **3.11 CPU cores** averaged over its busiest 20-second sample. Native validator UDP traffic averaged 84.24 Mb/s inbound and 18.69 Mb/s outbound. During the handover both writers captured the **same 664 roots** with 920,135 changed-account records and 213,816 signed transactions. Those files occupied 2,462,586,879 bytes with original E8 and 1,895,679,999 bytes with compact E8, a **23.02% reduction** on identical records.
+
+For each interval, `getBlocks` at finalized commitment identified the produced slots. `compsize -b` measured each slot’s observation manifest, archive manifest and referenced pack on Btrfs. The compact window added 12,570 such files. The whole mount grew by 15.69 GB while those files occupied 13.56 GB. With **4.87 TB free**, the compact file rate projects **3.74 days** of additional history at that traffic level. Filesystem metadata, other data sharing the mount and changes in transaction and account traffic affect the available retention time.
 
 The live Agave accounts index held **1,238,257,603 entries** entirely in memory. Its internal estimator reported **125.35 GiB**. This is part of the running validator’s memory footprint. Changing the archive encoding can reduce NVMe traffic and archive retention cost while the index still sets much of the machine’s RAM requirement. A lower hardware tier needs a successful full restore, sustained catch-up, timely voting and block production on that tier. [Agave accounts index](../accounts-db/src/accounts_index) · [Operator hardware baseline](https://docs.anza.xyz/operations/requirements)
 
