@@ -11475,5 +11475,533 @@
       ],
       "scope": "First observed successful real loopback finalized response, sampled every 12 seconds before the historical-read benchmark."
     }
+  },
+  "opt2_opt3_floor_trials": {
+    "description": "Canonical 2,048-root mainnet checkpoint replay (475076427 -> 475078475, 441 s on chain, full E8-LZ4 archive ON, zero swap, identical pair-ladder.py 5-device I/O policy with 85% restoration to 384 MiB/s before replay) verifying DenseU32Table, bounded CompactFile read/write cache defaults, in-RAM BankSpool, batched directory syncs, and Linux startup pack page-cache eviction.",
+    "cpu_topology_verified": "CPUs 0-7 are 8 distinct physical cores (1:1 CPU:CORE mapping on socket 0, no SMT sharing).",
+    "z13_kit_tarball_sha256": "46de74136a3bac029a495135e2b4970fa546b67102a3c1313b574208174868c2",
+    "trials": {
+      "opt2-r24g-c8": {
+        "arm": "opt2-r24g-c8",
+        "status": "pass",
+        "meets_historical_rate": true,
+        "ram_gib": 24,
+        "cores": 8,
+        "swap_max": 0,
+        "accounts_index": "compact-file",
+        "archive_on": true,
+        "archive_codec": "e8-lz4",
+        "base": 475076427,
+        "halt": 475078475,
+        "roots": 2048,
+        "exact_origin_manifest_matches": 2048,
+        "warm_pretrial_digest": "98e2982e50093c1d964cd1c8e53b50667bafe1cc6b8e14f2bf89d802653cc193",
+        "transactions": 959969,
+        "failed_transactions": 468516,
+        "changed_accounts": 3019509,
+        "logical_archive_bytes": 15634875397,
+        "physical_archive_bytes": 6446047984,
+        "reference_wall_seconds": 441,
+        "bootstrap_to_replay_seconds": 996.68,
+        "matched_2048_roots_archive_seconds": 264.86,
+        "matched_2048_roots_conservative_seconds": 292.56,
+        "archive_pace_x": 1.665,
+        "conservative_pace_x": 1.507,
+        "native_memory_peak_bytes": 25769803776,
+        "native_memory_peak_gib": 24.0,
+        "sampled_peak_anon_bytes": 20562460672,
+        "sampled_peak_anon_gib": 19.15,
+        "replay_peak_anon_gib": 19.15,
+        "sampled_peak_file_gib": 16.142,
+        "native_swap_peak": 0,
+        "native_memory_events": {
+          "low": 0,
+          "high": 0,
+          "max": 58299,
+          "oom": 0,
+          "oom_kill": 0,
+          "oom_group_kill": 0
+        },
+        "native_cpu": {
+          "usage_usec": 1808508915,
+          "user_usec": 1244602504,
+          "system_usec": 563906410,
+          "core_sched.force_idle_usec": 0,
+          "nr_periods": 12648,
+          "nr_throttled": 0,
+          "throttled_usec": 0,
+          "nr_bursts": 0,
+          "burst_usec": 0
+        },
+        "replay_cpu_seconds": 416.11,
+        "native_end_memory_parts": {
+          "anon": 5386240,
+          "file": 3715989504,
+          "kernel": 848740352,
+          "shmem": 0,
+          "pagetables": 77824,
+          "slab": 848623816,
+          "file_dirty": 8192,
+          "file_writeback": 0,
+          "pgfault": 50008085,
+          "pgmajfault": 30709376,
+          "workingset_refault_file": 16765063,
+          "workingset_activate_file": 16467944,
+          "anon_thp": 0,
+          "file_thp": 0
+        },
+        "native_io_end": {
+          "259:0": {
+            "rbytes": 569640480768,
+            "wbytes": 46105214976,
+            "rios": 14188430,
+            "wios": 2449672,
+            "dbytes": 0,
+            "dios": 0
+          },
+          "259:3": {
+            "rbytes": 30342131712,
+            "wbytes": 28961402880,
+            "rios": 7249358,
+            "wios": 403433,
+            "dbytes": 0,
+            "dios": 0
+          },
+          "9:0": {
+            "rbytes": 9687040,
+            "wbytes": 0,
+            "rios": 78,
+            "wios": 0,
+            "dbytes": 0,
+            "dios": 0
+          },
+          "259:2": {
+            "rbytes": 4808704,
+            "wbytes": 0,
+            "rios": 40,
+            "wios": 0,
+            "dbytes": 0,
+            "dios": 0
+          },
+          "259:1": {
+            "rbytes": 4878336,
+            "wbytes": 0,
+            "rios": 38,
+            "wios": 0,
+            "dbytes": 0,
+            "dios": 0
+          }
+        },
+        "io_max_at_exit": "259:0 rbps=402653184 wbps=1610612736 riops=max wiops=max\n259:3 rbps=134217728 wbps=50331648 riops=max wiops=max\n9:0 rbps=335544320 wbps=50331648 riops=max wiops=max\n259:2 rbps=335544320 wbps=50331648 riops=max wiops=max\n259:1 rbps=335544320 wbps=50331648 riops=max wiops=max",
+        "restored_384": {
+          "utc": "2026-11-29T19:37:57.695202+00:00",
+          "reason": "replay_start"
+        },
+        "last_root_bank_hash": "7LsQBfZxw8rwjsuXEewiVPMjRwfy3pjSy3crQw46hKHY",
+        "last_root_blockhash": "HR1iLWmcUHrKmfjQhKSyGBYZhjHZkfF6VBGKrGHkCNZE",
+        "last_root_lt_hash": "ANRn4PiGKQG29m4V4X497Ma1SgdeXpEB3gMB1uFFTp8g",
+        "binaries": {
+          "ledger_tool_sha256": "cf54c67b1bf5d16c862db4b141849ff4279f0cda583b1cd742caa8a2fe636bef",
+          "plugin_sha256": "9cb22cbb6c28db3e6dc5fe0c71f23f857212592c8b3fee23d729cfc3a5fb659c",
+          "reader_sha256": "66769dd10471021ed59b6f8d793e2cb9a05b16540e1afb757a59382367a6d707"
+        },
+        "verified_utc": "2026-11-29T19:43:14.077938+00:00"
+      },
+      "opt3-r16g-c8": {
+        "arm": "opt3-r16g-c8",
+        "status": "oom",
+        "guard_stop": null,
+        "return_code": null,
+        "peak_total_gib": 16.0,
+        "peak_anon_gib": 13.637,
+        "replay_peak_anon_gib": 13.637,
+        "memory_events": {
+          "low": 0,
+          "high": 0,
+          "max": 105516,
+          "oom": 1,
+          "oom_kill": 1,
+          "oom_group_kill": 0
+        }
+      },
+      "opt3-r20g-c8": {
+        "arm": "opt3-r20g-c8",
+        "status": "pass",
+        "meets_historical_rate": true,
+        "ram_gib": 20,
+        "cores": 8,
+        "swap_max": 0,
+        "accounts_index": "compact-file",
+        "archive_on": true,
+        "archive_codec": "e8-lz4",
+        "base": 475076427,
+        "halt": 475078475,
+        "roots": 2048,
+        "exact_origin_manifest_matches": 2048,
+        "warm_pretrial_digest": "98e2982e50093c1d964cd1c8e53b50667bafe1cc6b8e14f2bf89d802653cc193",
+        "transactions": 959969,
+        "failed_transactions": 468516,
+        "changed_accounts": 3019509,
+        "logical_archive_bytes": 15634875397,
+        "physical_archive_bytes": 6446047984,
+        "reference_wall_seconds": 441,
+        "bootstrap_to_replay_seconds": 1125.85,
+        "matched_2048_roots_archive_seconds": 285.59,
+        "matched_2048_roots_conservative_seconds": 315.1,
+        "archive_pace_x": 1.544,
+        "conservative_pace_x": 1.4,
+        "native_memory_peak_bytes": 21474836480,
+        "native_memory_peak_gib": 20.0,
+        "sampled_peak_anon_bytes": 15147515904,
+        "sampled_peak_anon_gib": 14.107,
+        "replay_peak_anon_gib": 14.107,
+        "sampled_peak_file_gib": 12.216,
+        "native_swap_peak": 0,
+        "native_memory_events": {
+          "low": 0,
+          "high": 0,
+          "max": 79573,
+          "oom": 0,
+          "oom_kill": 0,
+          "oom_group_kill": 0
+        },
+        "native_cpu": {
+          "usage_usec": 1855115043,
+          "user_usec": 1252531239,
+          "system_usec": 602583803,
+          "core_sched.force_idle_usec": 0,
+          "nr_periods": 14161,
+          "nr_throttled": 0,
+          "throttled_usec": 0,
+          "nr_bursts": 0,
+          "burst_usec": 0
+        },
+        "replay_cpu_seconds": 431.25,
+        "native_end_memory_parts": {
+          "anon": 5386240,
+          "file": 3090010112,
+          "kernel": 849285120,
+          "shmem": 0,
+          "pagetables": 69632,
+          "slab": 849179208,
+          "file_dirty": 75669504,
+          "file_writeback": 0,
+          "pgfault": 50961080,
+          "pgmajfault": 33049467,
+          "workingset_refault_file": 19920033,
+          "workingset_activate_file": 19778722,
+          "anon_thp": 0,
+          "file_thp": 0
+        },
+        "native_io_end": {
+          "259:0": {
+            "rbytes": 577561305088,
+            "wbytes": 50485125120,
+            "rios": 15680327,
+            "wios": 3505740,
+            "dbytes": 0,
+            "dios": 0
+          },
+          "259:3": {
+            "rbytes": 33654198272,
+            "wbytes": 29006786560,
+            "rios": 8095109,
+            "wios": 479374,
+            "dbytes": 0,
+            "dios": 0
+          },
+          "9:0": {
+            "rbytes": 9687040,
+            "wbytes": 0,
+            "rios": 78,
+            "wios": 0,
+            "dbytes": 0,
+            "dios": 0
+          },
+          "259:2": {
+            "rbytes": 4808704,
+            "wbytes": 0,
+            "rios": 40,
+            "wios": 0,
+            "dbytes": 0,
+            "dios": 0
+          },
+          "259:1": {
+            "rbytes": 4878336,
+            "wbytes": 0,
+            "rios": 38,
+            "wios": 0,
+            "dbytes": 0,
+            "dios": 0
+          }
+        },
+        "io_max_at_exit": "259:0 rbps=402653184 wbps=1610612736 riops=max wiops=max\n259:3 rbps=134217728 wbps=50331648 riops=max wiops=max\n9:0 rbps=335544320 wbps=50331648 riops=max wiops=max\n259:2 rbps=335544320 wbps=50331648 riops=max wiops=max\n259:1 rbps=335544320 wbps=50331648 riops=max wiops=max",
+        "restored_384": {
+          "utc": "2026-11-29T20:24:47.979208+00:00",
+          "slots_scanned": 356719
+        },
+        "last_root_bank_hash": "7LsQBfZxw8rwjsuXEewiVPMjRwfy3pjSy3crQw46hKHY",
+        "last_root_blockhash": "HR1iLWmcUHrKmfjQhKSyGBYZhjHZkfF6VBGKrGHkCNZE",
+        "last_root_lt_hash": "ANRn4PiGKQG29m4V4X497Ma1SgdeXpEB3gMB1uFFTp8g",
+        "binaries": {
+          "ledger_tool_sha256": "7a47170206c7fc62ebb602043c04bd7cd7f1152a1e3a8d7652e864adc30016af",
+          "plugin_sha256": "9cb22cbb6c28db3e6dc5fe0c71f23f857212592c8b3fee23d729cfc3a5fb659c",
+          "reader_sha256": "66769dd10471021ed59b6f8d793e2cb9a05b16540e1afb757a59382367a6d707"
+        },
+        "verified_utc": "2026-11-29T20:36:02.566874+00:00"
+      },
+      "opt3-r24g-c4": {
+        "arm": "opt3-r24g-c4",
+        "status": "pass",
+        "meets_historical_rate": true,
+        "ram_gib": 24,
+        "cores": 4,
+        "swap_max": 0,
+        "accounts_index": "compact-file",
+        "archive_on": true,
+        "archive_codec": "e8-lz4",
+        "base": 475076427,
+        "halt": 475078475,
+        "roots": 2048,
+        "exact_origin_manifest_matches": 2048,
+        "warm_pretrial_digest": "98e2982e50093c1d964cd1c8e53b50667bafe1cc6b8e14f2bf89d802653cc193",
+        "transactions": 959969,
+        "failed_transactions": 468516,
+        "changed_accounts": 3019509,
+        "logical_archive_bytes": 15634875397,
+        "physical_archive_bytes": 6446047984,
+        "reference_wall_seconds": 441,
+        "bootstrap_to_replay_seconds": 1245.2,
+        "matched_2048_roots_archive_seconds": 333.34,
+        "matched_2048_roots_conservative_seconds": 363.04,
+        "archive_pace_x": 1.323,
+        "conservative_pace_x": 1.215,
+        "native_memory_peak_bytes": 25769803776,
+        "native_memory_peak_gib": 24.0,
+        "sampled_peak_anon_bytes": 14842687488,
+        "sampled_peak_anon_gib": 13.823,
+        "replay_peak_anon_gib": 13.823,
+        "sampled_peak_file_gib": 16.233,
+        "native_swap_peak": 0,
+        "native_memory_events": {
+          "low": 0,
+          "high": 0,
+          "max": 44230,
+          "oom": 0,
+          "oom_kill": 0,
+          "oom_group_kill": 0
+        },
+        "native_cpu": {
+          "usage_usec": 1697312916,
+          "user_usec": 1181231648,
+          "system_usec": 516081267,
+          "core_sched.force_idle_usec": 0,
+          "nr_periods": 15100,
+          "nr_throttled": 0,
+          "throttled_usec": 0,
+          "nr_bursts": 0,
+          "burst_usec": 0
+        },
+        "replay_cpu_seconds": 404.7,
+        "native_end_memory_parts": {
+          "anon": 5390336,
+          "file": 6568566784,
+          "kernel": 849473536,
+          "shmem": 0,
+          "pagetables": 73728,
+          "slab": 849364576,
+          "file_dirty": 148889600,
+          "file_writeback": 0,
+          "pgfault": 48581486,
+          "pgmajfault": 30350027,
+          "workingset_refault_file": 16364560,
+          "workingset_activate_file": 16361611,
+          "anon_thp": 0,
+          "file_thp": 0
+        },
+        "native_io_end": {
+          "259:0": {
+            "rbytes": 568772390912,
+            "wbytes": 50760867840,
+            "rios": 13968322,
+            "wios": 3589249,
+            "dbytes": 0,
+            "dios": 0
+          },
+          "259:3": {
+            "rbytes": 28652007424,
+            "wbytes": 28981420032,
+            "rios": 6982755,
+            "wios": 479012,
+            "dbytes": 0,
+            "dios": 0
+          },
+          "9:0": {
+            "rbytes": 9687040,
+            "wbytes": 0,
+            "rios": 78,
+            "wios": 0,
+            "dbytes": 0,
+            "dios": 0
+          },
+          "259:2": {
+            "rbytes": 4591616,
+            "wbytes": 0,
+            "rios": 37,
+            "wios": 0,
+            "dbytes": 0,
+            "dios": 0
+          },
+          "259:1": {
+            "rbytes": 5095424,
+            "wbytes": 0,
+            "rios": 41,
+            "wios": 0,
+            "dbytes": 0,
+            "dios": 0
+          }
+        },
+        "io_max_at_exit": "259:0 rbps=402653184 wbps=1610612736 riops=max wiops=max\n259:3 rbps=134217728 wbps=50331648 riops=max wiops=max\n9:0 rbps=335544320 wbps=50331648 riops=max wiops=max\n259:2 rbps=335544320 wbps=50331648 riops=max wiops=max\n259:1 rbps=335544320 wbps=50331648 riops=max wiops=max",
+        "restored_384": {
+          "utc": "2026-11-29T20:51:39.544695+00:00",
+          "slots_scanned": 357026
+        },
+        "last_root_bank_hash": "7LsQBfZxw8rwjsuXEewiVPMjRwfy3pjSy3crQw46hKHY",
+        "last_root_blockhash": "HR1iLWmcUHrKmfjQhKSyGBYZhjHZkfF6VBGKrGHkCNZE",
+        "last_root_lt_hash": "ANRn4PiGKQG29m4V4X497Ma1SgdeXpEB3gMB1uFFTp8g",
+        "binaries": {
+          "ledger_tool_sha256": "7a47170206c7fc62ebb602043c04bd7cd7f1152a1e3a8d7652e864adc30016af",
+          "plugin_sha256": "9cb22cbb6c28db3e6dc5fe0c71f23f857212592c8b3fee23d729cfc3a5fb659c",
+          "reader_sha256": "66769dd10471021ed59b6f8d793e2cb9a05b16540e1afb757a59382367a6d707"
+        },
+        "verified_utc": "2026-11-29T21:03:56.076147+00:00"
+      },
+      "opt3-r24g-c2": {
+        "arm": "opt3-r24g-c2",
+        "status": "pass",
+        "meets_historical_rate": true,
+        "ram_gib": 24,
+        "cores": 2,
+        "swap_max": 0,
+        "accounts_index": "compact-file",
+        "archive_on": true,
+        "archive_codec": "e8-lz4",
+        "base": 475076427,
+        "halt": 475078475,
+        "roots": 2048,
+        "exact_origin_manifest_matches": 2048,
+        "warm_pretrial_digest": "98e2982e50093c1d964cd1c8e53b50667bafe1cc6b8e14f2bf89d802653cc193",
+        "transactions": 959969,
+        "failed_transactions": 468516,
+        "changed_accounts": 3019509,
+        "logical_archive_bytes": 15634875397,
+        "physical_archive_bytes": 6446047984,
+        "reference_wall_seconds": 441,
+        "bootstrap_to_replay_seconds": 1738.48,
+        "matched_2048_roots_archive_seconds": 351.83,
+        "matched_2048_roots_conservative_seconds": 388.48,
+        "archive_pace_x": 1.253,
+        "conservative_pace_x": 1.135,
+        "native_memory_peak_bytes": 25769803776,
+        "native_memory_peak_gib": 24.0,
+        "sampled_peak_anon_bytes": 14503669760,
+        "sampled_peak_anon_gib": 13.508,
+        "replay_peak_anon_gib": 13.508,
+        "sampled_peak_file_gib": 16.29,
+        "native_swap_peak": 0,
+        "native_memory_events": {
+          "low": 0,
+          "high": 0,
+          "max": 44723,
+          "oom": 0,
+          "oom_kill": 0,
+          "oom_group_kill": 0
+        },
+        "native_cpu": {
+          "usage_usec": 1672751403,
+          "user_usec": 1156053907,
+          "system_usec": 516697495,
+          "core_sched.force_idle_usec": 0,
+          "nr_periods": 19968,
+          "nr_throttled": 5,
+          "throttled_usec": 3249,
+          "nr_bursts": 0,
+          "burst_usec": 0
+        },
+        "replay_cpu_seconds": 401.24,
+        "native_end_memory_parts": {
+          "anon": 5386240,
+          "file": 6622253056,
+          "kernel": 848957440,
+          "shmem": 0,
+          "pagetables": 77824,
+          "slab": 848845704,
+          "file_dirty": 12288,
+          "file_writeback": 0,
+          "pgfault": 48863636,
+          "pgmajfault": 30314667,
+          "workingset_refault_file": 16313744,
+          "workingset_activate_file": 16312120,
+          "anon_thp": 0,
+          "file_thp": 0
+        },
+        "native_io_end": {
+          "259:0": {
+            "rbytes": 569130119168,
+            "wbytes": 52133949440,
+            "rios": 14075102,
+            "wios": 4102542,
+            "dbytes": 0,
+            "dios": 0
+          },
+          "259:3": {
+            "rbytes": 28034985984,
+            "wbytes": 29111214080,
+            "rios": 6834395,
+            "wios": 648711,
+            "dbytes": 0,
+            "dios": 0
+          },
+          "9:0": {
+            "rbytes": 9687040,
+            "wbytes": 0,
+            "rios": 78,
+            "wios": 0,
+            "dbytes": 0,
+            "dios": 0
+          },
+          "259:2": {
+            "rbytes": 4808704,
+            "wbytes": 0,
+            "rios": 40,
+            "wios": 0,
+            "dbytes": 0,
+            "dios": 0
+          },
+          "259:1": {
+            "rbytes": 4878336,
+            "wbytes": 0,
+            "rios": 38,
+            "wios": 0,
+            "dbytes": 0,
+            "dios": 0
+          }
+        },
+        "io_max_at_exit": "259:0 rbps=402653184 wbps=1610612736 riops=max wiops=max\n259:3 rbps=134217728 wbps=50331648 riops=max wiops=max\n9:0 rbps=335544320 wbps=50331648 riops=max wiops=max\n259:2 rbps=335544320 wbps=50331648 riops=max wiops=max\n259:1 rbps=335544320 wbps=50331648 riops=max wiops=max",
+        "restored_384": {
+          "utc": "2026-11-29T21:25:23.983462+00:00",
+          "slots_scanned": 356925
+        },
+        "last_root_bank_hash": "7LsQBfZxw8rwjsuXEewiVPMjRwfy3pjSy3crQw46hKHY",
+        "last_root_blockhash": "HR1iLWmcUHrKmfjQhKSyGBYZhjHZkfF6VBGKrGHkCNZE",
+        "last_root_lt_hash": "ANRn4PiGKQG29m4V4X497Ma1SgdeXpEB3gMB1uFFTp8g",
+        "binaries": {
+          "ledger_tool_sha256": "7a47170206c7fc62ebb602043c04bd7cd7f1152a1e3a8d7652e864adc30016af",
+          "plugin_sha256": "9cb22cbb6c28db3e6dc5fe0c71f23f857212592c8b3fee23d729cfc3a5fb659c",
+          "reader_sha256": "66769dd10471021ed59b6f8d793e2cb9a05b16540e1afb757a59382367a6d707"
+        },
+        "verified_utc": "2026-11-29T21:40:31.023224+00:00"
+      }
+    }
   }
 }
