@@ -1440,6 +1440,100 @@
           "resident_pages": 0
         }
       ],
+      "status": "pass",
+      "native_phase_report": {
+        "from_bank": 475076427,
+        "to_bank": 475078475,
+        "count": 2048,
+        "original_replay_fields_sha256": "d32bd0c3b1b0b6fe13ff3903cf8187b1b3cd53480b0ca34a098441ed8b526550",
+        "original_source_sha256": "ca947bd4635578359c08ef072e778bd332dd880f4080d0b76f67363b1c2cbae9",
+        "checked_per_bank": [
+          "frozen bank hash",
+          "blockhash",
+          "capitalization",
+          "signature count",
+          "AccountsLtHash checksum"
+        ],
+        "root_manifests": 2048,
+        "start_to_replay_s": 1312.5351734161377,
+        "native_replay_plus_shutdown_s": 263.55315923690796,
+        "first_freeze_to_last_freeze_s": 246.4352250099182,
+        "final_native_freeze_to_shutdown_s": 16.598910331726074
+      },
+      "native_counters": {
+        "cpu_seconds": 1477.462384,
+        "mean_cpu_cores": 0.9374224071862683,
+        "accounted_memory_peak_since_unit_start": 135385677824,
+        "sampled_component_peaks_bytes": {
+          "anon": 93360627712,
+          "file": 41068171264,
+          "kernel": 1194627072,
+          "shmem": 1847308288,
+          "file_dirty": 407273472,
+          "file_writeback": 339968
+        },
+        "memory_event_deltas": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0
+        },
+        "swap_peak_since_unit_start": 0,
+        "observed_process_VmHWM_peak_kib": 92642848
+      },
+      "verification": {
+        "archive_on": true,
+        "base": 475076427,
+        "halt": 475078475,
+        "roots": 2048,
+        "matched_2048_roots_conservative_seconds": 263.55315923690796,
+        "meets_historical_rate": true,
+        "last_root_bank_hash": "7LsQBfZxw8rwjsuXEewiVPMjRwfy3pjSy3crQw46hKHY",
+        "last_root_blockhash": "HR1iLWmcUHrKmfjQhKSyGBYZhjHZkfF6VBGKrGHkCNZE",
+        "last_root_lt_hash": "ANRn4PiGKQG29m4V4X497Ma1SgdeXpEB3gMB1uFFTp8g"
+      },
+      "workload": {
+        "changed_accounts": 3019509,
+        "transactions": 959969,
+        "failed_transactions": 468516,
+        "pack_bytes": 15634875397
+      },
+      "matched_chain_seconds": 441,
+      "signed_transactions_per_second": 3642.411279680711,
+      "archive_btrfs_extent_bytes": 6446047984,
+      "steady_and_shutdown_mean_cgroup_cores": 1.6045993117504063
+    },
+    {
+      "trial": "off-r192g-c8-1",
+      "started_utc": "2026-11-28T23:58:07.828734+00:00",
+      "mode": "off",
+      "accounts_index": "compact",
+      "cpu_quota": "800000 100000",
+      "cpu_set": "0-7",
+      "memory_high": 197568495616,
+      "memory_max": 206158430208,
+      "swap_max": 0,
+      "archive_codec": null,
+      "capture_snapshot_accounts": null,
+      "input_residency": [
+        {
+          "storage_format": "appendvec",
+          "sampled_pages": 1024,
+          "resident_pages": 0
+        },
+        {
+          "storage_format": "data",
+          "sampled_pages": 1024,
+          "resident_pages": 0
+        },
+        {
+          "storage_format": "meta",
+          "sampled_pages": 1024,
+          "resident_pages": 0
+        }
+      ],
       "status": "running"
     }
   ],
