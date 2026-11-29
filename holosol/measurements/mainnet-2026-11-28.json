@@ -2025,6 +2025,36 @@
         "binary_sha256": "5db3f100e0e3c6afc901c60eaa8a2b1bba35d0ea8f1f9a9b8aa4d5f2a4ba9e84",
         "reported_build": "agave-ledger-tool 5.0.0-alpha.1 (src:f4e500da; feat:bd855ff0, client:Holosol)",
         "row_offsets": "native usize (eight bytes on this build)"
+      },
+      "primary_nvme_phase_io": {
+        "source_phase_receipt_sha256": "87f618861aee88b768d773f71babc3ac65b76595d08e734d41c2e4a6dd0979ec",
+        "phase_split_offset_from_replay_start_s": -0.6157269477844238,
+        "device": "nvme3n1",
+        "counter_scope": "Native replay cgroup io.stat on the primary device. The nearest resource sample divides checkpoint startup from descendant replay and shutdown. Rates use that sampled interval.",
+        "phases": {
+          "boot": {
+            "elapsed_sample_seconds": 486.4218224819997,
+            "read_bytes": 526976262144,
+            "write_bytes": 327294976,
+            "read_operations": 4605172,
+            "write_operations": 2993,
+            "read_MiB_s": 1033.1849915740522,
+            "write_MiB_s": 0.6416916307482291,
+            "read_IOPS": 9467.445306014035,
+            "write_IOPS": 6.153095650043039
+          },
+          "steady_and_drain": {
+            "elapsed_sample_seconds": 347.9095405570006,
+            "read_bytes": 25890582528,
+            "write_bytes": 10119626752,
+            "read_operations": 1563777,
+            "write_operations": 324083,
+            "read_MiB_s": 70.97012503370732,
+            "write_MiB_s": 27.739475351981138,
+            "read_IOPS": 4494.780446366618,
+            "write_IOPS": 931.5151274125611
+          }
+        }
       }
     },
     {
@@ -2304,7 +2334,37 @@
       },
       "matched_chain_seconds": 441,
       "signed_transactions_per_second": 2940.754237736216,
-      "archive_btrfs_extent_bytes": 6446047984
+      "archive_btrfs_extent_bytes": 6446047984,
+      "primary_nvme_phase_io": {
+        "source_phase_receipt_sha256": "f5ebe5defb40e9eb069bf5f32f18cb448b88257665f5a8f2f0e1b656ddce169d",
+        "phase_split_offset_from_replay_start_s": -0.37955808639526367,
+        "device": "nvme3n1",
+        "counter_scope": "Native replay cgroup io.stat on the primary device. The nearest resource sample divides checkpoint startup from descendant replay and shutdown. Rates use that sampled interval.",
+        "phases": {
+          "boot": {
+            "elapsed_sample_seconds": 568.7032391479988,
+            "read_bytes": 556773228544,
+            "write_bytes": 61068009472,
+            "read_operations": 11853149,
+            "write_operations": 1008725,
+            "read_MiB_s": 933.6685490318056,
+            "write_MiB_s": 102.40664757730339,
+            "read_IOPS": 20842.415136860767,
+            "write_IOPS": 1773.7282479896169
+          },
+          "steady_and_drain": {
+            "elapsed_sample_seconds": 326.8165592459991,
+            "read_bytes": 7681597440,
+            "write_bytes": 16719089664,
+            "read_operations": 1266094,
+            "write_operations": 1812720,
+            "read_MiB_s": 22.415455949971673,
+            "write_MiB_s": 48.78751077679732,
+            "read_IOPS": 3874.02034621812,
+            "write_IOPS": 5546.597773938199
+          }
+        }
+      }
     }
   ],
   "compact_checkpoint_bootstrap_sample": {

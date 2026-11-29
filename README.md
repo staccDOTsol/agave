@@ -14,7 +14,7 @@ This fork builds a Solana validator with a relational E8 archive and cumulative 
 
 All three offline runs used zero swap on the Frankfurt host. The stock restore archived **1.244 billion records**. The 96 GiB run rebuilt a resident index. At 64 GiB, Linux could reclaim file-backed rows from memory. Those rows used **64 GiB of additional temporary NVMe space** across 8,192 files. Both checkpoint runs reused the retained account base and archived every successor. Independent checks matched every Bank and archive manifest to the original history. Peak memory charged to the 64 GiB cgroup, including file cache, was **56.00 GiB**. The original snapshots, checkpoint AccountsDB, startup archive and first 2,048 archived successors together used **1.017 TB** before the native ledger, operating system and free space. The live validator runs on a 512 GiB host. [Hardware trials](holosol/README.md#full-bank-hardware-trials) · [Measured counters](holosol/measurements/mainnet-2026-11-28.json) · [Replay commands](holosol/geyser/README.md#recovering-archived-roots-from-a-retained-ledger)
 
-**Checkpoint startup I/O.** In a separate 192 GiB trial, raising the primary read cap from 384 to 1,536 MiB/s increased the observed scan from **330 to 952 storage slots/s**. The faster 18-second window read **1,141 MiB/s** and used **4.30 CPU cores**. With the higher caps applied to part of the scan, complete checkpoint startup took **19 min 35 s**, down from **21 min 53 s**. [Checkpoint read measurements](holosol/README.md#full-bank-hardware-trials)
+**Disk demand at 64 GiB.** Rebuilding the file-backed index averaged **934 MiB/s of reads** and **102 MiB/s of writes** on the primary NVMe, including **20,842 read operations/s**. Once replay began, the same device averaged **22 MiB/s of reads** and **49 MiB/s of writes** through shutdown. [Disk measurements by phase](holosol/README.md#full-bank-hardware-trials)
 
 **Live mainnet with the stock index and one compact archive writer · 2,229 signed transactions/s · 4.66 finalized blocks/s**
 
@@ -72,18 +72,19 @@ $ sudo dnf install openssl-devel systemd-devel pkg-config zlib-devel llvm clang 
 ## **2. Download the source code.**
 
 ```bash
-$ git clone https://github.com/anza-xyz/agave.git
-$ cd agave
+git clone --branch main https://github.com/staccDOTsol/agave.git
+cd agave
 ```
 
-## **3. Build.**
+## **3. Build the Holosol client and archive plugin.**
 
 ```bash
-$ ./cargo build
+cargo build --locked --release --bin agave-validator
+cargo build --locked --release --manifest-path holosol/Cargo.toml
+cargo build --locked --release --manifest-path holosol/geyser/Cargo.toml
 ```
 
-> [!NOTE]
-> Note that this builds a debug version that is **not suitable for running a testnet or mainnet validator**. Please read [the install guide](https://docs.anza.xyz/cli/install#build-from-source) for instructions to build a release version for test and production uses.
+The validator, launcher and Geyser plugin build in their respective release directories. The Holosol guide shows how to start the validator with archive capture. [Launch instructions](holosol/README.md#run-it-from-the-repository-root)
 
 ## **4. Grant capabilities for XDP (Linux-only).**
 

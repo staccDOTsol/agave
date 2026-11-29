@@ -127,6 +127,17 @@ Halving the hard RAM cap from **192 to 96 GiB** added **83.73 s** to archive-on 
 
 At **64 GiB with eight cores**, `--accounts-index-limit compact-file` rebuilt the native checkpoint index and archived the next **2,048 Banks**. Replay through shutdown took **326.44 seconds** with a **56 GiB soft memory limit** and zero swap. It averaged **1.47 cores**. Process RSS peaked at **51.32 GiB** and the cgroup peaked at **56.00 GiB**. Peak sampled anonymous memory fell from **85.75 GiB** in the 96 GiB resident trial to **21.68 GiB** in this run. The per-bin hash tables stayed in memory. The dense rows used **64 GiB of allocated NVMe space** in 8,192 unlinked files, shared with the Linux page cache. Each Bank matched the original execution witness, and the reader verified the complete successor packs and manifest sequence. The 64 GiB run started with an already archived account base. Its index used four-byte offsets per bin with a wide-offset fallback. The earlier 96 and 192 GiB resident trials used eight-byte offsets. [Trial evidence](measurements/mainnet-2026-11-28.json) · [Index layout and allocation measurements](measurements/compact-file-rows/README.md)
 
+The file-backed index changed the demand on the primary NVMe. During startup it wrote **61.07 GB** to that device and averaged **20,842 read operations/s**. The resident index wrote **0.33 GB** during startup. During replay the file-backed run read **7.68 GB** and wrote **16.72 GB**. The two runs used different memory caps and offset widths.
+
+| Primary NVMe demand, averaged over each phase | Read MiB/s | Write MiB/s | Read operations/s | Write operations/s |
+| --- | ---: | ---: | ---: | ---: |
+| 96 GiB resident, checkpoint startup | 1,033 | 0.6 | 9,467 | 6 |
+| 64 GiB file-backed, checkpoint startup | 934 | 102 | 20,842 | 1,774 |
+| 96 GiB resident, replay and shutdown | 71 | 28 | 4,495 | 932 |
+| 64 GiB file-backed, replay and shutdown | 22 | 49 | 3,874 | 5,547 |
+
+Linux cgroup device counters attribute these operations to the offline job. The sample nearest the start of descendant replay splits the phases, within 0.62 s for each run. Each throughput figure divides the full phase's byte count by its sampled duration. [Device counters, operation counts and elapsed times](measurements/mainnet-2026-11-28.json)
+
 ### Archive encoding comparisons
 
 The following comparison used the same 64 consecutive finalized roots, **475,089,180 through 475,089,243**, including 87,645 final account writes and 19,864 signed transactions. Each output was read back and compared with the source. All three directories used the production Btrfs mount with `compress=zstd:1`. Disk usage counts physical data extents measured with `compsize -b` after file sync. It excludes directory metadata, the Agave ledger and AccountsDB.
