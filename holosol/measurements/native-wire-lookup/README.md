@@ -27,3 +27,16 @@ Each root contributed equally to the three controls. The signed-lookup distribut
 The 121,773,528 encoded manifest and pack bytes were copied once to the private tmpfs before the timed interval. This benchmark uses cache-resident files and measures CPU and memory needed for full-root integrity verification. A larger archive, different encoding, cold filesystem pages or an HTTP service has a different workload.
 
 The aggregate receipt records the shipped binary digest, exact copy digests, per-slot source hashes, shuffle seeds and per-pass distributions. The compressed call log contains the measured wire SHA-256 and kernel counters for each individual lookup, including each control. [Aggregate receipt](warm-four-roots.json) · [Individual call receipts](warm-calls.jsonl.gz) · [Cgroup limits and observed memory](warm-cgroup.json) · [Public RPC comparison](../mainnet-2026-11-28.json)
+
+## Physical lookup on private Btrfs clones
+
+The same shipped executable read 32 distinct original mainnet transactions on private reflinked copies of these four packs. Eight indices per root were chosen with seed 475089183 and the slot/index order was shuffled. Each cold invocation and its immediate warm partner returned the previously verified signed bytes. Each call started its own native process and verified the entire root pack.
+
+| Input residency | Wall p50 | Wall p95 | CPU p50 | CPU p95 | Peak child RSS |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Cold Btrfs pages | 169.09 ms | 180.82 ms | 29.01 ms | 39.88 ms | 4.125 MiB |
+| Immediate same-wire warm control | 18.91 ms | 24.09 ms | 18.76 ms | 23.94 ms | 4.125 MiB |
+
+Each cold read began with zero resident pages in the selected encoded pack’s clone. All pages were resident before its warm partner. Across 32 calls in each condition, the two Btrfs devices reported **125,272,064 cold read bytes** and **0 warm read bytes**. The process used one pinned physical core. Each archive device had a 24,000,000 B/s read cap. The benchmark cgroup, including its controller and charged page cache, peaked at **64.00 MiB** with a 64 MiB limit. The kernel recorded 2,924 memory-limit encounters and zero out-of-memory kills. Only the private clone inodes received cache advice. Drive-controller caches remained in their existing state. The independent full-account-base verifier shared the host. The results characterize this capped native CLI workload.
+
+[Cold aggregate and device counters](cold-btrfs-four-roots.json) · [Individual verified pairs](cold-btrfs-pairs.jsonl.gz)
