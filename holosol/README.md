@@ -138,6 +138,16 @@ The file-backed index changed the demand on the primary NVMe. During startup it 
 
 Linux cgroup device counters attribute these operations to the offline job. The sample nearest the start of descendant replay splits the phases, within 0.62 s for each run. Each throughput figure divides the full phase's byte count by its sampled duration. [Device counters, operation counts and elapsed times](measurements/mainnet-2026-11-28.json)
 
+Average throughput hides short periods of slower replay. For each group of 128 Banks, an observer recorded when **every archive manifest through the end of that group** had appeared. The 64 GiB file-backed run finished its slowest group in **23.47 s** against **28 s** on chain. The 96 GiB resident run took **36.57 s** for its slowest group against **28 s** on chain, then recovered over the full workload.
+
+| Eight-core checkpoint trial | Groups within their 128-Bank chain time | Time until all 2,048 manifests appeared | Time from there to native exit |
+| --- | ---: | ---: | ---: |
+| 192 GiB resident | 16 of 16 | 246.98 s | 16.57 s |
+| 96 GiB resident | 12 of 16 | 331.55 s | 15.74 s |
+| 64 GiB file-backed | 16 of 16 | 301.59 s | 24.85 s |
+
+The local observer received all 2,048 file events in each trial. The public block timestamps have one-second precision. Native exit includes the remaining syncs, checkpoint and shutdown work. [All 16 intervals and timing endpoints](measurements/mainnet-2026-11-28.json)
+
 ### Archive encoding comparisons
 
 The following comparison used the same 64 consecutive finalized roots, **475,089,180 through 475,089,243**, including 87,645 final account writes and 19,864 signed transactions. Each output was read back and compared with the source. All three directories used the production Btrfs mount with `compress=zstd:1`. Disk usage counts physical data extents measured with `compsize -b` after file sync. It excludes directory metadata, the Agave ledger and AccountsDB.

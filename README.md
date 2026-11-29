@@ -4,7 +4,7 @@ This fork builds a Solana validator with a relational E8 archive and cumulative 
 
 ## Mainnet measurements
 
-**Eight cores and 64 GiB replayed 2,048 mainnet Banks with the file-backed compact index and archive on.** The run processed **959,969 signed transactions in 326.44 s** through shutdown against **441 s** on chain, or **2,941 transactions/s** at **1.35× mainnet pace**.
+**Eight cores and 64 GiB replayed 2,048 mainnet Banks with the file-backed compact index and archive on.** The run processed **959,969 signed transactions in 326.44 s** through shutdown against **441 s** on chain, or **2,941 transactions/s** at **1.35× mainnet pace**. Archive publication kept pace in **all 16 consecutive 128-Bank intervals**. The tightest took **23.47 s** against **28 s** on chain.
 
 | Mainnet starting state | Hard CPU / RAM limit | Startup | 2,048 successor Banks | Whole-run peak process RSS |
 | --- | --- | ---: | ---: | ---: |

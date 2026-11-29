@@ -3353,5 +3353,174 @@
         "rounds_vector_took_less_wall_time": 6
       }
     }
+  },
+  "matched_checkpoint_archive_publication_intervals": {
+    "method": "Sixteen nonoverlapping 128-Bank intervals. Native elapsed time advances from replay start to the first kernel observation of all archive manifests up to each boundary. A late manifest delays its whole prefix. The 2,048 manifests were observed in each run with zero inotify queue overflows. Native process exit includes the remaining checkpoint, directory sync, shutdown and timing work and is reported separately. Mainnet block times have one-second resolution.",
+    "clock_sample_utc": "2026-11-28T21:57:57.943891+00:00",
+    "reference_intervals": [
+      {
+        "from_bank_exclusive": 475076427,
+        "through_bank": 475076555,
+        "chain_seconds": 27
+      },
+      {
+        "from_bank_exclusive": 475076555,
+        "through_bank": 475076683,
+        "chain_seconds": 27
+      },
+      {
+        "from_bank_exclusive": 475076683,
+        "through_bank": 475076811,
+        "chain_seconds": 28
+      },
+      {
+        "from_bank_exclusive": 475076811,
+        "through_bank": 475076939,
+        "chain_seconds": 28
+      },
+      {
+        "from_bank_exclusive": 475076939,
+        "through_bank": 475077067,
+        "chain_seconds": 28
+      },
+      {
+        "from_bank_exclusive": 475077067,
+        "through_bank": 475077195,
+        "chain_seconds": 27
+      },
+      {
+        "from_bank_exclusive": 475077195,
+        "through_bank": 475077323,
+        "chain_seconds": 28
+      },
+      {
+        "from_bank_exclusive": 475077323,
+        "through_bank": 475077451,
+        "chain_seconds": 27
+      },
+      {
+        "from_bank_exclusive": 475077451,
+        "through_bank": 475077579,
+        "chain_seconds": 28
+      },
+      {
+        "from_bank_exclusive": 475077579,
+        "through_bank": 475077707,
+        "chain_seconds": 28
+      },
+      {
+        "from_bank_exclusive": 475077707,
+        "through_bank": 475077835,
+        "chain_seconds": 27
+      },
+      {
+        "from_bank_exclusive": 475077835,
+        "through_bank": 475077963,
+        "chain_seconds": 27
+      },
+      {
+        "from_bank_exclusive": 475077963,
+        "through_bank": 475078091,
+        "chain_seconds": 28
+      },
+      {
+        "from_bank_exclusive": 475078091,
+        "through_bank": 475078219,
+        "chain_seconds": 27
+      },
+      {
+        "from_bank_exclusive": 475078219,
+        "through_bank": 475078347,
+        "chain_seconds": 28
+      },
+      {
+        "from_bank_exclusive": 475078347,
+        "through_bank": 475078475,
+        "chain_seconds": 28
+      }
+    ],
+    "trials": {
+      "warm-r192g-c8-1": {
+        "interval_elapsed_s": [
+          16.85881733894348,
+          14.96470594406128,
+          16.748677492141724,
+          15.923040390014648,
+          18.176791667938232,
+          17.0614972114563,
+          16.887978315353394,
+          16.4483380317688,
+          15.280051708221436,
+          13.943104982376099,
+          13.797989845275879,
+          14.170450448989868,
+          14.474885940551758,
+          14.130041122436523,
+          15.933052778244019,
+          12.183238744735718
+        ],
+        "intervals_within_matched_mainnet_seconds": 16,
+        "minimum_interval_pace": 1.5404258634591041,
+        "median_interval_pace": 1.7813517081860426,
+        "maximum_interval_pace": 2.298239457229596,
+        "elapsed_through_all_visible_s": 246.98266196250916,
+        "final_manifest_visibility_to_native_return_s": 16.570497274398804,
+        "elapsed_through_native_return_s": 263.55315923690796
+      },
+      "warm-r96g-c8-1": {
+        "interval_elapsed_s": [
+          18.146334409713745,
+          15.6132493019104,
+          17.122825384140015,
+          16.798357248306274,
+          18.172441720962524,
+          17.553452491760254,
+          32.72072100639343,
+          16.413154363632202,
+          15.869321823120117,
+          32.35521483421326,
+          13.712879657745361,
+          15.378705024719238,
+          36.57169842720032,
+          14.38353705406189,
+          16.990782499313354,
+          33.74551796913147
+        ],
+        "intervals_within_matched_mainnet_seconds": 12,
+        "minimum_interval_pace": 0.7656193505952928,
+        "median_interval_pace": 1.6401330732708121,
+        "maximum_interval_pace": 1.9689518667036325,
+        "elapsed_through_all_visible_s": 331.54819321632385,
+        "final_manifest_visibility_to_native_return_s": 15.739332914352417,
+        "elapsed_through_native_return_s": 347.28752613067627
+      },
+      "file64-r64g-c8-1": {
+        "interval_elapsed_s": [
+          19.322539806365967,
+          16.49042320251465,
+          19.049907684326172,
+          20.88486909866333,
+          23.46507716178894,
+          18.123827934265137,
+          20.233661651611328,
+          19.418378353118896,
+          19.107147932052612,
+          15.82486629486084,
+          21.346882104873657,
+          14.486514329910278,
+          18.211342334747314,
+          17.553969621658325,
+          21.038085222244263,
+          17.028138160705566
+        ],
+        "intervals_within_matched_mainnet_seconds": 16,
+        "minimum_interval_pace": 1.1932626433292037,
+        "median_interval_pace": 1.4676217836048862,
+        "maximum_interval_pace": 1.8638023878700172,
+        "elapsed_through_all_visible_s": 301.5856308937073,
+        "final_manifest_visibility_to_native_return_s": 24.8506920337677,
+        "elapsed_through_native_return_s": 326.436322927475
+      }
+    }
   }
 }
