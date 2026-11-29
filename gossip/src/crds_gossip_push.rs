@@ -51,6 +51,8 @@ pub const CRDS_GOSSIP_PUSH_MSG_TIMEOUT_MS: u64 = 15000;
 const CRDS_GOSSIP_PRUNE_MSG_TIMEOUT_MS: u64 = 500;
 const CRDS_GOSSIP_PRUNE_STAKE_THRESHOLD_PCT: f64 = 0.15;
 const CRDS_GOSSIP_PRUNE_MIN_INGRESS_NODES: usize = 2;
+const CRDS_GOSSIP_LOW_BANDWIDTH_PRUNE_MIN_UPSERTS: usize = 4;
+const CRDS_GOSSIP_LOW_BANDWIDTH_PRUNE_MIN_INGRESS_NODES: usize = 1;
 const CRDS_GOSSIP_PUSH_ACTIVE_SET_SIZE: usize = CRDS_GOSSIP_PUSH_FANOUT + 3;
 
 pub struct CrdsGossipPush {
@@ -63,6 +65,9 @@ pub struct CrdsGossipPush {
     /// currently have this node in their `active_set`
     received_cache: Mutex<ReceivedCache>,
     push_fanout: usize,
+    prune_min_upserts: usize,
+    prune_min_ingress_nodes: usize,
+    prune_stake_threshold: f64,
     pub(crate) msg_timeout: u64,
     pub prune_timeout: u64,
     pub num_total: AtomicUsize,
@@ -77,6 +82,9 @@ impl Default for CrdsGossipPush {
             crds_cursor: Mutex::default(),
             received_cache: Mutex::new(ReceivedCache::new(CRDS_UNIQUE_PUBKEY_CAPACITY)),
             push_fanout: CRDS_GOSSIP_PUSH_FANOUT,
+            prune_min_upserts: ReceivedCache::MIN_NUM_UPSERTS,
+            prune_min_ingress_nodes: CRDS_GOSSIP_PRUNE_MIN_INGRESS_NODES,
+            prune_stake_threshold: CRDS_GOSSIP_PRUNE_STAKE_THRESHOLD_PCT,
             msg_timeout: CRDS_GOSSIP_PUSH_MSG_TIMEOUT_MS,
             prune_timeout: CRDS_GOSSIP_PRUNE_MSG_TIMEOUT_MS,
             num_total: AtomicUsize::default(),
@@ -86,6 +94,18 @@ impl Default for CrdsGossipPush {
     }
 }
 impl CrdsGossipPush {
+    pub fn set_low_bandwidth_mode(&mut self, enabled: bool) {
+        if enabled {
+            self.prune_min_upserts = CRDS_GOSSIP_LOW_BANDWIDTH_PRUNE_MIN_UPSERTS;
+            self.prune_min_ingress_nodes = CRDS_GOSSIP_LOW_BANDWIDTH_PRUNE_MIN_INGRESS_NODES;
+            self.prune_stake_threshold = 0.0;
+        } else {
+            self.prune_min_upserts = ReceivedCache::MIN_NUM_UPSERTS;
+            self.prune_min_ingress_nodes = CRDS_GOSSIP_PRUNE_MIN_INGRESS_NODES;
+            self.prune_stake_threshold = CRDS_GOSSIP_PRUNE_STAKE_THRESHOLD_PCT;
+        }
+    }
+
     pub fn num_pending(&self, crds: &RwLock<Crds>) -> usize {
         let mut cursor: Cursor = *self.crds_cursor.lock().unwrap();
         crds.read().get_entries(&mut cursor).count()
@@ -105,11 +125,12 @@ impl CrdsGossipPush {
             .into_iter()
             .flat_map(|origin| {
                 received_cache
-                    .prune(
+                    .prune_with_min_upserts(
                         self_pubkey,
                         origin,
-                        CRDS_GOSSIP_PRUNE_STAKE_THRESHOLD_PCT,
-                        CRDS_GOSSIP_PRUNE_MIN_INGRESS_NODES,
+                        self.prune_stake_threshold,
+                        self.prune_min_ingress_nodes,
+                        self.prune_min_upserts,
                         stakes,
                     )
                     .zip(repeat(origin))
@@ -655,5 +676,38 @@ mod tests {
             push.process_push_message(&crds, vec![(Pubkey::default(), vec![value])], 0)
                 .is_empty()
         );
+    }
+
+    #[test]
+    fn test_low_bandwidth_prunes_faster_down_to_one_ingress_peer() {
+        let crds = RwLock::<Crds>::default();
+        let mut push = CrdsGossipPush::default();
+        push.set_low_bandwidth_mode(true);
+        let self_pubkey = solana_pubkey::new_rand();
+        let origin = solana_pubkey::new_rand();
+        let peer_fast = solana_pubkey::new_rand();
+        let peer_mid = solana_pubkey::new_rand();
+        let peer_slow = solana_pubkey::new_rand();
+        let stakes = HashMap::from([(peer_fast, 100), (peer_mid, 10), (peer_slow, 0)]);
+
+        for i in 1..=CRDS_GOSSIP_LOW_BANDWIDTH_PRUNE_MIN_UPSERTS as u64 {
+            let mut ci = ContactInfo::new_localhost(&origin, i * 10);
+            ci.set_wallclock(i * 10);
+            let value = CrdsValue::new_unsigned(CrdsData::from(ci));
+            push.process_push_message(
+                &crds,
+                vec![
+                    (peer_fast, vec![value.clone()]),
+                    (peer_mid, vec![value.clone()]),
+                    (peer_slow, vec![value]),
+                ],
+                i * 10,
+            );
+        }
+        let prunes = push.prune_received_cache(&self_pubkey, [origin], &stakes);
+        assert_eq!(prunes.len(), 2);
+        assert!(prunes.contains_key(&peer_mid));
+        assert!(prunes.contains_key(&peer_slow));
+        assert!(!prunes.contains_key(&peer_fast));
     }
 }

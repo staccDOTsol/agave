@@ -381,6 +381,16 @@ pub fn add_args<'a>(app: App<'a, 'a>, default_args: &'a DefaultArgs) -> App<'a, 
             .help("Milliseconds between printing contact debug from gossip."),
     )
     .arg(
+        Arg::with_name("gossip_low_bandwidth")
+            .long("gossip-low-bandwidth")
+            .takes_value(false)
+            .help(
+                "Reduce gossip bandwidth by pushing and serving only local CRDS entries and \
+                 pruning duplicate push streams more aggressively. Intended for non-voting, \
+                 archival, or low-stake home/WAN nodes.",
+            ),
+    )
+    .arg(
         Arg::with_name("no_os_network_limits_test")
             .hidden(hidden_unless_forced())
             .long("no-os-network-limits-test")

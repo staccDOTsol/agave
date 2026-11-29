@@ -17,7 +17,7 @@ struct ReceivedCacheEntry {
 
 impl ReceivedCache {
     // Minimum number of upserts before a cache entry can be pruned.
-    const MIN_NUM_UPSERTS: usize = 20;
+    pub(crate) const MIN_NUM_UPSERTS: usize = 20;
 
     pub(crate) fn new(capacity: usize) -> Self {
         Self(LruCache::new(capacity))
@@ -34,6 +34,7 @@ impl ReceivedCache {
         }
     }
 
+    #[cfg(test)]
     pub(crate) fn prune(
         &mut self,
         pubkey: &Pubkey, // This node.
@@ -42,12 +43,39 @@ impl ReceivedCache {
         min_ingress_nodes: usize,
         stakes: &HashMap<Pubkey, u64>,
     ) -> impl Iterator<Item = Pubkey> + use<> {
+        self.prune_with_min_upserts(
+            pubkey,
+            origin,
+            stake_threshold,
+            min_ingress_nodes,
+            Self::MIN_NUM_UPSERTS,
+            stakes,
+        )
+    }
+
+    pub(crate) fn prune_with_min_upserts(
+        &mut self,
+        pubkey: &Pubkey, // This node.
+        origin: Pubkey,  // CRDS value owner.
+        stake_threshold: f64,
+        min_ingress_nodes: usize,
+        min_num_upserts: usize,
+        stakes: &HashMap<Pubkey, u64>,
+    ) -> impl Iterator<Item = Pubkey> + use<> {
+        let min_num_upserts = min_num_upserts.max(1);
         match self.0.get_mut(&origin) {
             None => None,
-            Some(entry) if entry.num_upserts < Self::MIN_NUM_UPSERTS => None,
+            Some(entry) if entry.num_upserts < min_num_upserts => None,
             Some(entry) => Some(
                 std::mem::take(entry)
-                    .prune(pubkey, &origin, stake_threshold, min_ingress_nodes, stakes)
+                    .prune(
+                        pubkey,
+                        &origin,
+                        stake_threshold,
+                        min_ingress_nodes,
+                        min_num_upserts,
+                        stakes,
+                    )
                     .filter(move |node| node != &origin),
             ),
         }
@@ -109,10 +137,11 @@ impl ReceivedCacheEntry {
         origin: &Pubkey, // CRDS value owner.
         stake_threshold: f64,
         min_ingress_nodes: usize,
+        min_num_upserts: usize,
         stakes: &HashMap<Pubkey, u64>,
     ) -> impl Iterator<Item = Pubkey> + use<> {
         debug_assert!((0.0..=1.0).contains(&stake_threshold));
-        debug_assert!(self.num_upserts >= ReceivedCache::MIN_NUM_UPSERTS);
+        debug_assert!(self.num_upserts >= min_num_upserts);
         // Enforce a minimum aggregate ingress stake; see:
         // https://github.com/solana-labs/solana/issues/3214
         let min_ingress_stake = {

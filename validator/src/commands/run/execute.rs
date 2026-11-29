@@ -487,6 +487,7 @@ pub fn execute(
         generator_config: None,
         contact_debug_interval,
         contact_save_interval: DEFAULT_CONTACT_SAVE_INTERVAL_MILLIS,
+        gossip_low_bandwidth: matches.is_present("gossip_low_bandwidth"),
         send_transaction_service_config: run_args.send_transaction_service_config,
         no_os_memory_stats_reporting: matches.is_present("no_os_memory_stats_reporting"),
         no_os_network_stats_reporting: matches.is_present("no_os_network_stats_reporting"),

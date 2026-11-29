@@ -1,6 +1,9 @@
 //! A command-line executable for monitoring a cluster's gossip plane.
 #[allow(deprecated)]
-use solana_gossip::{contact_info::ContactInfo, gossip_service::discover_peers};
+use solana_gossip::{
+    contact_info::ContactInfo,
+    gossip_service::{discover_peers, discover_peers_with_low_bandwidth},
+};
 use {
     clap::{
         App, AppSettings, Arg, ArgMatches, SubCommand, crate_description, crate_name, value_t,
@@ -153,6 +156,15 @@ fn get_clap_app<'ab, 'v>(name: &str, about: &'ab str, version: &'v str) -> App<'
                         .value_name("SECONDS")
                         .takes_value(true)
                         .help("Maximum time to wait in seconds [default: wait forever]"),
+                )
+                .arg(
+                    Arg::with_name("gossip_low_bandwidth")
+                        .long("gossip-low-bandwidth")
+                        .takes_value(false)
+                        .help(
+                            "Reduce gossip bandwidth by pushing and serving only local entries \
+                             and pruning duplicate push streams aggressively",
+                        ),
                 ),
         )
 }
@@ -289,9 +301,10 @@ fn process_spy(matches: &ArgMatches, socket_addr_space: SocketAddrSpace) -> std:
             .expect("need non-zero shred-version to join the cluster");
     }
 
+    let low_bandwidth_gossip = matches.is_present("gossip_low_bandwidth");
     let discover_timeout = Duration::from_secs(timeout.unwrap_or(u64::MAX));
     #[allow(deprecated)]
-    let (_all_peers, validators) = discover_peers(
+    let (_all_peers, validators) = discover_peers_with_low_bandwidth(
         identity_keypair,
         &entrypoint_addrs,
         num_nodes,
@@ -301,6 +314,7 @@ fn process_spy(matches: &ArgMatches, socket_addr_space: SocketAddrSpace) -> std:
         Some(&gossip_addr),
         shred_version,
         socket_addr_space,
+        low_bandwidth_gossip,
     )?;
 
     process_spy_results(

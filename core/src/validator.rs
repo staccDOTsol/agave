@@ -357,6 +357,7 @@ pub struct ValidatorConfig {
     pub filter_keys: Arc<HashSet<Pubkey>>,
     pub contact_debug_interval: u64,
     pub contact_save_interval: u64,
+    pub gossip_low_bandwidth: bool,
     pub send_transaction_service_config: SendTransactionServiceConfig,
     pub no_os_memory_stats_reporting: bool,
     pub no_os_network_stats_reporting: bool,
@@ -429,6 +430,7 @@ impl ValidatorConfig {
             filter_keys: Arc::default(),
             contact_debug_interval: DEFAULT_CONTACT_DEBUG_INTERVAL_MILLIS,
             contact_save_interval: DEFAULT_CONTACT_SAVE_INTERVAL_MILLIS,
+            gossip_low_bandwidth: false,
             send_transaction_service_config: SendTransactionServiceConfig::default(),
             no_os_memory_stats_reporting: true,
             no_os_network_stats_reporting: true,
@@ -986,6 +988,7 @@ impl Validator {
             socket_addr_space,
         );
         cluster_info.set_contact_debug_interval(config.contact_debug_interval);
+        cluster_info.set_low_bandwidth_gossip(config.gossip_low_bandwidth);
         if let Some(known_validators) = &config.known_validators {
             cluster_info
                 .set_trim_keep_pubkeys(known_validators.iter().copied())

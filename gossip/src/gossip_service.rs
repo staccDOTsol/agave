@@ -182,9 +182,39 @@ pub fn discover_peers(
     Vec<ContactInfo>, // all gossip peers
     Vec<ContactInfo>, // tvu peers (validators)
 )> {
+    discover_peers_with_low_bandwidth(
+        keypair,
+        entrypoints,
+        num_nodes,
+        timeout,
+        find_nodes_by_pubkey,
+        find_nodes_by_gossip_addr,
+        my_gossip_addr,
+        my_shred_version,
+        socket_addr_space,
+        false,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+pub fn discover_peers_with_low_bandwidth(
+    keypair: Option<Keypair>,
+    entrypoints: &[SocketAddr],
+    num_nodes: Option<usize>, // num_nodes only counts validators, excludes spy nodes
+    timeout: Duration,
+    find_nodes_by_pubkey: Option<&[Pubkey]>,
+    find_nodes_by_gossip_addr: &[SocketAddr],
+    my_gossip_addr: Option<&SocketAddr>,
+    my_shred_version: u16,
+    socket_addr_space: SocketAddrSpace,
+    low_bandwidth_gossip: bool,
+) -> std::io::Result<(
+    Vec<ContactInfo>, // all gossip peers
+    Vec<ContactInfo>, // tvu peers (validators)
+)> {
     let keypair = keypair.unwrap_or_else(Keypair::new);
     let exit = Arc::new(AtomicBool::new(false));
-    let (gossip_service, ip_echo, spy_ref) = make_node(
+    let (gossip_service, ip_echo, spy_ref) = make_node_with_low_bandwidth(
         keypair,
         entrypoints,
         exit.clone(),
@@ -192,6 +222,7 @@ pub fn discover_peers(
         my_shred_version,
         true, // should_check_duplicate_instance,
         socket_addr_space,
+        low_bandwidth_gossip,
     );
 
     let id = spy_ref.id();
@@ -320,12 +351,36 @@ pub fn make_node(
     should_check_duplicate_instance: bool,
     socket_addr_space: SocketAddrSpace,
 ) -> (GossipService, Option<TcpListener>, Arc<ClusterInfo>) {
+    make_node_with_low_bandwidth(
+        keypair,
+        entrypoints,
+        exit,
+        gossip_addr,
+        shred_version,
+        should_check_duplicate_instance,
+        socket_addr_space,
+        false,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+pub fn make_node_with_low_bandwidth(
+    keypair: Keypair,
+    entrypoints: &[SocketAddr],
+    exit: Arc<AtomicBool>,
+    gossip_addr: Option<&SocketAddr>,
+    shred_version: u16,
+    should_check_duplicate_instance: bool,
+    socket_addr_space: SocketAddrSpace,
+    low_bandwidth_gossip: bool,
+) -> (GossipService, Option<TcpListener>, Arc<ClusterInfo>) {
     let (node, gossip_socket, ip_echo) = if let Some(gossip_addr) = gossip_addr {
         ClusterInfo::gossip_node(keypair.pubkey(), gossip_addr, shred_version)
     } else {
         ClusterInfo::spy_node(keypair.pubkey(), shred_version)
     };
-    let cluster_info = ClusterInfo::new(node, Arc::new(keypair), socket_addr_space);
+    let mut cluster_info = ClusterInfo::new(node, Arc::new(keypair), socket_addr_space);
+    cluster_info.set_low_bandwidth_gossip(low_bandwidth_gossip);
 
     cluster_info.set_entrypoints(
         entrypoints
