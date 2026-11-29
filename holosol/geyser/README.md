@@ -95,7 +95,7 @@ release=holosol/geyser/target/release
 
 On macOS the library is `libholosol_geyser.dylib`. Each output line gives the slot, elapsed milliseconds, callback counts, pack size and a BLAKE3 digest of the decoded root manifest. Matching digests across builds also checks the manifest’s commitment to the logical pack bytes. To time transactions alone, append `--tx-only`.
 
-On one logical CPU of the Frankfurt Linux host, combining each record header and body in one vectored write and reading records by offset reduced account callback time by **19.3–19.6%** across two 16-root traces. Time from the first callback through root publication fell **9.2–11.3%**. The traces contained **10,002 signed transactions** and **73,712 account callbacks** in total. Each build ran four times on each trace. All 32 corresponding manifest commitments and file lengths matched. [Per-run timing and input hashes](../measurements/mainnet-2026-11-28.json)
+On one logical CPU of the Frankfurt Linux host, combining each record header and body in one vectored write and reading records by offset reduced account callback time by **20.0–20.9%** in a repeat with the Linux release libraries across two 16-root traces. Time from the first callback through root publication fell **9.6–11.0%**. The traces contained **10,002 signed transactions** and **73,712 account callbacks** in total. Each build ran four times on each trace. All 32 corresponding manifest commitments and file lengths matched. [Per-run timing and input hashes](../measurements/mainnet-2026-11-28.json)
 
 ## Sealing finalized history
 
@@ -152,7 +152,9 @@ For the second command include the independently observed canonical `blockhash` 
 
 Both the validator and ledger tool accept `--accounts-index-limit compact`. The mainnet restore used that option with `--use-snapshot-archives-at-startup always`, the original full and incremental snapshot directories, and a plugin configured with `"archive_codec": "e8-lz4"` and `"capture_snapshot_accounts": true`. The full-bank trial retained the startup account base and each successor pack. For a successor-only capture on an authenticated fastboot checkpoint, set `"capture_snapshot_accounts": false` and keep the prior base. [Compact index implementation](../../accounts-db/src/accounts_index/compact.rs) · [Measured mainnet run](../measurements/mainnet-2026-11-28.json)
 
-For a repeatable comparison, add `--write-witnessed-checkpoint "$RECOVERY_LEDGER/checkpoint-snapshots/snapshots"` to the first command. At the witnessed halt the ledger tool flushes the frozen bank, writes its native fastboot state and retains its storage files. Make a filesystem snapshot or copy of the entire recovery ledger for each run. Give each copy its own writable accounts and index paths. Agave discovers the snapshot from its original archive directory and opens the retained account files from the copy. The witness must cover this checkpoint through the new halt.
+For a repeatable comparison, add `--write-witnessed-checkpoint "$RECOVERY_LEDGER/checkpoint-snapshots/snapshots"` to the first command. At the witnessed halt the ledger tool flushes the frozen bank, writes its native fastboot state and retains its storage files. Make a filesystem snapshot or copy of the entire recovery ledger for each run. Give each copy its own writable accounts and index paths. Agave discovers the snapshot from its original archive directory and opens the retained account files from the copy.
+
+The 64 GiB replay used the following checkpoint configuration. Set `SUCCESSOR_CONFIG` to a Geyser JSON file with `"archive_codec": "e8-lz4"`, `"capture_snapshot_accounts": false` and a fresh output directory. The original account base remains part of the recovery set. Place the private row directory on local NVMe. The run allocated 64 GiB there and observed 436,549 open process descriptors. Its Linux service set `LimitNOFILE=1000000`. [Native disk and descriptor measurements](../measurements/compact-file-rows/README.md#eight-core-mainnet-replay-at-64-gib) The witness must cover this checkpoint through the new halt.
 
 ```sh
 agave-ledger-tool --ledger "$CLONE" verify \
@@ -160,10 +162,12 @@ agave-ledger-tool --ledger "$CLONE" verify \
   --full-snapshot-archive-path "$FULL_SNAPSHOTS" \
   --snapshots "$CLONE/checkpoint-snapshots" \
   --accounts "$CLONE/ledger_tool/accounts" \
+  --accounts-index-limit compact-file --accounts-index-path "$CLONE/native-accounts-index" \
+  --geyser-plugin-config "$SUCCESSOR_CONFIG" \
   --halt-at-slot "$NEXT_ROOT" --geyser-root-witness "$WITNESS_JSONL" --print-bank-hash
 ```
 
-Add `--geyser-plugin-config` to capture the same successor banks during a second run. Both runs check every frozen bank against the same witness. To recover the original plain E8 layout from an E8-LZ4 capture, run `holosol-geyser-read reframe e8 SOURCE NEW_DIRECTORY SLOT ...` with the witnessed parent-linked roots, then give the new directory to `verify_replayed_archive.py`. Reframing validates every source pack's decoded length and BLAKE3 hash, preserves both encoded manifests, and publishes all selected roots together. On mainnet slots 475,099,648–711 it reproduced 1,939,906,144 bytes of original E8 packs across 19,515 signed transactions and 85,258 changed-account records.
+For the archive-off comparison, run the same command on a second private clone and omit `--geyser-plugin-config`. Both runs check every frozen Bank against the same witness. To recover the original plain E8 layout from an E8-LZ4 capture, run `holosol-geyser-read reframe e8 SOURCE NEW_DIRECTORY SLOT ...` with the witnessed parent-linked roots, then give the new directory to `verify_replayed_archive.py`. Reframing validates every source pack's decoded length and BLAKE3 hash, preserves both encoded manifests, and publishes all selected roots together. On mainnet slots 475,099,648–711 it reproduced 1,939,906,144 bytes of original E8 packs across 19,515 signed transactions and 85,258 changed-account records.
 
 Run the end-to-end loopback fixture with the matching checkout's binaries. It captures live rooted transactions and accounts, restores the cluster's stock snapshot into a separate ledger, withholds an original manifest from the comparison set and checks its recovered bytes against the original.
 

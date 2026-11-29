@@ -2875,6 +2875,229 @@
         },
         "callback_manifest_roster_sha256": "d8dd6d9ef5b0fce44ebf2f6c498740a42844f4de3f2285568235b73c82c5413e"
       }
-    ]
+    ],
+    "linux_release_confirmation": {
+      "scope": "Both Linux release libraries carry DF_1_NODELETE and passed both native Geyser loader tests, including hot reload. Each timed trial used one logical CPU with E8-LZ4. Trials overlapping a cgroup freeze were discarded and rerun.",
+      "control_elf_sha256": "39f84bdec079a294cf5b6faf4aebe15b68b47f238074491443ebc4dbcdedc6a9",
+      "candidate_elf_sha256": "4de8277fe2c7bda826a22b4fedbb359b2985d4a4363435b286883ccfe9854ba5",
+      "traces": [
+        {
+          "trace": "holosol-archive-475047400.json",
+          "control_mean_ms": {
+            "account_ms": 464.780562,
+            "root_ms": 729.03898375,
+            "total_ms": 1295.58890425
+          },
+          "candidate_mean_ms": {
+            "account_ms": 371.80608125000003,
+            "root_ms": 712.5944785,
+            "total_ms": 1171.0060885
+          },
+          "percent_less_elapsed": {
+            "account_ms": 20.003952047805296,
+            "root_ms": 2.2556414151426396,
+            "total_ms": 9.615921789799476
+          },
+          "runs": [
+            {
+              "mode": "candidate",
+              "began_unix": 1795915418.6521168,
+              "user_s": 2.1530800000000028,
+              "system_s": 3.644211999999996,
+              "timing_ms": {
+                "account_ms": 368.32559000000003,
+                "root_ms": 707.9287820000001,
+                "total_ms": 1162.567201
+              }
+            },
+            {
+              "mode": "control",
+              "began_unix": 1795915424.6747596,
+              "user_s": 2.2351329999999976,
+              "system_s": 3.675017000000004,
+              "timing_ms": {
+                "account_ms": 452.184194,
+                "root_ms": 735.4956060000001,
+                "total_ms": 1288.185045
+              }
+            },
+            {
+              "mode": "control",
+              "began_unix": 1795915430.8210125,
+              "user_s": 2.170498000000002,
+              "system_s": 3.740752999999998,
+              "timing_ms": {
+                "account_ms": 467.714618,
+                "root_ms": 725.026801,
+                "total_ms": 1295.202242
+              }
+            },
+            {
+              "mode": "candidate",
+              "began_unix": 1795915436.9576805,
+              "user_s": 2.1755120000000012,
+              "system_s": 3.5750579999999985,
+              "timing_ms": {
+                "account_ms": 371.307811,
+                "root_ms": 710.957796,
+                "total_ms": 1168.832442
+              }
+            },
+            {
+              "mode": "candidate",
+              "began_unix": 1795915442.9274888,
+              "user_s": 2.0947419999999966,
+              "system_s": 3.7117180000000047,
+              "timing_ms": {
+                "account_ms": 373.304206,
+                "root_ms": 710.326193,
+                "total_ms": 1170.384584
+              }
+            },
+            {
+              "mode": "control",
+              "began_unix": 1795915448.953693,
+              "user_s": 2.087144000000002,
+              "system_s": 3.8102149999999995,
+              "timing_ms": {
+                "account_ms": 467.146791,
+                "root_ms": 725.620131,
+                "total_ms": 1294.034918
+              }
+            },
+            {
+              "mode": "control",
+              "began_unix": 1795915455.0738258,
+              "user_s": 2.1323170000000005,
+              "system_s": 3.764152999999993,
+              "timing_ms": {
+                "account_ms": 472.076645,
+                "root_ms": 730.013397,
+                "total_ms": 1304.933412
+              }
+            },
+            {
+              "mode": "candidate",
+              "began_unix": 1795915461.1946688,
+              "user_s": 2.1650360000000006,
+              "system_s": 3.6297660000000036,
+              "timing_ms": {
+                "account_ms": 374.286718,
+                "root_ms": 721.1651430000001,
+                "total_ms": 1182.240127
+              }
+            }
+          ]
+        },
+        {
+          "trace": "holosol-archive-475050200.json",
+          "control_mean_ms": {
+            "account_ms": 461.35008225,
+            "root_ms": 891.2624495,
+            "total_ms": 1488.87891175
+          },
+          "candidate_mean_ms": {
+            "account_ms": 364.699123,
+            "root_ms": 843.6078532500001,
+            "total_ms": 1325.594267
+          },
+          "percent_less_elapsed": {
+            "account_ms": 20.94959185411526,
+            "root_ms": 5.346864582563116,
+            "total_ms": 10.966952615245152
+          },
+          "runs": [
+            {
+              "mode": "control",
+              "began_unix": 1795914426.2442703,
+              "user_s": 2.720443,
+              "system_s": 4.87997,
+              "timing_ms": {
+                "account_ms": 456.584759,
+                "root_ms": 840.5032649999999,
+                "total_ms": 1432.248878
+              }
+            },
+            {
+              "mode": "candidate",
+              "began_unix": 1795914434.1036909,
+              "user_s": 2.702106,
+              "system_s": 4.75675,
+              "timing_ms": {
+                "account_ms": 361.289955,
+                "root_ms": 859.909719,
+                "total_ms": 1337.229271
+              }
+            },
+            {
+              "mode": "candidate",
+              "began_unix": 1795914441.8396182,
+              "user_s": 2.733575,
+              "system_s": 4.743674,
+              "timing_ms": {
+                "account_ms": 359.600162,
+                "root_ms": 828.860173,
+                "total_ms": 1306.002667
+              }
+            },
+            {
+              "mode": "control",
+              "began_unix": 1795914449.5827632,
+              "user_s": 2.799144,
+              "system_s": 5.061107999999999,
+              "timing_ms": {
+                "account_ms": 462.863602,
+                "root_ms": 1015.6564,
+                "total_ms": 1616.396002
+              }
+            },
+            {
+              "mode": "control",
+              "began_unix": 1795914457.72385,
+              "user_s": 2.7257490000000004,
+              "system_s": 4.846444999999999,
+              "timing_ms": {
+                "account_ms": 460.085904,
+                "root_ms": 850.849206,
+                "total_ms": 1445.244231
+              }
+            },
+            {
+              "mode": "candidate",
+              "began_unix": 1795915395.2003684,
+              "user_s": 2.7325029999999977,
+              "system_s": 4.804676000000001,
+              "timing_ms": {
+                "account_ms": 368.532366,
+                "root_ms": 842.979143,
+                "total_ms": 1328.996097
+              }
+            },
+            {
+              "mode": "candidate",
+              "began_unix": 1795915403.000314,
+              "user_s": 2.7611140000000027,
+              "system_s": 4.717864999999996,
+              "timing_ms": {
+                "account_ms": 369.374009,
+                "root_ms": 842.682378,
+                "total_ms": 1330.149033
+              }
+            },
+            {
+              "mode": "control",
+              "began_unix": 1795915410.742244,
+              "user_s": 2.8775309999999976,
+              "system_s": 4.761115000000004,
+              "timing_ms": {
+                "account_ms": 465.866064,
+                "root_ms": 858.040927,
+                "total_ms": 1461.626536
+              }
+            }
+          ]
+        }
+      ]
+    }
   }
 }
