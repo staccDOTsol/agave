@@ -5073,5 +5073,85 @@
     "source_row_encoding": "32-byte pubkey, big-endian u64 slot and write version, big-endian u32 original record ordinal",
     "observed_set_bits_verified_after_decompression": 1241500992,
     "scope": "Latest record per public key, including zero-lamport records. The independent capitalization and accounts lattice-hash comparison is a separate check."
+  },
+  "native_rpc_method_scope": {
+    "upstream_change": "https://github.com/anza-xyz/agave/pull/17068",
+    "network_scope": "private isolated local genesis",
+    "setup": "12 deterministic local genesis accounts, all three native secondary indexes enabled, full RPC; test binary on same Frankfurt Linux host",
+    "checks_returned": {
+      "binary": "solana-test-validator 5.0.0-alpha.1 (src:95868795; feat:bd855ff0, client:Holosol)",
+      "finalized_slot": 1,
+      "checks": [
+        [
+          "getAccountInfo",
+          "Bof1cuqsC99Mgm2entj8mUMSxBPFETP4iSBE6i9jxvDH"
+        ],
+        [
+          "getAccountInfo",
+          "HPCwg14onRYz1eHDJ5APQ6wBjztbso2hpFDbGufpzMs9"
+        ],
+        [
+          "getTokenSupply",
+          "BYot9VF5TWYnnSQK3wviMh3X4z87YLkZGFq79sLYL2hc",
+          "13"
+        ],
+        [
+          "getTokenAccountBalance",
+          "GBZDHzXUcQCVc5QnB4jpSjGb1UGsRuakkE8m9voX7rem",
+          "9"
+        ],
+        [
+          "getTokenAccountBalance",
+          "EvbhNXzFakreXCApZ7DWzL9MEDjmK8iwF8ToEXG8dumr",
+          "4"
+        ],
+        [
+          "getTokenSupply",
+          "8NUQZGL3Y1tRMDsZTnzPc2dVni3Z5kanki32S2Ei7bvr",
+          "7"
+        ],
+        [
+          "getTokenAccountBalance",
+          "HVngEZxL9torsp6fhw6JTJc4j2yP5S4QqgKwpsB8Eb9F",
+          "7"
+        ],
+        [
+          "getTokenSupply",
+          "2a4J7CNa4qWqFZz5ckSrm3wGesxpUUQ1vVpHPdfNQ2X9",
+          "13"
+        ],
+        [
+          "getTokenAccountBalance",
+          "8VQME8C4AXouEpBirQPWJYqs64KKb9DHZRWTND8ELjtT",
+          "9"
+        ],
+        [
+          "getTokenAccountBalance",
+          "Dz7YqiL3pYZ9ddipdPz7ePHk8GJrK6ZUsjQ2eSTLHYLj",
+          "4"
+        ],
+        [
+          "getTokenSupply",
+          "DFKqAQyoPgR9SbtHsQzmjZ73n3T1W1ztuLh5eiZtrsRU",
+          "7"
+        ],
+        [
+          "getTokenAccountBalance",
+          "2hoznG3BYkzp1UFELJeZA4XEYrRtjNqgMvNdwEfRqWAB",
+          "7"
+        ]
+      ],
+      "removed_scan_methods": {
+        "getProgramAccounts": -32601,
+        "getLargestAccounts": -32601,
+        "getSupply": -32601,
+        "getTokenLargestAccounts": -32601,
+        "getTokenAccountsByOwner": -32601,
+        "getTokenAccountsByDelegate": -32601
+      },
+      "network": "private isolated local genesis",
+      "synthetic_genesis_accounts": 12
+    },
+    "workload_implication": "The history RPC trial exercises getBlock, getTransaction, getSlot and getAccountInfo. No secondary account index is required by those four methods."
   }
 }
