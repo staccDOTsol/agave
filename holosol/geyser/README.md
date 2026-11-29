@@ -135,6 +135,14 @@ Use a separate ledger copy, a stock Agave full snapshot with its matching increm
 
 `agave-ledger-tool verify --geyser-root-witness` consumes sorted JSON lines. Each row records `slot`, `parent_slot` and `bank_hash`. Include the independently verified hash for the restored base and every subsequent rooted bank through the requested halt. A parent can skip numeric slot heights. Obtain the rooted slot and parent from an original rooted blockstore. Obtain its frozen bank hash from that blockstore or from an unambiguous historical freeze record for the same canonical block. The frozen bank hash, last blockhash and Accounts LtHash checksum are different values.
 
+For the published Frankfurt trials, the repository includes the restored Bank and all **4,096 successors** from **475,074,379 through 475,078,475**. Each row also includes the original last blockhash, AccountsLtHash checksum, signature count and capitalization in lamports. With the corresponding snapshots and retained ledger, one witness file covers both the stock start and the checkpoint at 475,076,427. From the repository root, prepare the file for the two commands below. [Compressed Bank witness](../measurements/mainnet-bank-witness-475074379-475078475.jsonl.gz) · [Snapshot filenames and SHA-256 values](../measurements/mainnet-2026-11-28.json)
+
+```sh
+WITNESS_JSONL=$(mktemp)
+gzip -dc holosol/measurements/mainnet-bank-witness-475074379-475078475.jsonl.gz > "$WITNESS_JSONL"
+printf '%s  %s\n' 88aee394c0b26e11bdc44c55654d5ec89e068c53d2026bcb55e2d42e9cf8b871 "$WITNESS_JSONL" | sha256sum -c -
+```
+
 ```sh
 agave-ledger-tool --ledger "$RECOVERY_LEDGER" verify \
   --full-snapshot-archive-path "$FULL_SNAPSHOTS" \

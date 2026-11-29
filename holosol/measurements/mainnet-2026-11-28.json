@@ -438,7 +438,33 @@
       },
       "manifest_sequence_sha256": "98e2982e50093c1d964cd1c8e53b50667bafe1cc6b8e14f2bf89d802653cc193",
       "method": "Ascending slot, ASCII JSON array [slot,pack_hash,pack_bytes,changed_accounts,transactions] without spaces and LF per row. pack_hash covers original decoded record stream. Each archive blockhash and parent matched the independent witness."
-    }
+    },
+    "published_bank_witness": {
+      "file": "mainnet-bank-witness-475074379-475078475.jsonl.gz",
+      "first_bank": 475074379,
+      "last_bank": 475078475,
+      "rows": 4097,
+      "uncompressed_bytes": 1203848,
+      "uncompressed_sha256": "88aee394c0b26e11bdc44c55654d5ec89e068c53d2026bcb55e2d42e9cf8b871",
+      "gzip_sha256": "70877afe6cc36cf6b155694e233d0153b4875fa2507ae2b4556e08407b8194c4",
+      "sources": {
+        "original_rooted_parent_and_freeze_jsonl_sha256": "7473ab8d74ffbfe2b33970aab52d27eedb19331e603fbcb6d65dffd264fbab28",
+        "original_capitalization_and_signatures_jsonl_sha256": "ca947bd4635578359c08ef072e778bd332dd880f4080d0b76f67363b1c2cbae9"
+      },
+      "method": "For each slot, match bank hash, last blockhash and AccountsLtHash across the two original sources. Include the parent from the rooted history and the original Bank capitalization and signature count. Both successor ranges reproduce their published frozen-field SHA-256."
+    },
+    "stock_snapshot_inputs": [
+      {
+        "file": "snapshot-474987563-2DtP16aaY2eTbmdKhBAZQ6TDoCCYtajL9vtfPC397wbS.tar.zst",
+        "bytes": 126700445322,
+        "sha256": "d9d8d6203ddce3ad7c35b23fe5dbc5b7bf918d38d1ce3e82d82ea878a1edaba8"
+      },
+      {
+        "file": "incremental-snapshot-474987563-475074379-GhXrKomRZuar7oYSS9rEDbmPLBGkwRyayhWJLoBTjMi6.tar.zst",
+        "bytes": 418820873,
+        "sha256": "dfcf7d2ba33982928fd90e934f15602eb39956e72a7f885b7e3e5b9347be004d"
+      }
+    ]
   },
   "compact_bank_cold_start_sample": {
     "phase": "First five minutes from native process launch, unpacking the full stock snapshot. Account index generation and successor replay follow.",
