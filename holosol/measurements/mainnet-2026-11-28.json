@@ -4186,5 +4186,198 @@
       ],
       "raw_text_sha256": "b8051cb5cde0eb3966dcbbfd7039d562cb49f4d689d09441a1b9112e5acf4926"
     }
+  },
+  "archive_signed_wires_vs_public_rpc": {
+    "method": "Decoded the original signed transaction stream for each of four original mainnet Geyser archives. Fetched a finalized getBlock from public mainnet RPC with base64, full transaction details, rewards false, maxSupportedTransactionVersion 1 and identity HTTP encoding. Compared every signed wire byte in transaction index order, the original manifest blockhash, parent, signed count and failed count. JSON body bytes are serialized transport bytes for these four responses.",
+    "transactions": 1472,
+    "versions": {
+      "legacy": 363,
+      "0": 502,
+      "1": 607
+    },
+    "signed_wire_bytes": 1452751,
+    "response_body_bytes": 8332551,
+    "receipts": [
+      {
+        "slot": 475089180,
+        "source": "https://api.mainnet-beta.solana.com",
+        "utc": "2026-11-29T02:33:03.875338+00:00",
+        "blockhash": "AXnwVUmMELFKmdUiGqJCAcz4YA6zghvZZKdqn9vvauUW",
+        "parent_slot": 475089179,
+        "parent_hash": "5z469KiNmLUrqiGGJXYVnVFWnJzASRcvt9cUUe45HG1N",
+        "archive_final_account_records": 1694,
+        "matching_signed_transactions_in_order": 513,
+        "failed_in_rpc": 83,
+        "transaction_versions": {
+          "legacy": 140,
+          "0": 176,
+          "1": 197
+        },
+        "raw_signed_wire_bytes": 529134,
+        "full_getBlock_json_body_bytes": 3187453,
+        "length_prefixed_signed_wires_sha256": "47f1d0c8662069edbc841291c12dcfb37dbdfa61a1edb3bda7703553df663f62",
+        "rpc_meta_field_present": {
+          "err": 513,
+          "preBalances": 513,
+          "postBalances": 513,
+          "logMessages": 513,
+          "innerInstructions": 513,
+          "preTokenBalances": 513,
+          "postTokenBalances": 513,
+          "loadedAddresses": 513,
+          "returnData": 40,
+          "computeUnitsConsumed": 513
+        },
+        "rpc_meta_field_nonempty": {
+          "err": 83,
+          "preBalances": 513,
+          "postBalances": 513,
+          "logMessages": 511,
+          "innerInstructions": 118,
+          "preTokenBalances": 338,
+          "postTokenBalances": 309,
+          "loadedAddresses": 58,
+          "returnData": 40,
+          "computeUnitsConsumed": 511
+        },
+        "manifest_sha256": "4bbe248759e8d50c97b179f0c9ac3907f2a49aee7780427f5812d1c7794672ad",
+        "archive_pack_hash": "5tAbnbYyqqHuB8cLLkFvgA8DWC1PDihbDwtpBj34WxZ7"
+      },
+      {
+        "slot": 475089181,
+        "source": "https://api.mainnet-beta.solana.com",
+        "utc": "2026-11-29T02:33:05.294511+00:00",
+        "blockhash": "FcM5xNXdADXkusVr7JioqunbmCQoYDBSor6MQnHq8RdG",
+        "parent_slot": 475089180,
+        "parent_hash": "AXnwVUmMELFKmdUiGqJCAcz4YA6zghvZZKdqn9vvauUW",
+        "archive_final_account_records": 1068,
+        "matching_signed_transactions_in_order": 263,
+        "failed_in_rpc": 41,
+        "transaction_versions": {
+          "legacy": 82,
+          "1": 90,
+          "0": 91
+        },
+        "raw_signed_wire_bytes": 250218,
+        "full_getBlock_json_body_bytes": 1216490,
+        "length_prefixed_signed_wires_sha256": "3a3a46654babd79f0dd8365b3a8ef99b952087c16b3e164cd05dfa78cdfdea54",
+        "rpc_meta_field_present": {
+          "err": 263,
+          "preBalances": 263,
+          "postBalances": 263,
+          "logMessages": 263,
+          "innerInstructions": 263,
+          "preTokenBalances": 263,
+          "postTokenBalances": 263,
+          "loadedAddresses": 263,
+          "returnData": 30,
+          "computeUnitsConsumed": 263
+        },
+        "rpc_meta_field_nonempty": {
+          "err": 41,
+          "preBalances": 263,
+          "postBalances": 263,
+          "logMessages": 263,
+          "innerInstructions": 41,
+          "preTokenBalances": 154,
+          "postTokenBalances": 134,
+          "loadedAddresses": 21,
+          "returnData": 30,
+          "computeUnitsConsumed": 263
+        },
+        "manifest_sha256": "9ced1f33eb49e9d741fe090183f411ae2e610e1fc108f2694a3285864b96cf21",
+        "archive_pack_hash": "3jDyJbjEqy4f9i7Et3MDSnZQKQFAEGfxnMW6TH3GFe8o"
+      },
+      {
+        "slot": 475089182,
+        "source": "https://api.mainnet-beta.solana.com",
+        "utc": "2026-11-29T02:33:06.613019+00:00",
+        "blockhash": "CjgCtAdZtGV2dQpTRfY1L3NKyWUoyy6kGr8kpGGXwpfs",
+        "parent_slot": 475089181,
+        "parent_hash": "FcM5xNXdADXkusVr7JioqunbmCQoYDBSor6MQnHq8RdG",
+        "archive_final_account_records": 1416,
+        "matching_signed_transactions_in_order": 349,
+        "failed_in_rpc": 56,
+        "transaction_versions": {
+          "legacy": 76,
+          "1": 173,
+          "0": 100
+        },
+        "raw_signed_wire_bytes": 333965,
+        "full_getBlock_json_body_bytes": 1940298,
+        "length_prefixed_signed_wires_sha256": "7780cb96cacc1decae646fdf0d3199ae0de5f0fe4d6b9e9b89201b3bfd9011ff",
+        "rpc_meta_field_present": {
+          "err": 349,
+          "preBalances": 349,
+          "postBalances": 349,
+          "logMessages": 349,
+          "innerInstructions": 349,
+          "preTokenBalances": 349,
+          "postTokenBalances": 349,
+          "loadedAddresses": 349,
+          "returnData": 38,
+          "computeUnitsConsumed": 349
+        },
+        "rpc_meta_field_nonempty": {
+          "err": 56,
+          "preBalances": 349,
+          "postBalances": 349,
+          "logMessages": 342,
+          "innerInstructions": 80,
+          "preTokenBalances": 213,
+          "postTokenBalances": 208,
+          "loadedAddresses": 39,
+          "returnData": 38,
+          "computeUnitsConsumed": 342
+        },
+        "manifest_sha256": "8fb0b29d4ebd6c511e191a0c844e3674250990ea83f17c7e84ca399400d540a0",
+        "archive_pack_hash": "BF4G6zKhx5vERa8ufz2be9cQhrBnfrNcPjzKC5dUKNof"
+      },
+      {
+        "slot": 475089183,
+        "source": "https://api.mainnet-beta.solana.com",
+        "utc": "2026-11-29T02:33:07.820700+00:00",
+        "blockhash": "6T1WCwQgzEsWFrjMFrZTc6jdjvUfumNy8seDmsGXx4R1",
+        "parent_slot": 475089182,
+        "parent_hash": "CjgCtAdZtGV2dQpTRfY1L3NKyWUoyy6kGr8kpGGXwpfs",
+        "archive_final_account_records": 1450,
+        "matching_signed_transactions_in_order": 347,
+        "failed_in_rpc": 52,
+        "transaction_versions": {
+          "0": 135,
+          "1": 147,
+          "legacy": 65
+        },
+        "raw_signed_wire_bytes": 339434,
+        "full_getBlock_json_body_bytes": 1988310,
+        "length_prefixed_signed_wires_sha256": "0d884e0e5461c11e776a7e0f8b763cc8861384507dbcae84579db64bf33e8e04",
+        "rpc_meta_field_present": {
+          "err": 347,
+          "preBalances": 347,
+          "postBalances": 347,
+          "logMessages": 347,
+          "innerInstructions": 347,
+          "preTokenBalances": 347,
+          "postTokenBalances": 347,
+          "loadedAddresses": 347,
+          "returnData": 33,
+          "computeUnitsConsumed": 347
+        },
+        "rpc_meta_field_nonempty": {
+          "err": 52,
+          "preBalances": 347,
+          "postBalances": 347,
+          "logMessages": 343,
+          "innerInstructions": 88,
+          "preTokenBalances": 213,
+          "postTokenBalances": 214,
+          "loadedAddresses": 51,
+          "returnData": 33,
+          "computeUnitsConsumed": 343
+        },
+        "manifest_sha256": "febf5c1adc41909f7a1923b8bcd665c1107d04ce916727c24e90b9e5926f50c9",
+        "archive_pack_hash": "EAmKawaif1qrJz9dBymUi6HyyT8RLRRkPMPD2Cd8MLQN"
+      }
+    ]
   }
 }
