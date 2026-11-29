@@ -1628,7 +1628,60 @@
           "resident_pages": 0
         }
       ],
-      "status": "running"
+      "status": "pass",
+      "native_phase_report": {
+        "from_bank": 475076427,
+        "to_bank": 475078475,
+        "count": 2048,
+        "original_replay_fields_sha256": "d32bd0c3b1b0b6fe13ff3903cf8187b1b3cd53480b0ca34a098441ed8b526550",
+        "original_source_sha256": "ca947bd4635578359c08ef072e778bd332dd880f4080d0b76f67363b1c2cbae9",
+        "checked_per_bank": [
+          "frozen bank hash",
+          "blockhash",
+          "capitalization",
+          "signature count",
+          "AccountsLtHash checksum"
+        ],
+        "root_manifests": 2048,
+        "start_to_replay_s": 1174.7782127857208,
+        "native_replay_plus_shutdown_s": 266.0399634838104,
+        "first_freeze_to_last_freeze_s": 249.21814608573914,
+        "final_native_freeze_to_shutdown_s": 16.30100131034851
+      },
+      "native_counters": {
+        "cpu_seconds": 1470.901571,
+        "mean_cpu_cores": 1.0208767524519728,
+        "accounted_memory_peak_since_unit_start": 129321107456,
+        "sampled_component_peaks_bytes": {
+          "anon": 93290668032,
+          "file": 35248758784,
+          "kernel": 1194455040,
+          "shmem": 1822179328,
+          "file_dirty": 379695104,
+          "file_writeback": 200704
+        },
+        "memory_event_deltas": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0
+        },
+        "swap_peak_since_unit_start": 0,
+        "observed_process_VmHWM_peak_kib": 92544196
+      },
+      "verification": {
+        "archive_on": true,
+        "base": 475076427,
+        "halt": 475078475,
+        "roots": 2048,
+        "matched_2048_roots_conservative_seconds": 266.0399634838104,
+        "meets_historical_rate": true,
+        "last_root_bank_hash": "7LsQBfZxw8rwjsuXEewiVPMjRwfy3pjSy3crQw46hKHY",
+        "last_root_blockhash": "HR1iLWmcUHrKmfjQhKSyGBYZhjHZkfF6VBGKrGHkCNZE",
+        "last_root_lt_hash": "ANRn4PiGKQG29m4V4X497Ma1SgdeXpEB3gMB1uFFTp8g"
+      }
     }
   ],
   "compact_checkpoint_bootstrap_sample": {
@@ -1695,7 +1748,48 @@
     "extra_cpu_s": 185.96645199999998,
     "additional_cgroup_peak_bytes": 15562829824,
     "additional_primary_write_bytes": 7948922880,
-    "additional_secondary_write_bytes": 80773120
+    "additional_secondary_write_bytes": 80773120,
+    "hardware_counters": {
+      "scope": "perf cycles and instructions, user and kernel, restricted to the native cgroup and assigned CPUs. Includes complete paired 2-second intervals with 100% counter runtime. Counts cover the listed fraction of each phase.",
+      "by_trial": {
+        "warm-r192g-c8-1": {
+          "checkpoint_boot": {
+            "cycles": 4985655520921,
+            "instructions": 6371021810617,
+            "instructions_per_cycle": 1.2778704392797844,
+            "coverage_s": 1310.224796271,
+            "phase_s": 1312.5351734161377,
+            "fully_sampled_intervals": 652
+          },
+          "replay_through_shutdown": {
+            "cycles": 1958692052656,
+            "instructions": 2841153956729,
+            "instructions_per_cycle": 1.4505363172717098,
+            "coverage_s": 261.2319281560001,
+            "phase_s": 263.55315923690796,
+            "fully_sampled_intervals": 130
+          }
+        },
+        "off-r192g-c8-1": {
+          "checkpoint_boot": {
+            "cycles": 4944444792416,
+            "instructions": 6368609166999,
+            "instructions_per_cycle": 1.2880332240269816,
+            "coverage_s": 1310.206936815,
+            "phase_s": 1312.2436728477478,
+            "fully_sampled_intervals": 652
+          },
+          "replay_through_shutdown": {
+            "cycles": 1096877307934,
+            "instructions": 1769201811771,
+            "instructions_per_cycle": 1.6129441269081795,
+            "coverage_s": 128.6039742119999,
+            "phase_s": 130.82507300376892,
+            "fully_sampled_intervals": 64
+          }
+        }
+      }
+    }
   },
   "checkpoint_primary_read_calibration": {
     "case": "bootstrap-read-r192g-c8-1",
@@ -1778,6 +1872,14 @@
         false
       ],
       "restored_before_native_replay": true
+    },
+    "whole_case": {
+      "checkpoint_startup_s": 1174.7782127857208,
+      "replay_to_exit_s": 266.0399634838104,
+      "verified_successors": 2048,
+      "archive": "e8-lz4",
+      "same_workload_as": "warm-r192g-c8-1",
+      "profile_note": "Two 40-second, 37-Hz instruction-pointer profiles sampled the diagnostic replay cgroup on its assigned CPUs after the original I/O limits were restored. The original matched archive-on/off pair had no instruction-pointer sampling."
     }
   }
 }

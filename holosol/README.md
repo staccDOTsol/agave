@@ -103,7 +103,7 @@ The archive-on checkpoint run averaged **3,642 signed transactions/s**, **7.77 f
 | Whole-run peak cgroup, including file cache | 111.59 GiB | 126.09 GiB |
 | New archive file extents | 0 GB | 6.45 GB |
 
-Archive capture added **132.73 seconds** of wall time and **185.97 CPU-seconds** for the same rooted history. The primary NVMe received an additional **7.95 GB** of writes during replay. The archive-on run still finished **177.45 seconds** inside the chain’s 441-second window. These are single observations for each condition. The peak RSS and total memory charged to the cgroup moved in opposite directions. [Matched trial evidence](measurements/mainnet-2026-11-28.json)
+Archive capture added **132.73 seconds** of wall time and **185.97 CPU-seconds** for the same rooted history. The primary NVMe received an additional **7.95 GB** of writes during replay. The archive-on run still finished **177.45 seconds** inside the chain’s 441-second window. Hardware counters recorded **2.84 trillion retired instructions** over 261.23 seconds with capture on and **1.77 trillion** over 128.60 seconds with it off. The counters cover complete two-second samples within each replay. These are single observations for each condition. The peak RSS and total memory charged to the cgroup moved in opposite directions. [Matched trial evidence](measurements/mainnet-2026-11-28.json)
 
 During a **301.70-second** interval of checkpoint index reconstruction, the job read **121.48 GB** from the primary NVMe at **383.99 MiB/s** under a **384 MiB/s** read cap. It added **956,000 compact entries/s** on average while using **0.77 CPU core**. The physical drive reported **8.38% busy time**. The original matched archive pair used that read cap throughout. [Cgroup, device and hardware-counter samples](measurements/mainnet-2026-11-28.json)
 
@@ -115,7 +115,7 @@ A separate eight-core checkpoint rebuild sampled three primary NVMe read caps. R
 | 768 MiB/s | 18 s | 770 MiB/s | 649 | 1.55 | 16.0% |
 | 1,536 MiB/s | 18 s | 1,141 MiB/s | 952 | 4.30 | 24.7% |
 
-The offline job returned to its original 384 MiB/s read cap at 358,320 of 419,522 storage slots. It kept the original write limits throughout. The live validator stayed within two slots of its sampled tip across all three windows. [Per-window CPU, I/O, live RPC and restoration measurements](measurements/mainnet-2026-11-28.json)
+The offline job returned to its original 384 MiB/s read cap at 358,320 of 419,522 storage slots. From native launch to replay it took **19 min 35 s**, compared with **21 min 53 s** for the fixed-cap archive-on run. Only part of the scan ran under the higher caps. The diagnostic run then replayed and verified all **2,048 successor Banks and archives in 266.04 s** through shutdown. It kept the original write limits throughout. The live validator stayed within two slots of its sampled tip across all three windows. [Per-window CPU, I/O, live RPC and restoration measurements](measurements/mainnet-2026-11-28.json)
 
 ### Archive encoding comparisons
 
