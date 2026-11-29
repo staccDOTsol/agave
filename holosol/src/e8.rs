@@ -118,32 +118,8 @@ fn bytes_of(nibbles: &[u8]) -> Vec<u8> {
     nibbles.chunks(2).map(|n| n[0] << 4 | n[1]).collect()
 }
 
-// The incoming relation is the high local word XOR the previous low word.
-// The remaining three bytes depend only on the current input byte.
-const BYTE_POINTS: [u32; 256] = {
-    let mut table = [0; 256];
-    let mut i = 0;
-    while i < 256 {
-        let high = H8[i >> 4];
-        let low = H8[i & 15];
-        table[i] = u32::from_le_bytes([high, high, low, low ^ high]);
-        i += 1;
-    }
-    table
-};
-
-pub(crate) fn append_points(bytes: &[u8], previous: u8, offset: u8, out: &mut Vec<u8>) -> u8 {
-    let mask = u32::from_le_bytes([offset; 4]);
-    let mut previous_low = previous & 15;
-    out.reserve(bytes.len() * 4);
-    for &byte in bytes {
-        let incoming = u32::from(H8[usize::from(previous_low)]) << 8;
-        let points = BYTE_POINTS[usize::from(byte)] ^ incoming ^ mask;
-        out.extend_from_slice(&points.to_le_bytes());
-        previous_low = byte & 15;
-    }
-    previous_low
-}
+mod points;
+pub(crate) use points::append_points;
 
 /// Encodes `bytes` as points of E8 x E8: per nibble, local word then relation
 /// word.

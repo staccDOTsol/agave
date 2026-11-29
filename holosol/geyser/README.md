@@ -62,6 +62,17 @@ The writer updates BLAKE3 once per completed or final partial page. An A/B test 
 
 These timings cover the archive writer. Full-bank replay also takes time to restore AccountsDB, execute transactions and publish callback data.
 
+The E8 encoder can construct the local and neighbouring codewords for 16 input bytes at a time with NEON on ARM64 or SSSE3 on x86-64. The scalar path covers shorter tails and CPUs without those instructions. On an Apple M3 Pro, the following paired tests encoded the same real pages in memory. Each row gives median thread CPU time over 16 rounds. Both implementations emitted identical bytes on every input.
+
+| Mainnet record stream | Page codec | Scalar | Vector |
+| --- | --- | ---: | ---: |
+| First 15,661 records of the account base at 475,056,179 | E8-LZ4 | 11.38 ms | 9.83 ms |
+| Same startup records | E8 | 12.53 ms | 8.27 ms |
+| Four rooted Banks from 475,089,180 through 475,089,183 | E8-LZ4 | 41.39 ms | 37.18 ms |
+| Same four Banks | E8 | 42.48 ms | 28.73 ms |
+
+Including file and directory syncs changed the result. Over 12 paired rounds on APFS, median elapsed time to publish the four E8-LZ4 packs went from **192.24 to 191.36 ms**. The startup sample went from **54.38 to 55.34 ms**. The 64 GiB Frankfurt Bank timings used the original encoder. [Input digests, CPU measurements and publication times](../measurements/mainnet-2026-11-28.json)
+
 The relation checksum covers the parent edge, payer, signers, requested read/write keys and declared outer programs. Agave supplies lookup resolution and fee metadata. A failed transaction can stop before reaching every declared program. The ordered receipt checksum covers signature-derived identity, relation checksum and status. The byte archive retains failed signed transactions.
 
 Only banks witnessed from creation qualify. The collector separates competing bank instances, discards dead forks, and waits for root, block metadata and every expected transaction index. A reload, missed notification, storage failure or shutdown can leave gaps. The collector keeps full account and transaction indexes for up to 512 pending banks in memory. If replay gets ahead of root callbacks, older indexes spill into their existing anonymous bank spools and reload when needed. Each pending nonempty bank uses a spool file descriptor. A rooted bank remains pending while it awaits missing metadata or transaction callbacks. It reports failures through Geyser callback errors. Data files are synced before publishing the archive manifest. A crash may leave an unreferenced pack. Publication preserves an existing rooted record when replay disagrees.

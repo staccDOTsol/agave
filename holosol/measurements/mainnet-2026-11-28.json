@@ -3218,5 +3218,140 @@
         }
       }
     }
+  },
+  "archive_page_encoder": {
+    "scope": "Single-thread E8 page encoding on an Apple M3 Pro. The inputs are real archive record bytes. Stock snapshot extraction, Bank execution and callback scheduling are outside this timer. The second experiment includes the synchronous pack writer and APFS publication.",
+    "source": {
+      "baseline_e8_git_blob": "00428dc2689e0cb71ec22177616b6a9b26b26d71",
+      "candidate_points_sha256": "1e31837cab4a13981c52435a7cb13e20d244f892c40c0b18465e638bcbcfa9a0"
+    },
+    "method": "Both implementations in one optimized executable on the same machine. Each direct encoding trial checks every byte of both outputs before timing. Direct timing uses CLOCK_THREAD_CPUTIME_ID with inputs in memory, 16 alternating paired rounds per file per codec, and sums the four individual roots per round. Pack publication uses 12 paired rounds and the original record header and payload write boundaries. It includes BLAKE3, file fsync, atomic publication and directory fsync in a new APFS temporary directory per file. The untimed first writes compare pack lengths, content digests and encoded bytes. Results are medians of round totals for each condition.",
+    "startup_input": "First 15,661 complete account records from the startup pack for mainnet Bank 475056179.",
+    "rooted_inputs": "Full record streams for mainnet slots 475089180 through 475089183 including 5,628 changed accounts and 1,472 signed transactions.",
+    "inputs": {
+      "original-base.sample": {
+        "canonical_bytes": 8281339,
+        "pages": 506,
+        "canonical_blake3": "d1b5a36ff2b936a9576cb64f7b02f8e6e71436b277b27c10595639045348c860",
+        "e8_lz4": {
+          "encoded_bytes": 11334496,
+          "encoded_blake3_matched_both": "30183dc1792ebbc101b9862981668799bbfff02776c3a75ee2c0514a1f7361eb"
+        },
+        "e8": {
+          "encoded_bytes": 35729944,
+          "encoded_blake3_matched_both": "9be6a5737c93cb533344d63f00cc19f5262446ad7df2499fa27a0b3164d2f8dd"
+        }
+      },
+      "slot-475089180.raw": {
+        "canonical_bytes": 8879299,
+        "pages": 542,
+        "canonical_blake3": "488a39342ef6bee739e12434c54e6865334db238e060736e046b763242ba477a",
+        "e8_lz4": {
+          "encoded_bytes": 9225976,
+          "encoded_blake3_matched_both": "eea321a6fc659ff1e824029b7f626ea74b51aa599ee991ab88d45d0f1a5c73e5"
+        },
+        "e8": {
+          "encoded_bytes": 38309800,
+          "encoded_blake3_matched_both": "ef3562142784627853a3893365c43ab37408231c3a6b134a7a4c9448eeec7852"
+        }
+      },
+      "slot-475089181.raw": {
+        "canonical_bytes": 6391077,
+        "pages": 391,
+        "canonical_blake3": "28886f147a44b1557b2d785a1971125210407c92e65a68a501c862b99fa31958",
+        "e8_lz4": {
+          "encoded_bytes": 5717264,
+          "encoded_blake3_matched_both": "cbd89cb6b270e43a7cbe9fac850f7c48a07fb21ba6b6749d5ed307287380d4db"
+        },
+        "e8": {
+          "encoded_bytes": 27576056,
+          "encoded_blake3_matched_both": "5d24d095e069cbc303edd2945f722e60a0e455f67e5b5093e977b72075dbfce7"
+        }
+      },
+      "slot-475089182.raw": {
+        "canonical_bytes": 7779082,
+        "pages": 475,
+        "canonical_blake3": "982eafe83e9d8c0e296c732eeb1000167efff5fa2acdab0a5d36322dd5a4d106",
+        "e8_lz4": {
+          "encoded_bytes": 8831504,
+          "encoded_blake3_matched_both": "ec6f35f54139dad35c47f800e24fae917f87c4c6637bb54986a58f917c077f3d"
+        },
+        "e8": {
+          "encoded_bytes": 33564416,
+          "encoded_blake3_matched_both": "83fffd0a7db535c269684a96211194b655b8fad256585112f74e99cc4806d7fd"
+        }
+      },
+      "slot-475089183.raw": {
+        "canonical_bytes": 5169949,
+        "pages": 316,
+        "canonical_blake3": "c3a84545fbac84a0018487b8d48ec412885bcdbcac310a1de8829760f7ef9747",
+        "e8_lz4": {
+          "encoded_bytes": 10160840,
+          "encoded_blake3_matched_both": "8f3618b3a01d06ca86b80078cb7dd8421ee24e463db957dab4a0c4a3d76dd0f3"
+        },
+        "e8": {
+          "encoded_bytes": 22307480,
+          "encoded_blake3_matched_both": "023f4bf41e9d6c084dfa4dc38988b3d2660c7b8c4e696f6ec69fd4014cfcca53"
+        }
+      }
+    },
+    "page_encoding": {
+      "startup": {
+        "e8_lz4": {
+          "paired_rounds": 16,
+          "scalar_thread_cpu_ms": 11.3772705,
+          "vector_thread_cpu_ms": 9.834229,
+          "cpu_reduction_percent": 13.562492866808428,
+          "rounds_vector_used_less_cpu": 15
+        },
+        "e8": {
+          "paired_rounds": 16,
+          "scalar_thread_cpu_ms": 12.5305,
+          "vector_thread_cpu_ms": 8.2693955,
+          "cpu_reduction_percent": 34.00586169745821,
+          "rounds_vector_used_less_cpu": 16
+        }
+      },
+      "four_roots": {
+        "e8_lz4": {
+          "paired_rounds": 16,
+          "scalar_thread_cpu_ms": 41.391062,
+          "vector_thread_cpu_ms": 37.1815005,
+          "cpu_reduction_percent": 10.170218633191874,
+          "rounds_vector_used_less_cpu": 16
+        },
+        "e8": {
+          "paired_rounds": 16,
+          "scalar_thread_cpu_ms": 42.478543,
+          "vector_thread_cpu_ms": 28.7300625,
+          "cpu_reduction_percent": 32.365706375569424,
+          "rounds_vector_used_less_cpu": 16
+        }
+      }
+    },
+    "complete_e8_lz4_pack_publication": {
+      "startup": {
+        "paired_rounds": 12,
+        "scalar_thread_cpu_ms": 29.7821045,
+        "vector_thread_cpu_ms": 30.0689585,
+        "scalar_elapsed_ms": 54.378479,
+        "vector_elapsed_ms": 55.3386665,
+        "cpu_reduction_percent": -0.963175721850007,
+        "elapsed_reduction_percent": -1.765749093497071,
+        "rounds_vector_used_less_cpu": 5,
+        "rounds_vector_took_less_wall_time": 5
+      },
+      "four_roots": {
+        "paired_rounds": 12,
+        "scalar_thread_cpu_ms": 93.734354,
+        "vector_thread_cpu_ms": 88.8106665,
+        "scalar_elapsed_ms": 192.2422085,
+        "vector_elapsed_ms": 191.363792,
+        "cpu_reduction_percent": 5.252809978292483,
+        "elapsed_reduction_percent": 0.4569321726243025,
+        "rounds_vector_used_less_cpu": 8,
+        "rounds_vector_took_less_wall_time": 6
+      }
+    }
   }
 }

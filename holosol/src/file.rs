@@ -191,13 +191,13 @@ impl Header {
 /// The order a file's rings are stored in, as (group, place in the group): the
 /// first ring of every group, then the second of every group, and so on. A
 /// group's sum takes the place after its last record.
-fn order(records: usize, group: usize) -> Vec<(usize, usize)> {
-    let groups = records.div_ceil(group);
-    let rings = |index: usize| group.min(records - index * group) + 1;
-    (0..=group)
-        .flat_map(|place| (0..groups).map(move |index| (index, place)))
-        .filter(|(index, place)| *place < rings(*index))
-        .collect()
+fn order(records: usize, group: usize) -> impl Iterator<Item = (usize, usize)> {
+    let full_groups = records / group;
+    let tail = records % group;
+    (0..=group.min(records)).flat_map(move |place| {
+        let groups = full_groups + usize::from(tail != 0 && place <= tail);
+        (0..groups).map(move |index| (index, place))
+    })
 }
 
 /// What reading a file had to repair.
@@ -345,7 +345,7 @@ pub fn decode(stored: &[u8]) -> Result<(Vec<u8>, Healed), FileError> {
     let mut payload = vec![0; records * header.record];
     let mut scratch = vec![0; header.record + CHECK];
     let body = stored[HEADER_RING..len - HEADER_RING].chunks_exact(header.ring());
-    for ((index, place), ring) in order(records, header.group).into_iter().zip(body) {
+    for ((index, place), ring) in order(records, header.group).zip(body) {
         let group_start = index * header.group;
         let count = header.group.min(records - group_start);
         let readable = unring_into(ring, &mut scratch, &mut points);
@@ -422,8 +422,7 @@ mod tests {
         place: usize,
     ) -> std::ops::Range<usize> {
         let nth = order(records, 16)
-            .iter()
-            .position(|at| *at == (index, place))
+            .position(|at| at == (index, place))
             .unwrap();
         let ring = (record + CHECK) * EXPANSION;
         let start = HEADER_RING + nth * ring;
@@ -450,7 +449,7 @@ mod tests {
     #[test]
     fn neighbors_belong_to_different_groups() {
         // 40 records in groups of 16: two full groups and one of 8.
-        let order = order(40, 16);
+        let order: Vec<_> = order(40, 16).collect();
         assert_eq!(order.len(), 40 + 3);
         assert_eq!(order[..4], [(0, 0), (1, 0), (2, 0), (0, 1)]);
         // The short group's sum follows its last record; the others' come last.
@@ -458,7 +457,7 @@ mod tests {
         assert_eq!(order[27..29], [(0, 9), (1, 9)]);
         assert_eq!(order[41..], [(0, 16), (1, 16)]);
         assert!(order.windows(2).all(|pair| pair[0].0 != pair[1].0));
-        assert!(super::order(0, 16).is_empty());
+        assert!(super::order(0, 16).next().is_none());
     }
 
     #[test]
