@@ -1,0 +1,199 @@
+{
+  "source_commit": "e140acfaa2026ed132338847cf69ddcf51d4cdaf",
+  "ledger_tool_sha256": "27ae7cc014e864ebc48e09a88b9c298d9ff000a11161e374c6397a74437951ff",
+  "lib_test_sha256": "ddb4ada2f1573c488e59edb974d36e11d58d9dd512de0996a85863355d43cce4",
+  "version": "agave-ledger-tool 5.0.0-alpha.1 (src:e140acfa; feat:bd855ff0, client:Holosol)",
+  "full_native_suite": {
+    "passed": 796,
+    "failed": 0,
+    "ignored": 3,
+    "stdout_sha256": "adde5c5c9a4b1cd16fd50a66e2f08713e0d16f06da72141bc98e95231b10c2f3"
+  },
+  "new_regression": {
+    "underestimated_count": 1000,
+    "overestimated_count": 16000,
+    "unique_keys": 9000,
+    "bins": 2,
+    "checks": [
+      "hot capacity initially zero",
+      "primary allocation present",
+      "mapped row bytes initially zero",
+      "duplicate, fork, reclaim and delete results identical to unlimited"
+    ]
+  },
+  "native_fixture": {
+    "unique_original_keys": 300000,
+    "bin_count": 2,
+    "bin_offset": 178,
+    "cpu": "one pinned core",
+    "matched_runs": 3,
+    "modeled": "genuine AccountsDB startup and all 300,000 exact (slot, storage location) positive lookups on every trial",
+    "matrix": [
+      {
+        "mode": "compact",
+        "hint": null,
+        "median_startup_ms": 41,
+        "median_lookup_ns_per_key": 123.3,
+        "runs": [
+          {
+            "run": 1,
+            "startup_ms": 39,
+            "lookup_ns_per_key": 122.7,
+            "heap_bytes_per_key": 56.907,
+            "stdout_sha256": "dccf580c8a3f8d482cb16fabf0ba4456cb718619d6d77d80d3ad3bbc7136f184"
+          },
+          {
+            "run": 2,
+            "startup_ms": 43,
+            "lookup_ns_per_key": 140.2,
+            "heap_bytes_per_key": 56.907,
+            "stdout_sha256": "bc646fd8751fb059e20613e09ee2ac8a644dd73f27c5672767123330ae9cad5b"
+          },
+          {
+            "run": 3,
+            "startup_ms": 41,
+            "lookup_ns_per_key": 123.3,
+            "heap_bytes_per_key": 56.907,
+            "stdout_sha256": "ee6920cde16f3469342cad6e78333ffba30a418626c5df639a64fd064bfb45a4"
+          }
+        ]
+      },
+      {
+        "mode": "compact",
+        "hint": 300000,
+        "median_startup_ms": 34,
+        "median_lookup_ns_per_key": 142.9,
+        "runs": [
+          {
+            "run": 1,
+            "startup_ms": 33,
+            "lookup_ns_per_key": 128.9,
+            "heap_bytes_per_key": 56.907,
+            "stdout_sha256": "ac78a05806a3c6f0a0df15cd3d740d949fc0047622db5a18978cd27bc0c91590"
+          },
+          {
+            "run": 2,
+            "startup_ms": 34,
+            "lookup_ns_per_key": 142.9,
+            "heap_bytes_per_key": 56.907,
+            "stdout_sha256": "f3257dc3b5d1717a779c909989c23a62bfcb8b537ceb042a6e46994b5c2e374b"
+          },
+          {
+            "run": 3,
+            "startup_ms": 36,
+            "lookup_ns_per_key": 143.2,
+            "heap_bytes_per_key": 56.907,
+            "stdout_sha256": "3c99fe1aeceb75bc7d9dd6cd33f0f423ffbfe502675c8d77cb92dec059ce9ead"
+          }
+        ]
+      },
+      {
+        "mode": "compact-file",
+        "hint": null,
+        "median_startup_ms": 49,
+        "median_lookup_ns_per_key": 126.9,
+        "runs": [
+          {
+            "run": 1,
+            "startup_ms": 49,
+            "lookup_ns_per_key": 126.9,
+            "heap_bytes_per_key": 8.739,
+            "stdout_sha256": "106a384ae8e3e31c01bda26ded486144221e90bc9d2e7333c99f26dba06d8326"
+          },
+          {
+            "run": 2,
+            "startup_ms": 48,
+            "lookup_ns_per_key": 120.5,
+            "heap_bytes_per_key": 8.739,
+            "stdout_sha256": "a0746dcf43f9e0558746ed8c85f5840205ca8ddb95a713b23e23ab1c6f311b28"
+          },
+          {
+            "run": 3,
+            "startup_ms": 49,
+            "lookup_ns_per_key": 148.8,
+            "heap_bytes_per_key": 8.739,
+            "stdout_sha256": "311cabcb8f46fc47ecdd0fe825cbe2750263c20681d79bf72f4c4cfa7d517342"
+          }
+        ]
+      },
+      {
+        "mode": "compact-file",
+        "hint": 300000,
+        "median_startup_ms": 42,
+        "median_lookup_ns_per_key": 136.6,
+        "runs": [
+          {
+            "run": 1,
+            "startup_ms": 45,
+            "lookup_ns_per_key": 136.6,
+            "heap_bytes_per_key": 8.739,
+            "stdout_sha256": "c07d794cb0beb6ea5e8b0ee7669415e01ef146d8b4e6defdc31504f46838c519"
+          },
+          {
+            "run": 2,
+            "startup_ms": 42,
+            "lookup_ns_per_key": 127.5,
+            "heap_bytes_per_key": 8.739,
+            "stdout_sha256": "e7432f16f7904391ffa84e835a0cfebcdbe133cf6aae604406ce420ea7788042"
+          },
+          {
+            "run": 3,
+            "startup_ms": 42,
+            "lookup_ns_per_key": 138.3,
+            "heap_bytes_per_key": 8.739,
+            "stdout_sha256": "17348e24ab129784497be506408c83d536553bb5b4d32ce740e4fc12bad7771d"
+          }
+        ]
+      }
+    ]
+  },
+  "native_cli": {
+    "explicit_argument": [
+      "--accounts-index-initial-accounts-count",
+      "512"
+    ],
+    "compact": {
+      "base": 100,
+      "tip": 137,
+      "byte_exact_overlap": 36,
+      "verified_previously_missing": [
+        133
+      ],
+      "verified_wire_bytes": 215,
+      "withheld_slot_changed_accounts": 9,
+      "warm_checkpoint_slot": 135,
+      "warm_with_and_without_capture_verified_slots": [
+        136,
+        137
+      ],
+      "warm_final_bank_hash": "AnvCegREAwucwptE76eSqia3ME4XaTEMEX2YexxWaL3T",
+      "archive_codec": "e8-lz4",
+      "native_index": "compact",
+      "cold_base_records": 350,
+      "cold_base_account": {
+        "data_base64": "AQID",
+        "executable": false,
+        "kind": "account",
+        "lamports": 25000000,
+        "owner": "11111111111111111111111111111111",
+        "pubkey": "3Ev3nG4fEZam1zRezKjMi7gHphyHboPvX5WXHF2NxBSR",
+        "rent_epoch": 0,
+        "source_slot": 0,
+        "write_version": 40
+      },
+      "warm_base_account": {
+        "data_base64": "AQID",
+        "executable": false,
+        "kind": "account",
+        "lamports": 26000000,
+        "owner": "11111111111111111111111111111111",
+        "pubkey": "3Ev3nG4fEZam1zRezKjMi7gHphyHboPvX5WXHF2NxBSR",
+        "rent_epoch": 18446744073709551615,
+        "source_slot": 133,
+        "write_version": 2
+      }
+    },
+    "stdout_sha256": "309f714a59e64963ca84d5e4535caacf547841ed089afdf0129b59f5260da165",
+    "argv_wrapper_sha256": "c5d022e57ada9998a23ed31934d5b0407a34a3dc9d38f64017b28642f8c7dae2"
+  }
+}

@@ -126,38 +126,36 @@ impl<T: IndexValue, U: DiskIndexValue + From<T> + Into<T>> InMemAccountsIndex<T,
     ) -> Self {
         let num_ages_to_distribute_scans = Age::MAX - storage.ages_to_stay_in_cache;
 
-        let map_internal = if let Some(num_initial_accounts) = num_initial_accounts {
-            // Never reserve past the memory threshold: entries above it get evicted to disk, so the
-            // extra capacity would be memory the index limit is meant to bound.
-            let capacity_per_bin = (num_initial_accounts / storage.bins).min(
+        let initial_per_bin = num_initial_accounts.unwrap_or_default() / storage.bins;
+        // Compact startup puts single-version entries in the backing table. Its
+        // mutable map grows on demand for active and multi-version entries.
+        let hot_capacity = if storage.compact {
+            0
+        } else {
+            initial_per_bin.min(
                 storage
                     .threshold_entries_per_bin
                     .as_ref()
                     .map_or(usize::MAX, |thresholds| thresholds.target_entries),
-            );
-            RwLock::new(HashMap::with_capacity_and_hasher_in(
-                capacity_per_bin,
-                ahash::RandomState::default(),
-                BIN_MAP_ALLOC,
-            ))
-        } else {
-            RwLock::new(HashMap::with_hasher_in(
-                ahash::RandomState::default(),
-                BIN_MAP_ALLOC,
-            ))
+            )
         };
+        let map_internal = RwLock::new(HashMap::with_capacity_and_hasher_in(
+            hot_capacity,
+            ahash::RandomState::default(),
+            BIN_MAP_ALLOC,
+        ));
 
         Self {
             map_internal,
             storage: Arc::clone(storage),
             _bin: bin,
             bucket: if storage.compact {
-                let cold = storage
-                    .compact_drives
-                    .as_ref()
-                    .map_or_else(CompactBin::default, |drives| {
-                        CompactBin::file(Arc::clone(&drives[bin % drives.len()]))
-                    });
+                let cold = storage.compact_drives.as_ref().map_or_else(
+                    || CompactBin::with_initial_capacity(initial_per_bin),
+                    |drives| {
+                        CompactBin::file(Arc::clone(&drives[bin % drives.len()]), initial_per_bin)
+                    },
+                );
                 Some(BackingBin::Compact(RwLock::new(cold)))
             } else {
                 storage

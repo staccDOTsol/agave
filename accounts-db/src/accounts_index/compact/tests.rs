@@ -87,7 +87,7 @@ fn a_bin_promotes_exactly_at_the_first_unrepresentable_offset() {
 #[test]
 fn file_rows_reopen_after_growth_and_preserve_exact_flag_limits() {
     let directory = tempfile::tempdir().unwrap();
-    let mut file = CompactBin::file(Arc::new(directory.path().to_path_buf()));
+    let mut file = CompactBin::file(Arc::new(directory.path().to_path_buf()), 0);
     let mut resident = CompactBin::default();
     let rows: Vec<_> = (0..3600)
         .map(|i| {
@@ -134,10 +134,15 @@ fn file_rows_reopen_after_growth_and_preserve_exact_flag_limits() {
     assert_eq!(file.get(&rows[0].0), Some(rows[0].1));
 }
 
-fn index(limit: IndexLimit, bins: usize) -> AccountsIndex<AccountInfo, AccountInfo> {
+fn index_with_hint(
+    limit: IndexLimit,
+    bins: usize,
+    count: Option<usize>,
+) -> AccountsIndex<AccountInfo, AccountInfo> {
     AccountsIndex::new(
         &AccountsIndexConfig {
             bins: Some(bins),
+            num_initial_accounts: count,
             drives: std::env::var_os("HOLOSOL_NATIVE_INDEX_DIRECTORY").map(|p| vec![p.into()]),
             num_flush_threads: NonZeroUsize::new(1),
             index_limit: limit,
@@ -171,13 +176,22 @@ fn native_compact_restore_fork_reclaim_shrink_and_deletion_match_unlimited() {
         )
     };
     let mut results = Vec::new();
-    for limit in [
-        IndexLimit::InMemOnly,
-        IndexLimit::Compact,
-        IndexLimit::CompactFile,
+    for (limit, hint) in [
+        (IndexLimit::InMemOnly, None),
+        (IndexLimit::Compact, None),
+        (IndexLimit::CompactFile, None),
+        (IndexLimit::Compact, Some(1_000)),
+        (IndexLimit::CompactFile, Some(16_000)),
     ] {
         let compact = matches!(limit, IndexLimit::Compact | IndexLimit::CompactFile);
-        let idx = index(limit, 2);
+        let idx = index_with_hint(limit, 2, hint);
+        if let Some(hint) = hint {
+            for bin in &idx.account_maps {
+                assert_eq!(bin.len_and_cap_for_startup(), (0, 0));
+                assert!(bin.compact_allocation().1 >= (hint / 2) * size_of::<u32>());
+                assert_eq!(bin.mapped_compact_bytes(), 0);
+            }
+        }
         idx.set_startup(Startup::Startup);
         for (slot, count) in [(100, keys.len()), (101, 128)] {
             let mut records = keys[..count]
@@ -230,8 +244,9 @@ fn native_compact_restore_fork_reclaim_shrink_and_deletion_match_unlimited() {
         }
         results.push((duplicates, history));
     }
-    assert_eq!(results[0], results[1]);
-    assert_eq!(results[0], results[2]);
+    for result in &results[1..] {
+        assert_eq!(&results[0], result);
+    }
 }
 
 fn fixture_batches(
@@ -272,7 +287,10 @@ fn native_locator_sample() {
     };
     let compact = matches!(limit, IndexLimit::Compact | IndexLimit::CompactFile);
     let bins = env::var("HOLOSOL_NATIVE_INDEX_BINS").map_or(2, |s| s.parse().unwrap());
-    let mut idx = index(limit, bins);
+    let hint = env::var("HOLOSOL_NATIVE_INDEX_INITIAL_ACCOUNTS")
+        .ok()
+        .map(|s| s.parse().unwrap());
+    let mut idx = index_with_hint(limit, bins, hint);
     // Use the same partition for both modes. Production chooses a random
     // offset at boot, which affects occupancy of the smaller sample.
     let offset = env::var("HOLOSOL_NATIVE_INDEX_BIN_OFFSET").map_or(0, |s| s.parse().unwrap());
