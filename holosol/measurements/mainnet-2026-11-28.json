@@ -3522,5 +3522,173 @@
         "elapsed_through_native_return_s": 326.436322927475
       }
     }
+  },
+  "compact_file_64g_stock_extraction": {
+    "trial": "cold-file64-r64g-c8-1",
+    "phase": "stock snapshot extraction",
+    "measurement_utc": "2026-11-29T01:58:56.982918090Z",
+    "checkpoint": "Fresh private AccountsDB. Full startup Geyser capture enabled with E8-LZ4 and the file-backed compact index.",
+    "hard_ram_GiB": 64,
+    "soft_ram_GiB": 56,
+    "physical_cores": 8,
+    "swap_limit_bytes": 0,
+    "native_sha256": "285e23e0a96d7081db54601dc37892c9ccb806416e874cbb4743ba557d3eeac7",
+    "input_residency": {
+      "full_pages_checked": 30932726,
+      "full_pages_resident": 0,
+      "incremental_pages_checked": 102252,
+      "incremental_pages_resident": 0,
+      "method": "mincore on every page of the private checksum-verified compressed input copies immediately before native restore"
+    },
+    "source_interval_receipt_sha256": "4b4b99a622e46b208c7911b89a7e7e62e47de41e688afeac08fdf47a9bce3e2d",
+    "method": "Adjacent 1–4s cgroup intervals with constant effective device and direction limit. Binding is >=95% of that limit. Durations sum only measured pairs wholly inside each native untar phase. Mirror and member counters overlap.",
+    "effective_limits_MiB_s": {
+      "primary_archive": {
+        "read": 384,
+        "write": 1536
+      },
+      "secondary_archive": {
+        "read": 128,
+        "write": 48
+      },
+      "stock_mirror": {
+        "read": 320,
+        "write": 48
+      }
+    },
+    "phases": {
+      "full": {
+        "native": {
+          "native_completed_unix": 1795917522.695985,
+          "native_completed_utc": "2026-11-29T01:58:42.695985580Z",
+          "native_elapsed_s": 1242.2,
+          "approximate_started_unix": 1795916280.495985,
+          "last_reported_rebuilt_storages": 419209
+        },
+        "samples": 614,
+        "cgroup_io": {
+          "primary_archive": [
+            {
+              "direction": "rbytes",
+              "covered_s": 1240.113027364001,
+              "bytes": 196608,
+              "mean_MiB_s": 0.00015119589574714187,
+              "p95_MiB_s": 0.0,
+              "binding_seconds": 0
+            },
+            {
+              "direction": "wbytes",
+              "covered_s": 1240.113027364001,
+              "bytes": 469655412736,
+              "mean_MiB_s": 361.1753886978818,
+              "p95_MiB_s": 1323.8489498551837,
+              "binding_seconds": 0
+            }
+          ],
+          "secondary_archive": [
+            {
+              "direction": "rbytes",
+              "covered_s": 1240.113027364001,
+              "bytes": 114688,
+              "mean_MiB_s": 8.819760585249943e-05,
+              "p95_MiB_s": 0.0,
+              "binding_seconds": 0
+            },
+            {
+              "direction": "wbytes",
+              "covered_s": 1240.113027364001,
+              "bytes": 46462406656,
+              "mean_MiB_s": 35.73061723287906,
+              "p95_MiB_s": 48.193587661083136,
+              "binding_seconds": 894.1867574959979
+            }
+          ],
+          "stock_mirror": [
+            {
+              "direction": "rbytes",
+              "covered_s": 1240.113027364001,
+              "bytes": 125928693760,
+              "mean_MiB_s": 96.84194769953774,
+              "p95_MiB_s": 319.8099435067938,
+              "binding_seconds": 309.9019273510021
+            },
+            {
+              "direction": "wbytes",
+              "covered_s": 1240.113027364001,
+              "bytes": 0,
+              "mean_MiB_s": 0.0,
+              "p95_MiB_s": 0.0,
+              "binding_seconds": 0
+            }
+          ]
+        }
+      },
+      "incremental": {
+        "native": {
+          "native_completed_unix": 1795917536.982918,
+          "native_completed_utc": "2026-11-29T01:58:56.982918090Z",
+          "native_elapsed_s": 13.5,
+          "approximate_started_unix": 1795917523.482918,
+          "last_reported_rebuilt_storages": 81635
+        },
+        "samples": 7,
+        "cgroup_io": {
+          "primary_archive": [
+            {
+              "direction": "rbytes",
+              "covered_s": 12.007726861000265,
+              "bytes": 0,
+              "mean_MiB_s": 0.0,
+              "p95_MiB_s": 0.0,
+              "binding_seconds": 0
+            },
+            {
+              "direction": "wbytes",
+              "covered_s": 12.007726861000265,
+              "bytes": 157679616,
+              "mean_MiB_s": 12.523186256709499,
+              "p95_MiB_s": 0.41381479315444875,
+              "binding_seconds": 0
+            }
+          ],
+          "secondary_archive": [
+            {
+              "direction": "rbytes",
+              "covered_s": 12.007726861000265,
+              "bytes": 0,
+              "mean_MiB_s": 0.0,
+              "p95_MiB_s": 0.0,
+              "binding_seconds": 0
+            },
+            {
+              "direction": "wbytes",
+              "covered_s": 12.007726861000265,
+              "bytes": 553639936,
+              "mean_MiB_s": 43.971035784871056,
+              "p95_MiB_s": 47.9701120558985,
+              "binding_seconds": 10.006521254999825
+            }
+          ],
+          "stock_mirror": [
+            {
+              "direction": "rbytes",
+              "covered_s": 12.007726861000265,
+              "bytes": 53919744,
+              "mean_MiB_s": 4.282398791649102,
+              "p95_MiB_s": 0.0,
+              "binding_seconds": 0
+            },
+            {
+              "direction": "wbytes",
+              "covered_s": 12.007726861000265,
+              "bytes": 0,
+              "mean_MiB_s": 0.0,
+              "p95_MiB_s": 0.0,
+              "binding_seconds": 0
+            }
+          ]
+        }
+      }
+    }
   }
 }
