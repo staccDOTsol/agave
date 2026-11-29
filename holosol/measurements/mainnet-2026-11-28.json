@@ -3097,7 +3097,40 @@
             }
           ]
         }
-      ]
+      ],
+      "native_fixture": {
+        "qualified_utc": "2026-11-29T01:26:32.868848+00:00",
+        "receipt_sha256": "d700b40d8f2e8e43d66e6fa53aba2a92b69ad8f9273217fdad273c3d9fef2782",
+        "source_commits": {
+          "candidate": "ea1a138ab139a40f208c0d7c1fe96dd069e6f587",
+          "control": "e6d72afc852f225a4fb6061d3df4813c7a4a2998"
+        },
+        "scope": "Each independent live loopback has its own genesis and hashes. Within each arm cold replay reproduces its own live manifests, archive packs and signed wire; fastboot reproduces its own witnessed bank. The fixture is a correctness check. Timed cross-arm mainnet replay requires an identical archived chain.",
+        "arms": {
+          "control": {
+            "fixture_receipt_sha256": "59ef1781ca8241175d4d0fbfff3dd92f3b6858265861b565c6ed67f92c8c1be0",
+            "base_slot": 100,
+            "tip": 137,
+            "byte_exact_overlap": 36,
+            "verified_previously_missing": [
+              133
+            ],
+            "verified_wire_bytes": 215,
+            "withheld_slot_changed_accounts": 9
+          },
+          "candidate": {
+            "fixture_receipt_sha256": "df1426361cc06312642985387ee0d49aed9d502038681711b091d5b882c6a56a",
+            "base_slot": 100,
+            "tip": 137,
+            "byte_exact_overlap": 36,
+            "verified_previously_missing": [
+              133
+            ],
+            "verified_wire_bytes": 215,
+            "withheld_slot_changed_accounts": 9
+          }
+        }
+      }
     }
   }
 }
