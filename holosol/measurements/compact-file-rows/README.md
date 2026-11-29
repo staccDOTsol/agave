@@ -130,3 +130,7 @@ The 796-test native suite passed. A 9,000-key fork fixture exercised undersized 
 
 
 To replay the explicit-count regression, run the fixture with `--compact-archive --compact-index compact-file --initial-accounts-count 512` and the validator, ledger-tool, Geyser plugin and reader paths required by `holosol/geyser/tests/witnessed_replay.py`. Repeat with `--compact-index compact` for the resident table. The fixture forwards the requested hint on each cold and warm replay and prints it alongside the Bank and archive results.
+
+## Growing a reclaimed row file
+
+The file-backed index rehashes full bins by visiting the existing dense rows in order. A native threshold fixture compares both walks under the same hard memory ceiling. It records elapsed time, thread CPU time, major faults, bytes read and every post-resize lookup. [Measurements and fixture](sequential-growth.md)

@@ -182,6 +182,7 @@ fn native_compact_restore_fork_reclaim_shrink_and_deletion_match_unlimited() {
         (IndexLimit::CompactFile, None),
         (IndexLimit::Compact, Some(1_000)),
         (IndexLimit::CompactFile, Some(16_000)),
+        (IndexLimit::CompactFile, Some(64)),
     ] {
         let compact = matches!(limit, IndexLimit::Compact | IndexLimit::CompactFile);
         let idx = index_with_hint(limit, 2, hint);
@@ -472,4 +473,218 @@ fn memory_probe(stage: &str) {
             println!("probe={stage} {name}={amount}");
         }
     }
+}
+
+#[test]
+fn file_offset_rebuild_visits_dense_rows_in_order_under_collisions() {
+    use std::cell::Cell;
+    for wide in [false, true] {
+        let mut offsets = if wide {
+            RowOffsets::Wide(HashTable::new())
+        } else {
+            RowOffsets::Narrow(HashTable::new())
+        };
+        // Every key collides. The offset remains the final equality check.
+        for i in 0..1024 {
+            let next = Cell::new(0);
+            offsets.prepare_file_insert(i, &|j| {
+                assert_eq!(j, next.get());
+                next.set(j + 1);
+                0
+            });
+            assert!(next.get() == 0 || next.get() == i);
+            offsets.insert(i, 0, |_| 0);
+        }
+        for i in 0..1024 {
+            match &offsets {
+                RowOffsets::Narrow(t) => {
+                    assert_eq!(t.find(0, |&j| j == i as u32), Some(&(i as u32)))
+                }
+                RowOffsets::Wide(t) => assert_eq!(t.find(0, |&j| j == i), Some(&i)),
+            }
+        }
+    }
+}
+
+#[test]
+fn file_growth_preserves_dense_order_after_replacements_and_tail_moves() {
+    let directory = tempfile::tempdir().unwrap();
+    let mut file = CompactBin::file(Arc::new(directory.path().to_path_buf()), 48);
+    let mut resident = CompactBin::default();
+    let keys: Vec<_> = (0..800).map(|_| Pubkey::new_unique()).collect();
+    let value = |i: usize| {
+        (
+            i as Slot,
+            AccountInfo::new(StorageLocation::AccountsFile(33, i as u32), false),
+        )
+    };
+    for (i, &key) in keys.iter().enumerate() {
+        assert_eq!(
+            file.insert(key, value(i), false),
+            resident.insert(key, value(i), false)
+        );
+        if i > 8 && i % 5 == 0 {
+            let previous = keys[i - 2];
+            for replace in [false, true] {
+                assert_eq!(
+                    file.insert(previous, value(i + 1), replace),
+                    resident.insert(previous, value(i + 1), replace)
+                );
+            }
+            let removed = keys[i / 2];
+            file.remove(&removed);
+            resident.remove(&removed);
+        }
+    }
+    assert_eq!(file.keys(), resident.keys());
+    for &key in &keys {
+        assert_eq!(file.get(&key), resident.get(&key));
+    }
+}
+
+#[cfg(target_pointer_width = "64")]
+#[test]
+fn file_offsets_promote_existing_dense_rows_before_a_wide_insert() {
+    let mut offsets = RowOffsets::Narrow(HashTable::new());
+    for i in 0..123 {
+        offsets.insert(i, 9, |_| 9);
+    }
+    let large = u32::MAX as usize + 1;
+    let visits = std::cell::RefCell::new(Vec::new());
+    offsets.prepare_file_insert(large, &|i| {
+        visits.borrow_mut().push(i);
+        9
+    });
+    offsets.insert(large, 9, |_| 9);
+    let RowOffsets::Wide(table) = offsets else {
+        panic!("the new position must be representable");
+    };
+    assert!(visits.into_inner().into_iter().eq(0..123));
+    for i in (0..123).chain([large]) {
+        assert_eq!(table.find(9, |&row| row == i), Some(&i));
+    }
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+#[ignore = "requires the genuine native locator fixture and a dedicated index directory"]
+fn native_file_growth_at_114688_rows() {
+    use std::{
+        env,
+        fs::File,
+        io::{BufReader, Read},
+        path::Path,
+        time::Instant,
+    };
+    const BEFORE: usize = 114_688;
+    let fixture = env::var_os("HOLOSOL_NATIVE_INDEX_FIXTURE").unwrap();
+    let directory = PathBuf::from(env::var_os("HOLOSOL_NATIVE_INDEX_DIRECTORY").unwrap());
+    let variant = env::var("HOLOSOL_GROWTH_MODE").unwrap();
+    let cold = env::var("HOLOSOL_GROWTH_CACHE").unwrap() == "cold";
+    fn for_each(fixture: &Path, mut visit: impl FnMut(Pubkey, (Slot, AccountInfo))) {
+        let calculator = crate::pubkey_bins::PubkeyBinCalculatorBuilder::with_bins_and_offset(
+            NonZeroUsize::new(2).unwrap(),
+            178,
+        );
+        let f = File::open(fixture).unwrap();
+        let n = f.metadata().unwrap().len();
+        assert_eq!(n % 49, 0);
+        let mut f = BufReader::new(f);
+        let mut selected = 0;
+        for _ in 0..n / 49 {
+            let mut raw = [0; 49];
+            f.read_exact(&mut raw).unwrap();
+            let k = Pubkey::new_from_array(raw[..32].try_into().unwrap());
+            if calculator.bin_from_pubkey(&k) != 0 {
+                continue;
+            }
+            let slot = u64::from_le_bytes(raw[32..40].try_into().unwrap());
+            let store = u32::from_le_bytes(raw[40..44].try_into().unwrap());
+            let offset = u32::from_le_bytes(raw[44..48].try_into().unwrap());
+            visit(
+                k,
+                (
+                    slot,
+                    AccountInfo::new(StorageLocation::AccountsFile(store, offset), raw[48] != 0),
+                ),
+            );
+            selected += 1;
+            if selected == BEFORE + 1 {
+                return;
+            }
+        }
+        panic!("fixture only had {selected} records in selected bin");
+    }
+    fn counters() -> (u64, u64, u64) {
+        let stat = std::fs::read_to_string("/proc/self/stat").unwrap();
+        let parts: Vec<_> = stat
+            .rsplit_once(") ")
+            .unwrap()
+            .1
+            .split_whitespace()
+            .collect();
+        let io = std::fs::read_to_string("/proc/self/io").unwrap();
+        let read = io
+            .lines()
+            .find_map(|l| l.strip_prefix("read_bytes: "))
+            .unwrap();
+        (
+            parts[9].parse().unwrap(),
+            read.parse().unwrap(),
+            std::fs::read_to_string("/proc/thread-self/schedstat")
+                .unwrap()
+                .split_whitespace()
+                .next()
+                .unwrap()
+                .parse::<u64>()
+                .unwrap(),
+        )
+    }
+    let mut bin = CompactBin::file(Arc::new(directory), 0);
+    bin.hasher = RandomState::with_seeds(17, 29, 43, 61);
+    for_each(Path::new(&fixture), |key, v| {
+        if bin.offsets.len() < BEFORE {
+            assert!(bin.insert(key, v, false).is_none());
+            return;
+        }
+        assert!(
+            matches!(&bin.offsets, RowOffsets::Narrow(t) if t.len() == BEFORE && t.capacity() == BEFORE)
+        );
+        if cold {
+            bin.drop_cached_pages();
+        }
+        let before = counters();
+        let start = Instant::now();
+        match variant.as_str() {
+            "dense" => {
+                assert!(bin.insert(key, v, false).is_none());
+            }
+            "bucket" => {
+                // The original operation from 74f4860f8c, including full-key lookup.
+                assert!(bin.position(&key).is_none());
+                bin.rows.push((key, v));
+                let CompactBin {
+                    rows,
+                    offsets,
+                    hasher,
+                } = &mut bin;
+                offsets.insert(BEFORE, hasher.hash_one(key), |i| {
+                    hasher.hash_one(rows.key(i))
+                });
+            }
+            _ => panic!("unknown growth variant"),
+        }
+        let elapsed = start.elapsed().as_nanos();
+        let after = counters();
+        println!(
+            "growth_mode={variant} cold={cold} before={BEFORE} elapsed_ns={elapsed} major_faults={} read_bytes={} thread_cpu_ns={}",
+            after.0 - before.0,
+            after.1 - before.1,
+            after.2 - before.2
+        );
+    });
+    assert_eq!(bin.offsets.len(), BEFORE + 1);
+    for_each(Path::new(&fixture), |key, v| {
+        assert_eq!(bin.get(&key), Some(v));
+    });
 }
