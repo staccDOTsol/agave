@@ -59,6 +59,17 @@ python3 holosol/geyser/tests/witnessed_replay.py --compact-archive --compact-ind
   --plugin /path/to/libholosol_geyser.so --reader /path/to/holosol-geyser-read
 ```
 
+The ignored locator fixture accepts `compact`, `compact-file`, and `25GB`. For example, run the test executable printed by Cargo against the same native sample and a dedicated index directory. `HOLOSOL_NATIVE_INDEX_MEMORY_PROBE` records Linux process RSS/PSS and I/O. Adding `HOLOSOL_NATIVE_INDEX_COLD_READ=1` flushes and evicts the private row mappings before reads. Its input digests and format match the [narrow row benchmark](../compact-row-width/).
+
+```sh
+mkdir -p "$index_directory"
+env HOLOSOL_NATIVE_INDEX_MODE=compact-file HOLOSOL_NATIVE_INDEX_BINS=8192 \
+  HOLOSOL_NATIVE_INDEX_BIN_OFFSET=178 HOLOSOL_NATIVE_INDEX_DIRECTORY="$index_directory" \
+  HOLOSOL_NATIVE_INDEX_FIXTURE="$fixture_directory/native-sample.bin" \
+  HOLOSOL_NATIVE_INDEX_MEMORY_PROBE=1 taskset -c 20 "$accounts_db_test" \
+  accounts_index::compact::tests::native_locator_sample --exact --ignored --nocapture
+```
+
 The isolated native Bank fixture emitted 350 exact startup rows at slot 100, compared 36 original rooted archives byte for byte and recovered the withheld 215-byte signed transaction at slot 133. Capture enabled and disabled reached the same slot-137 Bank hash from checkpoint 135. The test uses loopback genesis and genuine signed transactions on that private chain. The mainnet fixture above uses real native account locations. [Native binary and witness report](native-smoke.json)
 
 ## Sampling a running Linux process
