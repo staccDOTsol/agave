@@ -10216,5 +10216,1264 @@
       "completed_unix": 1795965990.1576655
     },
     "stop_reason_note": "Stopped cleanly by the 30 GiB OS-mirror guard at 14:23:57 UTC when holosol-mainnet rotated its 119 GiB full snapshot (475,187,621 -> 475,387,677), dipping /dev/md0 free space briefly to 28.2 GiB for ~60 s before unlinking the previous full snapshot."
+  },
+  "live_historical_rpc_qualification_64g_8c_attempt04": {
+    "collected_utc": "2026-11-29T18:39:00+00:00",
+    "status": "live-history-RPC-qualification-complete",
+    "scope": "Uncontested 8-core / 64 GiB (56 GiB soft, 0 swap) live nonvoting mainnet node with --accounts-index-limit compact-file, --full-rpc-api, --enable-rpc-transaction-history, compact E8-LZ4 archive capture enabled, zero secondary account indexes, loopback HTTP RPC on 127.0.0.1:8999.",
+    "steady_live_30min_summary": {
+      "utc_start": "2026-11-29T17:52:20.863850+00:00",
+      "utc_end": "2026-11-29T18:22:24.416220+00:00",
+      "wall_seconds": 1803.95,
+      "samples": 117,
+      "slots_advanced": 8400,
+      "first_slot": 475449073,
+      "last_slot": 475457473,
+      "max_abs_finalized_lag_slots": 3,
+      "avg_cpu_cores": 2.4,
+      "avg_rx_mbps": 53.64,
+      "avg_tx_mbps": 22.58,
+      "peak_memory_bytes": 60133896192,
+      "swap_peak_bytes": 0,
+      "oom_kills": 0,
+      "cpu_throttled_periods": 0
+    },
+    "rpc_load_window_summary": {
+      "samples": 19,
+      "utc_start": "2026-11-29T18:22:39.510723+00:00",
+      "utc_end": "2026-11-29T18:27:25.186513+00:00",
+      "wall_s": 285.75,
+      "first_slot": 475457544,
+      "last_slot": 475458882,
+      "slots_advanced": 1338,
+      "max_abs_lag": 4,
+      "median_abs_lag": 2,
+      "all_healthy_ok": true,
+      "avg_cpu_cores": 2.29,
+      "avg_rx_mbps": 52.88,
+      "avg_tx_total_mbps": 88.54,
+      "avg_tx_ext_mbps": 26.03,
+      "peak_memory_bytes": 60133896192,
+      "swap_peak_bytes": 0,
+      "oom_kills": 0,
+      "cpu_throttled": 0
+    },
+    "historical_rpc_results": {
+      "utc": "2026-11-29T18:27:31.189934+00:00",
+      "phases": [
+        {
+          "target_qps": 2,
+          "concurrency": 1,
+          "arrival_window_s": 60,
+          "elapsed_including_drain_s": 60.00044301300659,
+          "unissued_due_to_busy_clients_or_scheduler": 0,
+          "monotonic_start": 86231.416461527,
+          "monotonic_end": 86291.41690454,
+          "summary": {
+            "completed": 120,
+            "success": 120,
+            "errors": {},
+            "completed_qps": 1.9999852330088133,
+            "success_qps": 1.9999852330088133,
+            "response_bytes": 102316072,
+            "explicit_v1_wire_success": 24,
+            "successful_latency_ms": {
+              "p50": 1.8830250046448782,
+              "p95": 93.70954800397158,
+              "p99": 114.8119199933717
+            },
+            "all_latency_ms": {
+              "p50": 1.8830250046448782,
+              "p95": 93.70954800397158,
+              "p99": 114.8119199933717
+            },
+            "successful_scheduled_to_reply_ms": {
+              "p50": 2.025189998676069,
+              "p95": 93.84905600745697,
+              "p99": 114.9435719999019
+            }
+          },
+          "by_method": {
+            "getAccountInfo": {
+              "completed": 30,
+              "success": 30,
+              "errors": {},
+              "completed_qps": 0.4999963082522033,
+              "success_qps": 0.4999963082522033,
+              "response_bytes": 8888,
+              "explicit_v1_wire_success": 0,
+              "successful_latency_ms": {
+                "p50": 0.34283999411854893,
+                "p95": 1.6459360049339011,
+                "p99": 1.819138997234404
+              },
+              "all_latency_ms": {
+                "p50": 0.34283999411854893,
+                "p95": 1.6459360049339011,
+                "p99": 1.819138997234404
+              },
+              "successful_scheduled_to_reply_ms": {
+                "p50": 0.47892500879243016,
+                "p95": 1.766126006259583,
+                "p99": 2.4481169966747984
+              }
+            },
+            "getSlot": {
+              "completed": 18,
+              "success": 18,
+              "errors": {},
+              "completed_qps": 0.29999778495132196,
+              "success_qps": 0.29999778495132196,
+              "response_bytes": 792,
+              "explicit_v1_wire_success": 0,
+              "successful_latency_ms": {
+                "p50": 0.2938859979622066,
+                "p95": 1.2489639921113849,
+                "p99": 1.2489639921113849
+              },
+              "all_latency_ms": {
+                "p50": 0.2938859979622066,
+                "p95": 1.2489639921113849,
+                "p99": 1.2489639921113849
+              },
+              "successful_scheduled_to_reply_ms": {
+                "p50": 0.43018499854952097,
+                "p95": 1.3489959965227172,
+                "p99": 1.3489959965227172
+              }
+            },
+            "getTransaction": {
+              "completed": 36,
+              "success": 36,
+              "errors": {},
+              "completed_qps": 0.5999955699026439,
+              "success_qps": 0.5999955699026439,
+              "response_bytes": 245664,
+              "explicit_v1_wire_success": 12,
+              "successful_latency_ms": {
+                "p50": 2.3255569976754487,
+                "p95": 15.353773997048847,
+                "p99": 19.23760399222374
+              },
+              "all_latency_ms": {
+                "p50": 2.3255569976754487,
+                "p95": 15.353773997048847,
+                "p99": 19.23760399222374
+              },
+              "successful_scheduled_to_reply_ms": {
+                "p50": 2.471414001774974,
+                "p95": 15.488620003452525,
+                "p99": 19.370408001122996
+              }
+            },
+            "getBlock": {
+              "completed": 36,
+              "success": 36,
+              "errors": {},
+              "completed_qps": 0.5999955699026439,
+              "success_qps": 0.5999955699026439,
+              "response_bytes": 102060728,
+              "explicit_v1_wire_success": 12,
+              "successful_latency_ms": {
+                "p50": 65.91768300859258,
+                "p95": 114.8119199933717,
+                "p99": 125.30500200227834
+              },
+              "all_latency_ms": {
+                "p50": 65.91768300859258,
+                "p95": 114.8119199933717,
+                "p99": 125.30500200227834
+              },
+              "successful_scheduled_to_reply_ms": {
+                "p50": 66.06450500839856,
+                "p95": 114.9435719999019,
+                "p99": 125.41767599759623
+              }
+            }
+          },
+          "native_start": {
+            "t": 86231.416461527,
+            "cpu": {
+              "usage_usec": 28210234771,
+              "user_usec": 19366681313,
+              "system_usec": 8843553457,
+              "core_sched.force_idle_usec": 0,
+              "nr_periods": 97888,
+              "nr_throttled": 0,
+              "throttled_usec": 0,
+              "nr_bursts": 0,
+              "burst_usec": 0
+            },
+            "memory": 57839349760,
+            "memory_peak_lifetime": 60133896192,
+            "events": {
+              "low": 0,
+              "high": 301682,
+              "max": 0,
+              "oom": 0,
+              "oom_kill": 0,
+              "oom_group_kill": 0
+            },
+            "memory_parts": {
+              "anon": 25507311616,
+              "file": 29323960320,
+              "kernel": 3005341696,
+              "pgmajfault": 96381039
+            },
+            "io": {
+              "259:3": {
+                "rbytes": 1484666814464,
+                "wbytes": 2027858370560,
+                "rios": 104218916,
+                "wios": 67901249,
+                "dbytes": 0,
+                "dios": 0
+              },
+              "259:0": {
+                "rbytes": 58150359040,
+                "wbytes": 462050918400,
+                "rios": 455927,
+                "wios": 9075749,
+                "dbytes": 0,
+                "dios": 0
+              },
+              "9:0": {
+                "rbytes": 6901760,
+                "wbytes": 0,
+                "rios": 88,
+                "wios": 0,
+                "dbytes": 0,
+                "dios": 0
+              },
+              "259:2": {
+                "rbytes": 6107136,
+                "wbytes": 0,
+                "rios": 77,
+                "wios": 0,
+                "dbytes": 0,
+                "dios": 0
+              },
+              "259:1": {
+                "rbytes": 794624,
+                "wbytes": 0,
+                "rios": 11,
+                "wios": 0,
+                "dbytes": 0,
+                "dios": 0
+              }
+            }
+          },
+          "native_end": {
+            "t": 86291.41690454,
+            "cpu": {
+              "usage_usec": 28355980526,
+              "user_usec": 19465840067,
+              "system_usec": 8890140458,
+              "core_sched.force_idle_usec": 0,
+              "nr_periods": 98488,
+              "nr_throttled": 0,
+              "throttled_usec": 0,
+              "nr_bursts": 0,
+              "burst_usec": 0
+            },
+            "memory": 59725762560,
+            "memory_peak_lifetime": 60133896192,
+            "events": {
+              "low": 0,
+              "high": 303563,
+              "max": 0,
+              "oom": 0,
+              "oom_kill": 0,
+              "oom_group_kill": 0
+            },
+            "memory_parts": {
+              "anon": 26457817088,
+              "file": 30152728576,
+              "kernel": 3112329216,
+              "pgmajfault": 96491314
+            },
+            "io": {
+              "259:3": {
+                "rbytes": 1491893309440,
+                "wbytes": 2042495746048,
+                "rios": 104491708,
+                "wios": 68212505,
+                "dbytes": 0,
+                "dios": 0
+              },
+              "259:0": {
+                "rbytes": 58150359040,
+                "wbytes": 463281049600,
+                "rios": 455927,
+                "wios": 9111136,
+                "dbytes": 0,
+                "dios": 0
+              },
+              "9:0": {
+                "rbytes": 6901760,
+                "wbytes": 0,
+                "rios": 88,
+                "wios": 0,
+                "dbytes": 0,
+                "dios": 0
+              },
+              "259:2": {
+                "rbytes": 6107136,
+                "wbytes": 0,
+                "rios": 77,
+                "wios": 0,
+                "dbytes": 0,
+                "dios": 0
+              },
+              "259:1": {
+                "rbytes": 794624,
+                "wbytes": 0,
+                "rios": 11,
+                "wios": 0,
+                "dbytes": 0,
+                "dios": 0
+              }
+            }
+          },
+          "native_cgroup_cpu_seconds": 145.745755,
+          "native_observed_peak_charged_bytes": 60128800768,
+          "native_sampled_component_maxima": {
+            "anon": 26999107584,
+            "file": 31041171456,
+            "kernel": 3112329216
+          },
+          "native_io_delta": {
+            "259:1": {
+              "rbytes": 0,
+              "wbytes": 0,
+              "rios": 0,
+              "wios": 0
+            },
+            "259:3": {
+              "rbytes": 7226494976,
+              "wbytes": 14637375488,
+              "rios": 272792,
+              "wios": 311256
+            },
+            "9:0": {
+              "rbytes": 0,
+              "wbytes": 0,
+              "rios": 0,
+              "wios": 0
+            },
+            "259:2": {
+              "rbytes": 0,
+              "wbytes": 0,
+              "rios": 0,
+              "wios": 0
+            },
+            "259:0": {
+              "rbytes": 0,
+              "wbytes": 1230131200,
+              "rios": 0,
+              "wios": 35387
+            }
+          },
+          "low_rate_public_reference": {
+            "samples": 4,
+            "finalized_lag_slots": [
+              2,
+              2,
+              4,
+              2
+            ],
+            "largest_absolute_lag": 4
+          }
+        },
+        {
+          "target_qps": 8,
+          "concurrency": 4,
+          "arrival_window_s": 90,
+          "elapsed_including_drain_s": 90.0045752540027,
+          "unissued_due_to_busy_clients_or_scheduler": 0,
+          "monotonic_start": 86291.417936595,
+          "monotonic_end": 86381.422511849,
+          "summary": {
+            "completed": 720,
+            "success": 720,
+            "errors": {},
+            "completed_qps": 7.999593331428782,
+            "success_qps": 7.999593331428782,
+            "response_bytes": 618739661,
+            "explicit_v1_wire_success": 144,
+            "successful_latency_ms": {
+              "p50": 1.8237359909107909,
+              "p95": 102.76468000665773,
+              "p99": 157.96210498956498
+            },
+            "all_latency_ms": {
+              "p50": 1.8237359909107909,
+              "p95": 102.76468000665773,
+              "p99": 157.96210498956498
+            },
+            "successful_scheduled_to_reply_ms": {
+              "p50": 2.024389003054239,
+              "p95": 102.87643200717866,
+              "p99": 158.13185099978
+            }
+          },
+          "by_method": {
+            "getAccountInfo": {
+              "completed": 180,
+              "success": 180,
+              "errors": {},
+              "completed_qps": 1.9998983328571955,
+              "success_qps": 1.9998983328571955,
+              "response_bytes": 53147,
+              "explicit_v1_wire_success": 0,
+              "successful_latency_ms": {
+                "p50": 0.3364000003784895,
+                "p95": 1.1092719942098483,
+                "p99": 3.4985450038220733
+              },
+              "all_latency_ms": {
+                "p50": 0.3364000003784895,
+                "p95": 1.1092719942098483,
+                "p99": 3.4985450038220733
+              },
+              "successful_scheduled_to_reply_ms": {
+                "p50": 0.46259000373538584,
+                "p95": 1.408893003826961,
+                "p99": 25.3955360094551
+              }
+            },
+            "getSlot": {
+              "completed": 108,
+              "success": 108,
+              "errors": {},
+              "completed_qps": 1.1999389997143173,
+              "success_qps": 1.1999389997143173,
+              "response_bytes": 4752,
+              "explicit_v1_wire_success": 0,
+              "successful_latency_ms": {
+                "p50": 0.2806349948514253,
+                "p95": 0.46936199942138046,
+                "p99": 1.6750299982959405
+              },
+              "all_latency_ms": {
+                "p50": 0.2806349948514253,
+                "p95": 0.46936199942138046,
+                "p99": 1.6750299982959405
+              },
+              "successful_scheduled_to_reply_ms": {
+                "p50": 0.40002400055527687,
+                "p95": 0.6462129967985675,
+                "p99": 1.7657319986028597
+              }
+            },
+            "getTransaction": {
+              "completed": 216,
+              "success": 216,
+              "errors": {},
+              "completed_qps": 2.3998779994286346,
+              "success_qps": 2.3998779994286346,
+              "response_bytes": 1390110,
+              "explicit_v1_wire_success": 72,
+              "successful_latency_ms": {
+                "p50": 2.118903008522466,
+                "p95": 15.765047006425448,
+                "p99": 24.941133000538684
+              },
+              "all_latency_ms": {
+                "p50": 2.118903008522466,
+                "p95": 15.765047006425448,
+                "p99": 24.941133000538684
+              },
+              "successful_scheduled_to_reply_ms": {
+                "p50": 2.3110610054573044,
+                "p95": 19.93582800787408,
+                "p99": 36.25247199670412
+              }
+            },
+            "getBlock": {
+              "completed": 216,
+              "success": 216,
+              "errors": {},
+              "completed_qps": 2.3998779994286346,
+              "success_qps": 2.3998779994286346,
+              "response_bytes": 617291652,
+              "explicit_v1_wire_success": 72,
+              "successful_latency_ms": {
+                "p50": 65.93201399664395,
+                "p95": 153.07852999831084,
+                "p99": 177.63520900916774
+              },
+              "all_latency_ms": {
+                "p50": 65.93201399664395,
+                "p95": 153.07852999831084,
+                "p99": 177.63520900916774
+              },
+              "successful_scheduled_to_reply_ms": {
+                "p50": 66.0228070046287,
+                "p95": 153.2158839982003,
+                "p99": 177.71839900524355
+              }
+            }
+          },
+          "native_start": {
+            "t": 86291.417936595,
+            "cpu": {
+              "usage_usec": 28355984356,
+              "user_usec": 19465842636,
+              "system_usec": 8890141720,
+              "core_sched.force_idle_usec": 0,
+              "nr_periods": 98488,
+              "nr_throttled": 0,
+              "throttled_usec": 0,
+              "nr_bursts": 0,
+              "burst_usec": 0
+            },
+            "memory": 59726802944,
+            "memory_peak_lifetime": 60133896192,
+            "events": {
+              "low": 0,
+              "high": 303563,
+              "max": 0,
+              "oom": 0,
+              "oom_kill": 0,
+              "oom_group_kill": 0
+            },
+            "memory_parts": {
+              "anon": 26457817088,
+              "file": 30153240576,
+              "kernel": 3112329216,
+              "pgmajfault": 96491314
+            },
+            "io": {
+              "259:3": {
+                "rbytes": 1491893309440,
+                "wbytes": 2042495746048,
+                "rios": 104491708,
+                "wios": 68212505,
+                "dbytes": 0,
+                "dios": 0
+              },
+              "259:0": {
+                "rbytes": 58150359040,
+                "wbytes": 463281049600,
+                "rios": 455927,
+                "wios": 9111136,
+                "dbytes": 0,
+                "dios": 0
+              },
+              "9:0": {
+                "rbytes": 6901760,
+                "wbytes": 0,
+                "rios": 88,
+                "wios": 0,
+                "dbytes": 0,
+                "dios": 0
+              },
+              "259:2": {
+                "rbytes": 6107136,
+                "wbytes": 0,
+                "rios": 77,
+                "wios": 0,
+                "dbytes": 0,
+                "dios": 0
+              },
+              "259:1": {
+                "rbytes": 794624,
+                "wbytes": 0,
+                "rios": 11,
+                "wios": 0,
+                "dbytes": 0,
+                "dios": 0
+              }
+            }
+          },
+          "native_end": {
+            "t": 86381.422511849,
+            "cpu": {
+              "usage_usec": 28559690519,
+              "user_usec": 19614116891,
+              "system_usec": 8945573627,
+              "core_sched.force_idle_usec": 0,
+              "nr_periods": 99388,
+              "nr_throttled": 0,
+              "throttled_usec": 0,
+              "nr_bursts": 0,
+              "burst_usec": 0
+            },
+            "memory": 58761785344,
+            "memory_peak_lifetime": 60133896192,
+            "events": {
+              "low": 0,
+              "high": 305262,
+              "max": 0,
+              "oom": 0,
+              "oom_kill": 0,
+              "oom_group_kill": 0
+            },
+            "memory_parts": {
+              "anon": 26357051392,
+              "file": 29358596096,
+              "kernel": 3042168832,
+              "pgmajfault": 96682320
+            },
+            "io": {
+              "259:3": {
+                "rbytes": 1497160929280,
+                "wbytes": 2054157471744,
+                "rios": 104787924,
+                "wios": 68619249,
+                "dbytes": 0,
+                "dios": 0
+              },
+              "259:0": {
+                "rbytes": 58150375424,
+                "wbytes": 465353666560,
+                "rios": 455928,
+                "wios": 9158507,
+                "dbytes": 0,
+                "dios": 0
+              },
+              "9:0": {
+                "rbytes": 6901760,
+                "wbytes": 0,
+                "rios": 88,
+                "wios": 0,
+                "dbytes": 0,
+                "dios": 0
+              },
+              "259:2": {
+                "rbytes": 6107136,
+                "wbytes": 0,
+                "rios": 77,
+                "wios": 0,
+                "dbytes": 0,
+                "dios": 0
+              },
+              "259:1": {
+                "rbytes": 794624,
+                "wbytes": 0,
+                "rios": 11,
+                "wios": 0,
+                "dbytes": 0,
+                "dios": 0
+              }
+            }
+          },
+          "native_cgroup_cpu_seconds": 203.706163,
+          "native_observed_peak_charged_bytes": 60129452032,
+          "native_sampled_component_maxima": {
+            "anon": 26929004544,
+            "file": 31530373120,
+            "kernel": 3121840128
+          },
+          "native_io_delta": {
+            "259:1": {
+              "rbytes": 0,
+              "wbytes": 0,
+              "rios": 0,
+              "wios": 0
+            },
+            "259:3": {
+              "rbytes": 5267619840,
+              "wbytes": 11661725696,
+              "rios": 296216,
+              "wios": 406744
+            },
+            "9:0": {
+              "rbytes": 0,
+              "wbytes": 0,
+              "rios": 0,
+              "wios": 0
+            },
+            "259:2": {
+              "rbytes": 0,
+              "wbytes": 0,
+              "rios": 0,
+              "wios": 0
+            },
+            "259:0": {
+              "rbytes": 16384,
+              "wbytes": 2072616960,
+              "rios": 1,
+              "wios": 47371
+            }
+          },
+          "low_rate_public_reference": {
+            "samples": 6,
+            "finalized_lag_slots": [
+              2,
+              1,
+              2,
+              2,
+              1,
+              2
+            ],
+            "largest_absolute_lag": 2
+          }
+        },
+        {
+          "target_qps": 16,
+          "concurrency": 8,
+          "arrival_window_s": 120,
+          "elapsed_including_drain_s": 120.02520638999704,
+          "unissued_due_to_busy_clients_or_scheduler": 0,
+          "monotonic_start": 86381.424617272,
+          "monotonic_end": 86501.449823662,
+          "summary": {
+            "completed": 1920,
+            "success": 1920,
+            "errors": {},
+            "completed_qps": 15.996639853810022,
+            "success_qps": 15.996639853810022,
+            "response_bytes": 1640121326,
+            "explicit_v1_wire_success": 384,
+            "successful_latency_ms": {
+              "p50": 1.7523169954074547,
+              "p95": 94.95507700194139,
+              "p99": 157.9549140005838
+            },
+            "all_latency_ms": {
+              "p50": 1.7523169954074547,
+              "p95": 94.95507700194139,
+              "p99": 157.9549140005838
+            },
+            "successful_scheduled_to_reply_ms": {
+              "p50": 2.084994994220324,
+              "p95": 95.09013600472827,
+              "p99": 158.0368360009743
+            }
+          },
+          "by_method": {
+            "getAccountInfo": {
+              "completed": 480,
+              "success": 480,
+              "errors": {},
+              "completed_qps": 3.9991599634525055,
+              "success_qps": 3.9991599634525055,
+              "response_bytes": 141428,
+              "explicit_v1_wire_success": 0,
+              "successful_latency_ms": {
+                "p50": 0.30730600701645017,
+                "p95": 1.0647640010574833,
+                "p99": 3.567139006918296
+              },
+              "all_latency_ms": {
+                "p50": 0.30730600701645017,
+                "p95": 1.0647640010574833,
+                "p99": 3.567139006918296
+              },
+              "successful_scheduled_to_reply_ms": {
+                "p50": 0.4178160015726462,
+                "p95": 2.4354119959753007,
+                "p99": 13.805412003421225
+              }
+            },
+            "getSlot": {
+              "completed": 288,
+              "success": 288,
+              "errors": {},
+              "completed_qps": 2.3994959780715033,
+              "success_qps": 2.3994959780715033,
+              "response_bytes": 12672,
+              "explicit_v1_wire_success": 0,
+              "successful_latency_ms": {
+                "p50": 0.24393000057898462,
+                "p95": 0.5413710023276508,
+                "p99": 2.6915310008917004
+              },
+              "all_latency_ms": {
+                "p50": 0.24393000057898462,
+                "p95": 0.5413710023276508,
+                "p99": 2.6915310008917004
+              },
+              "successful_scheduled_to_reply_ms": {
+                "p50": 0.3424150054343045,
+                "p95": 0.7807520014466718,
+                "p99": 13.844651999534108
+              }
+            },
+            "getTransaction": {
+              "completed": 576,
+              "success": 576,
+              "errors": {},
+              "completed_qps": 4.7989919561430066,
+              "success_qps": 4.7989919561430066,
+              "response_bytes": 3676449,
+              "explicit_v1_wire_success": 192,
+              "successful_latency_ms": {
+                "p50": 1.9706989987753332,
+                "p95": 5.453749996377155,
+                "p99": 16.134858000441454
+              },
+              "all_latency_ms": {
+                "p50": 1.9706989987753332,
+                "p95": 5.453749996377155,
+                "p99": 16.134858000441454
+              },
+              "successful_scheduled_to_reply_ms": {
+                "p50": 2.352455005166121,
+                "p95": 14.022695002495311,
+                "p99": 24.908198000048287
+              }
+            },
+            "getBlock": {
+              "completed": 576,
+              "success": 576,
+              "errors": {},
+              "completed_qps": 4.7989919561430066,
+              "success_qps": 4.7989919561430066,
+              "response_bytes": 1636290777,
+              "explicit_v1_wire_success": 192,
+              "successful_latency_ms": {
+                "p50": 64.01498700142838,
+                "p95": 144.15958400059026,
+                "p99": 194.85485200129915
+              },
+              "all_latency_ms": {
+                "p50": 64.01498700142838,
+                "p95": 144.15958400059026,
+                "p99": 194.85485200129915
+              },
+              "successful_scheduled_to_reply_ms": {
+                "p50": 64.09666099352762,
+                "p95": 144.24235200567637,
+                "p99": 194.93473900365643
+              }
+            }
+          },
+          "native_start": {
+            "t": 86381.424617272,
+            "cpu": {
+              "usage_usec": 28559694544,
+              "user_usec": 19614118190,
+              "system_usec": 8945576353,
+              "core_sched.force_idle_usec": 0,
+              "nr_periods": 99388,
+              "nr_throttled": 0,
+              "throttled_usec": 0,
+              "nr_bursts": 0,
+              "burst_usec": 0
+            },
+            "memory": 58763882496,
+            "memory_peak_lifetime": 60133896192,
+            "events": {
+              "low": 0,
+              "high": 305262,
+              "max": 0,
+              "oom": 0,
+              "oom_kill": 0,
+              "oom_group_kill": 0
+            },
+            "memory_parts": {
+              "anon": 26358849536,
+              "file": 29358772224,
+              "kernel": 3042177024,
+              "pgmajfault": 96682347
+            },
+            "io": {
+              "259:3": {
+                "rbytes": 1497161043968,
+                "wbytes": 2054157471744,
+                "rios": 104787952,
+                "wios": 68619249,
+                "dbytes": 0,
+                "dios": 0
+              },
+              "259:0": {
+                "rbytes": 58150375424,
+                "wbytes": 465353666560,
+                "rios": 455928,
+                "wios": 9158507,
+                "dbytes": 0,
+                "dios": 0
+              },
+              "9:0": {
+                "rbytes": 6901760,
+                "wbytes": 0,
+                "rios": 88,
+                "wios": 0,
+                "dbytes": 0,
+                "dios": 0
+              },
+              "259:2": {
+                "rbytes": 6107136,
+                "wbytes": 0,
+                "rios": 77,
+                "wios": 0,
+                "dbytes": 0,
+                "dios": 0
+              },
+              "259:1": {
+                "rbytes": 794624,
+                "wbytes": 0,
+                "rios": 11,
+                "wios": 0,
+                "dbytes": 0,
+                "dios": 0
+              }
+            }
+          },
+          "native_end": {
+            "t": 86501.449823662,
+            "cpu": {
+              "usage_usec": 28829871121,
+              "user_usec": 19808660642,
+              "system_usec": 9021210478,
+              "core_sched.force_idle_usec": 0,
+              "nr_periods": 100588,
+              "nr_throttled": 0,
+              "throttled_usec": 0,
+              "nr_bursts": 0,
+              "burst_usec": 0
+            },
+            "memory": 57842278400,
+            "memory_peak_lifetime": 60133896192,
+            "events": {
+              "low": 0,
+              "high": 307810,
+              "max": 0,
+              "oom": 0,
+              "oom_kill": 0,
+              "oom_group_kill": 0
+            },
+            "memory_parts": {
+              "anon": 26156503040,
+              "file": 28601212928,
+              "kernel": 3079729152,
+              "pgmajfault": 96965639
+            },
+            "io": {
+              "259:3": {
+                "rbytes": 1505084252160,
+                "wbytes": 2071120633856,
+                "rios": 105265805,
+                "wios": 69276107,
+                "dbytes": 0,
+                "dios": 0
+              },
+              "259:0": {
+                "rbytes": 58150375424,
+                "wbytes": 467674202112,
+                "rios": 455928,
+                "wios": 9203016,
+                "dbytes": 0,
+                "dios": 0
+              },
+              "9:0": {
+                "rbytes": 7045120,
+                "wbytes": 0,
+                "rios": 90,
+                "wios": 0,
+                "dbytes": 0,
+                "dios": 0
+              },
+              "259:2": {
+                "rbytes": 6250496,
+                "wbytes": 0,
+                "rios": 79,
+                "wios": 0,
+                "dbytes": 0,
+                "dios": 0
+              },
+              "259:1": {
+                "rbytes": 794624,
+                "wbytes": 0,
+                "rios": 11,
+                "wios": 0,
+                "dbytes": 0,
+                "dios": 0
+              }
+            }
+          },
+          "native_cgroup_cpu_seconds": 270.176577,
+          "native_observed_peak_charged_bytes": 60128366592,
+          "native_sampled_component_maxima": {
+            "anon": 26762682368,
+            "file": 31567110144,
+            "kernel": 3095707648
+          },
+          "native_io_delta": {
+            "259:1": {
+              "rbytes": 0,
+              "wbytes": 0,
+              "rios": 0,
+              "wios": 0
+            },
+            "259:3": {
+              "rbytes": 7923208192,
+              "wbytes": 16963162112,
+              "rios": 477853,
+              "wios": 656858
+            },
+            "9:0": {
+              "rbytes": 143360,
+              "wbytes": 0,
+              "rios": 2,
+              "wios": 0
+            },
+            "259:2": {
+              "rbytes": 143360,
+              "wbytes": 0,
+              "rios": 2,
+              "wios": 0
+            },
+            "259:0": {
+              "rbytes": 0,
+              "wbytes": 2320535552,
+              "rios": 0,
+              "wios": 44509
+            }
+          },
+          "low_rate_public_reference": {
+            "samples": 7,
+            "finalized_lag_slots": [
+              1,
+              1,
+              2,
+              2,
+              2,
+              1,
+              3
+            ],
+            "largest_absolute_lag": 3
+          }
+        }
+      ],
+      "target": "http://127.0.0.1:8999",
+      "workload": "full historical block, historical signed transaction, current account, finalized head",
+      "weighed_mix_count_per_20": {
+        "getBlock": 6,
+        "getTransaction": 6,
+        "getAccountInfo": 5,
+        "getSlot": 3
+      },
+      "secondary_indexes": [],
+      "genesis_history_backend": false,
+      "history_recording": true,
+      "extended_metadata": false,
+      "load_source_cgroup": "0::/system.slice/holosol-bounded-follower-rpc-reads.service"
+    },
+    "canonical_slot_coverage": {
+      "utc": "2026-11-29T18:27:33.621215+00:00",
+      "anchor": 475410477,
+      "terminal_slot": 475458882,
+      "expected_public_roots": 48385,
+      "local_count": 48385,
+      "missing": [],
+      "unexpected": []
+    },
+    "public_witness": {
+      "utc": "2026-11-29T18:27:34.230355+00:00",
+      "state": "rooted-coverage-and-wires-verified",
+      "coverage_file": "/srv/holosol/recovery/compact-full-bank-475074379/live-follower/attempt-04/canonical-slot-coverage.json",
+      "missing_count": 0,
+      "unexpected_count": 0,
+      "public_signed_wire_witnesses": [
+        {
+          "slot": 475410478,
+          "blockhash": "CjtygzqJR4F9aBkDRWYaCLgevKRaxX9jKD7kZUUpLXUh",
+          "transactions": 365,
+          "changed_accounts": 1507,
+          "pack_bytes": 10412556,
+          "signed_wire_sha256": "d25cd37de2586f50adcf335d1e1153c0cee07bfb890caa885e9f35601e164d77",
+          "signed_wire_bytes": 870
+        },
+        {
+          "slot": 475434678,
+          "blockhash": "72H3DzZoRhtszUaQRqLYP4xBYcbfwUHM78bBz7NkeLdE",
+          "transactions": 340,
+          "changed_accounts": 1541,
+          "pack_bytes": 7163494,
+          "signed_wire_sha256": "d01eede5b54bc1d7c169737e3f63e5bb7904964844161225aa493c05744b7226",
+          "signed_wire_bytes": 280
+        },
+        {
+          "slot": 475458882,
+          "blockhash": "CEACGcUkmgjogHPVcDv3pDMPx3E94E8tCo3uHKDFhHso",
+          "transactions": 323,
+          "changed_accounts": 1209,
+          "pack_bytes": 7005738,
+          "signed_wire_sha256": "14172bc7732f8b632f4e8e692629082460546dc8227690d08f1e0c73259709a5",
+          "signed_wire_bytes": 260
+        }
+      ],
+      "startup_rows": 1243039013,
+      "dag_base": "/srv/holosol/archive/.holosol-bounded-follower-475074379/archive/base-475410477-G2H97MQBa4KDg4S3FDdLb69aaHcxxZ8b2nFA3aHTTrvJ.holo",
+      "terminal": 475458882,
+      "native_base_count_source": "generate_index.total_items_including_duplicates"
+    },
+    "post_timing_public_block_wires_summary": {
+      "state": "verified",
+      "completed_unix": 1795976862.8199177,
+      "public_finalized_rpc": "https://api.mainnet-beta.solana.com",
+      "max_supported_transaction_version": 1,
+      "local_post_timing": "/srv/holosol/archive/.holosol-bounded-follower-475074379/rpc-load-out/post-timing-local-block-wires.json",
+      "reader_sha256": "36b7e7fb14065023254b3ad4dffaab62995c05c77c667e5827d6cbd2f92099c4",
+      "wire_sequence_format": "SHA256 over ordered [8-byte unsigned big-endian length, original signed wire] pairs; every item SHA256 persisted independently.",
+      "source_order": [
+        "local getBlock/getTransaction",
+        "public finalized getBlock/getTransaction",
+        "canonical E8 archive on disk"
+      ],
+      "metadata_projection": [
+        "err",
+        "fee"
+      ],
+      "extended_metadata_compared": false,
+      "successful_v1_gettransaction_witnesses": 1,
+      "public_attempts": [
+        {
+          "method": "getBlock",
+          "slot_or_signature": 475451162,
+          "started_unix": 1795976852.9652069,
+          "http_status": 200,
+          "returned_result": true,
+          "seconds": 0.23137249000137672
+        },
+        {
+          "method": "getTransaction",
+          "slot_or_signature": "wxPszp1CCN6FCJzMGAR49zvHh87fFSnAJLS18khyahRSX7258eCoMvKWpsk8KfLJrN3BMKPBu6tieGJDfKotbMd",
+          "started_unix": 1795976856.197318,
+          "http_status": 200,
+          "returned_result": true,
+          "seconds": 0.0441741090035066
+        },
+        {
+          "method": "getBlock",
+          "slot_or_signature": 475457028,
+          "started_unix": 1795976859.317317,
+          "http_status": 200,
+          "returned_result": true,
+          "seconds": 0.16604715600260533
+        },
+        {
+          "method": "getTransaction",
+          "slot_or_signature": "2d2Y3sgoEhyPjn82Fp8BpAhoNFrZv72Gbjm3VY9ZuR5eyShczPcxcueBDGgZUKkdb37ziruF1WxDBn2L9DbEAHZE",
+          "started_unix": 1795976862.4847867,
+          "http_status": 200,
+          "returned_result": true,
+          "seconds": 0.026715051993960515
+        }
+      ],
+      "witnesses_count": 2
+    },
+    "base": {
+      "utc": "2026-11-29T16:40:06.425921+00:00",
+      "manifest": "/srv/holosol/archive/.holosol-bounded-follower-475074379/archive/base-475410477-G2H97MQBa4KDg4S3FDdLb69aaHcxxZ8b2nFA3aHTTrvJ.holo",
+      "base": {
+        "blockhash": "HcMrnvG6dtCkzQiqMuXAg9JrGQkh2vcFcFNxL74X8ysm",
+        "format": "holosol-account-base-v1",
+        "pack_bytes": 491247989099,
+        "pack_hash": "G2H97MQBa4KDg4S3FDdLb69aaHcxxZ8b2nFA3aHTTrvJ",
+        "records": 1243039013,
+        "slot": 475410477
+      },
+      "public_genesis": "5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d",
+      "pubkey": "7nWaCiNHUpPiWiUWVsDjoRU91oNHyo3eCBz1c7WbsHTQ"
+    },
+    "loopback_rpc": {
+      "utc": "2026-11-29T16:38:42.500193+00:00",
+      "bound": [
+        "127.0.0.1:9000",
+        "127.0.0.1:8999"
+      ],
+      "identity": "7nWaCiNHUpPiWiUWVsDjoRU91oNHyo3eCBz1c7WbsHTQ",
+      "genesis": "5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d"
+    },
+    "first_real_loopback_rpc": {
+      "observed_unix": 1795970315.3517313,
+      "rpc": "127.0.0.1:8999",
+      "identity": "7nWaCiNHUpPiWiUWVsDjoRU91oNHyo3eCBz1c7WbsHTQ",
+      "expected_genesis": "5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d",
+      "listen": [
+        "LISTEN 0      1024   127.0.0.1:8999 0.0.0.0:*"
+      ],
+      "native_main_pid": "937488",
+      "methods": {
+        "getIdentity": {
+          "latency_ms": 0.3516630094964057,
+          "http": 200,
+          "json": {
+            "jsonrpc": "2.0",
+            "result": {
+              "identity": "7nWaCiNHUpPiWiUWVsDjoRU91oNHyo3eCBz1c7WbsHTQ"
+            },
+            "id": 1
+          }
+        },
+        "getGenesisHash": {
+          "latency_ms": 0.15367299783974886,
+          "http": 200,
+          "json": {
+            "jsonrpc": "2.0",
+            "result": "5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d",
+            "id": 1
+          }
+        },
+        "getVersion": {
+          "latency_ms": 0.13596599455922842,
+          "http": 200,
+          "json": {
+            "jsonrpc": "2.0",
+            "result": {
+              "feature-set": 3179634672,
+              "solana-core": "5.0.0-alpha.1"
+            },
+            "id": 1
+          }
+        },
+        "getHealth": {
+          "latency_ms": 0.1362870098091662,
+          "http": 200,
+          "json": {
+            "jsonrpc": "2.0",
+            "error": {
+              "code": -32005,
+              "message": "Node is unhealthy",
+              "data": {
+                "numSlotsBehind": null
+              }
+            },
+            "id": 1
+          }
+        },
+        "getSlot": {
+          "latency_ms": 0.13611601025331765,
+          "http": 200,
+          "json": {
+            "jsonrpc": "2.0",
+            "result": 475410477,
+            "id": 1
+          }
+        },
+        "getFirstAvailableBlock": {
+          "latency_ms": 0.21764000121038407,
+          "http": 200,
+          "json": {
+            "jsonrpc": "2.0",
+            "result": 0,
+            "id": 1
+          }
+        },
+        "minimumLedgerSlot": {
+          "latency_ms": 0.12722300016321242,
+          "http": 200,
+          "json": {
+            "jsonrpc": "2.0",
+            "result": 475410477,
+            "id": 1
+          }
+        }
+      },
+      "last_low_rate_reference": {
+        "utc": "2026-11-29T16:38:34.484690+00:00",
+        "public": 475428397,
+        "production": 475428397
+      },
+      "recent_native_markers": [
+        "[2026-11-29T16:38:28.639968483Z INFO  solana_runtime::bank] bank frozen: 475410477 hash: CBd2g9JoEBxRVh9uhDYPe3xDx2zsYndH9VVnDo9mBHJb signature_count: 362 last_blockhash: HcMrnvG6dtCkzQiqMuXAg9JrGQkh2vcFcFNxL74X8ysm capitalization: 638407215597421907, accounts_lt_hash checksum: 6i1oeaERK2gki6zHEjUJEV1YcAT9GbQuTKjcGMidAs3B, stats: BankHashStats { num_updated_accounts: 1493, num_removed_accounts: 71, num_lamports_stored: 821618077585094, total_data_len: 6317168, num_executable_accounts: 0 }"
+      ],
+      "scope": "First observed successful real loopback finalized response, sampled every 12 seconds before the historical-read benchmark."
+    }
   }
 }
