@@ -2,16 +2,18 @@
 //! The hash table stores offsets. A probe checks the complete key in a dense row.
 use {ahash::RandomState, hashbrown::HashTable, solana_pubkey::Pubkey};
 
+mod dense_table;
 mod file_rows;
-use {file_rows::FileRows, std::path::PathBuf};
+use {dense_table::DenseU32Table, file_rows::FileRows, std::path::PathBuf};
 
 const CHUNK: usize = 256;
 type Row<V> = (Pubkey, V);
 
-// Most bins need four bytes per hash bucket. A bin that grows beyond the
-// largest u32 row promotes its own table and keeps all rows in place.
+// Most bins need five bytes per hash bucket (4-byte offset + 1-byte SWAR tag)
+// in jemalloc-sized increments. A bin that grows beyond the largest u32 row
+// promotes its own table and keeps all rows in place.
 enum RowOffsets {
-    Narrow(HashTable<u32>),
+    Narrow(DenseU32Table),
     Wide(HashTable<usize>),
 }
 
@@ -35,9 +37,13 @@ impl RowOffsets {
             Self::Narrow(table) if u32::try_from(next_offset).is_err() => {
                 *self = Self::Wide(rebuild_file_offsets(table.len(), |i| i, rehash));
             }
-            Self::Narrow(table) if full_file_table(table) => {
+            Self::Narrow(table) if table.needs_file_rebuild() => {
                 // The match above established that the next row fits too.
-                *table = rebuild_file_offsets(table.len(), |i| i as u32, rehash);
+                *table = rebuild_dense_file_offsets(
+                    table.len(),
+                    table.target_cap_for_rehash(),
+                    rehash,
+                );
             }
             Self::Wide(table) if full_file_table(table) => {
                 *table = rebuild_file_offsets(table.len(), |i| i, rehash);
@@ -71,6 +77,20 @@ fn full_file_table<I>(table: &HashTable<I>) -> bool {
     // come from tombstones; let hashbrown reuse those normally under churn.
     let buckets = table.num_buckets();
     table.len() == table.capacity() && buckets >= 16 && table.len() == buckets - buckets / 8
+}
+
+fn rebuild_dense_file_offsets(
+    len: usize,
+    bucket_cap: usize,
+    rehash: &impl Fn(usize) -> u64,
+) -> DenseU32Table {
+    // Swap removal keeps every index in 0..len live. Reading these keys in row
+    // order avoids probing reclaimed mmap pages in the old table's bucket order.
+    let mut new = DenseU32Table::with_bucket_cap(bucket_cap);
+    for row in 0..len {
+        new.insert_without_rehash(rehash(row), row as u32);
+    }
+    new
 }
 
 fn rebuild_file_offsets<I>(
@@ -177,7 +197,7 @@ impl<V: Copy> CompactBin<V> {
         let capacity = accounts.min((u32::MAX as usize).saturating_add(1));
         Self {
             rows: Rows::Resident(Vec::new()),
-            offsets: RowOffsets::Narrow(HashTable::with_capacity(capacity)),
+            offsets: RowOffsets::Narrow(DenseU32Table::with_capacity(capacity)),
             hasher: RandomState::default(),
         }
     }
@@ -234,8 +254,8 @@ impl<V: Copy> CompactBin<V> {
             rows,
         } = self;
         match offsets {
-            RowOffsets::Narrow(table) => remove_row(rows, hasher, table, key, |idx| idx as usize),
-            RowOffsets::Wide(table) => remove_row(rows, hasher, table, key, |idx| idx),
+            RowOffsets::Narrow(table) => remove_narrow_row(rows, hasher, table, key),
+            RowOffsets::Wide(table) => remove_wide_row(rows, hasher, table, key),
         }
     }
 
@@ -246,36 +266,54 @@ impl<V: Copy> CompactBin<V> {
     }
 }
 
-fn remove_row<V: Copy, I: Copy>(
+fn remove_narrow_row<V: Copy>(
     rows: &mut Rows<V>,
     hasher: &RandomState,
-    offsets: &mut HashTable<I>,
+    offsets: &mut DenseU32Table,
     key: &Pubkey,
-    to_index: impl Fn(I) -> usize,
 ) {
-    let Ok(entry) = offsets.find_entry(hasher.hash_one(key), |&i| {
-        let i = to_index(i);
-        rows.key(i) == *key
-    }) else {
+    let Some(encoded) = offsets.remove(hasher.hash_one(key), |&i| rows.key(i as usize) == *key)
+    else {
         return;
     };
-    let (encoded, _) = entry.remove();
-    let i = to_index(encoded);
+    let i = encoded as usize;
     let moved = rows.pop();
     let last = offsets.len();
     if i != last {
         let position = offsets
-            .find_mut(hasher.hash_one(moved.0), |&idx| to_index(idx) == last)
+            .find_mut(hasher.hash_one(moved.0), |&idx| idx as usize == last)
             .expect("last row is indexed");
         *position = encoded;
         rows.write(i, moved);
     }
     // Release a substantially underused table without rehashing on normal churn.
     if offsets.len().saturating_mul(4) < offsets.capacity() {
-        offsets.shrink_to_fit(|&idx| {
-            let idx = to_index(idx);
-            hasher.hash_one(rows.key(idx))
-        });
+        offsets.shrink_to_fit(|&idx| hasher.hash_one(rows.key(idx as usize)));
+    }
+}
+
+fn remove_wide_row<V: Copy>(
+    rows: &mut Rows<V>,
+    hasher: &RandomState,
+    offsets: &mut HashTable<usize>,
+    key: &Pubkey,
+) {
+    let Ok(entry) = offsets.find_entry(hasher.hash_one(key), |&i| rows.key(i) == *key) else {
+        return;
+    };
+    let (i, _) = entry.remove();
+    let moved = rows.pop();
+    let last = offsets.len();
+    if i != last {
+        let position = offsets
+            .find_mut(hasher.hash_one(moved.0), |&idx| idx == last)
+            .expect("last row is indexed");
+        *position = i;
+        rows.write(i, moved);
+    }
+    // Release a substantially underused table without rehashing on normal churn.
+    if offsets.len().saturating_mul(4) < offsets.capacity() {
+        offsets.shrink_to_fit(|&idx| hasher.hash_one(rows.key(idx)));
     }
 }
 

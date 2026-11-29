@@ -160,6 +160,9 @@ struct Span {
 }
 
 const SPOOL_READ_CHUNK: usize = 16 * 1024;
+// Keep normal blocks (~1-3 MiB) in RAM to eliminate per-record writev/pread
+// syscalls; oversized blocks or replay-pressure spills flush seamlessly to disk.
+const IN_MEM_SPOOL_LIMIT: usize = 32 * 1024 * 1024;
 
 impl Span {
     fn copy_to(
@@ -191,21 +194,68 @@ impl Span {
 
 #[derive(Default, Debug)]
 struct BankSpool {
+    dir: Option<PathBuf>,
+    mem: Vec<u8>,
     file: Option<fs::File>,
     // The file cursor is at this offset until a reader or index spill seeks it.
     append_offset: Option<u64>,
 }
 
 impl BankSpool {
-    fn file_for_seeking(&mut self) -> Option<&mut fs::File> {
+    fn spill_file(&mut self) -> io::Result<Option<&mut fs::File>> {
+        if self.file.is_none() && !self.mem.is_empty() {
+            let dir = self
+                .dir
+                .as_deref()
+                .ok_or_else(|| io::Error::other("missing spool directory"))?;
+            let mut file = tempfile::tempfile_in(dir)?;
+            file.write_all(&self.mem)?;
+            self.mem = Vec::new();
+            self.file = Some(file);
+        }
         self.append_offset = None;
-        self.file.as_mut()
+        Ok(self.file.as_mut())
+    }
+
+    #[cfg(test)]
+    fn file_for_seeking(&mut self) -> Option<&mut fs::File> {
+        self.spill_file().unwrap()
     }
 
     fn append(&mut self, dir: &Path, head: &[u8], bytes: &[u8]) -> io::Result<Span> {
+        self.append_with_limit(dir, head, bytes, IN_MEM_SPOOL_LIMIT)
+    }
+
+    fn append_with_limit(
+        &mut self,
+        dir: &Path,
+        head: &[u8],
+        bytes: &[u8],
+        limit: usize,
+    ) -> io::Result<Span> {
+        let add = head.len() + bytes.len();
         if self.file.is_none() {
-            self.file = Some(tempfile::tempfile_in(dir)?);
-            self.append_offset = Some(0);
+            if self.dir.is_none() {
+                self.dir = Some(dir.to_path_buf());
+            }
+            if self.mem.len().saturating_add(add) <= limit {
+                let start = self.mem.len() as u64;
+                self.mem.reserve(add);
+                self.mem.extend_from_slice(head);
+                self.mem.extend_from_slice(bytes);
+                return Ok(Span {
+                    start,
+                    len: add as u64,
+                });
+            }
+            let mut file = tempfile::tempfile_in(dir)?;
+            if !self.mem.is_empty() {
+                file.write_all(&self.mem)?;
+            }
+            let end = self.mem.len() as u64;
+            self.mem = Vec::new();
+            self.file = Some(file);
+            self.append_offset = Some(end);
         }
         let file = self.file.as_mut().expect("spool opened");
         let start = match self.append_offset.take() {
@@ -223,7 +273,7 @@ impl BankSpool {
                 Err(err) => return Err(err),
             }
         }
-        let len = (head.len() + bytes.len()) as u64;
+        let len = add as u64;
         self.append_offset = Some(start + len);
         Ok(Span { start, len })
     }
@@ -344,7 +394,30 @@ impl Pending {
 
     fn pack(&mut self, dir: &Path, codec: PackCodec) -> io::Result<Pack> {
         let mut writer = PackWriter::with_codec(dir, codec)?;
-        if let Some(file) = self.spool.file_for_seeking() {
+        if self.spool.file.is_none() {
+            let mem = &self.spool.mem;
+            for span in self
+                .accounts
+                .values()
+                .map(|r| r.span)
+                .chain(self.receipts.values().map(|r| r.span))
+            {
+                let start = usize::try_from(span.start).map_err(|_| {
+                    io::Error::new(io::ErrorKind::UnexpectedEof, "spool span out of range")
+                })?;
+                let end = span
+                    .start
+                    .checked_add(span.len)
+                    .and_then(|end| usize::try_from(end).ok())
+                    .ok_or_else(|| {
+                        io::Error::new(io::ErrorKind::UnexpectedEof, "spool span out of range")
+                    })?;
+                let slice = mem.get(start..end).ok_or_else(|| {
+                    io::Error::new(io::ErrorKind::UnexpectedEof, "truncated in-memory spool")
+                })?;
+                writer.write_all(slice)?;
+            }
+        } else if let Some(file) = self.spool.spill_file()? {
             let mut scratch = [0; SPOOL_READ_CHUNK];
             for span in self
                 .accounts
@@ -355,7 +428,7 @@ impl Pending {
                 span.copy_to(file, &mut scratch, &mut writer)?;
             }
         }
-        writer.finish(dir)
+        writer.finish_data(dir)
     }
 
     fn ready(&self) -> std::result::Result<bool, Error> {
@@ -410,11 +483,11 @@ impl Pending {
 // An independently committed file per witnessed bank allows gaps during startup
 // and downtime. A restart may re-observe a root; a different observation cannot
 // overwrite its predecessor or another writer's record.
-fn persist(dir: &Path, name: &str, payload: &[u8]) -> io::Result<()> {
+fn persist_data(dir: &Path, name: &str, payload: &[u8]) -> io::Result<()> {
     let target = dir.join(name);
     let mut tmp = NamedTempFile::new_in(dir)?;
     tmp.write_all(&file::encode(payload, 64, 4))?;
-    tmp.as_file().sync_all()?;
+    tmp.as_file().sync_data()?;
     if let Err(error) = tmp.persist_noclobber(&target) {
         if error.error.kind() != io::ErrorKind::AlreadyExists {
             return Err(error.error);
@@ -428,6 +501,11 @@ fn persist(dir: &Path, name: &str, payload: &[u8]) -> io::Result<()> {
             ));
         }
     }
+    Ok(())
+}
+
+fn persist(dir: &Path, name: &str, payload: &[u8]) -> io::Result<()> {
+    persist_data(dir, name, payload)?;
     fs::File::open(dir)?.sync_all()?;
     Ok(())
 }
@@ -567,12 +645,14 @@ impl Plugin {
         manifest["format"] = json!("holosol-rooted-archive-v1");
         manifest["pack_hash"] = json!(pack.hash.to_string());
         manifest["pack_bytes"] = json!(pack.bytes);
-        persist(&self.output, &format!("rooted-{slot}.holo"), &summary)?;
-        persist(
+        persist_data(&self.output, &format!("rooted-{slot}.holo"), &summary)?;
+        persist_data(
             &self.output,
             &format!("archive-{slot}.holo"),
             &serde_json::to_vec(&manifest)?,
         )?;
+        // Commit all three newly linked files in one directory sync.
+        fs::File::open(&self.output)?.sync_all()?;
         let mut banks = self
             .banks
             .lock()
@@ -1123,5 +1203,30 @@ mod tests {
             })
             .unwrap();
         assert!(work.path().join("archive-7.holo").exists());
+    }
+
+    #[test]
+    fn bank_spool_spills_past_memory_limit_and_matches_in_memory_pack() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut spool = BankSpool::default();
+        let first = spool.append_with_limit(dir.path(), b"h1:", b"alpha", 16).unwrap();
+        assert!(spool.file.is_none());
+        assert_eq!(spool.mem, b"h1:alpha");
+        let second = spool
+            .append_with_limit(dir.path(), b"h2:", b"beta-overflows-limit", 16)
+            .unwrap();
+        assert!(spool.file.is_some());
+        assert!(spool.mem.is_empty());
+        assert_eq!(spool.mem.capacity(), 0);
+        let third = spool.append_with_limit(dir.path(), b"h3:", b"gamma", 16).unwrap();
+        assert_eq!(second.start, first.start + first.len);
+        assert_eq!(third.start, second.start + second.len);
+        let mut scratch = [0; SPOOL_READ_CHUNK];
+        let mut recovered = Vec::new();
+        let file = spool.file_for_seeking().unwrap();
+        for span in [first, second, third] {
+            span.copy_to(file, &mut scratch, &mut recovered).unwrap();
+        }
+        assert_eq!(recovered, b"h1:alphah2:beta-overflows-limith3:gamma");
     }
 }

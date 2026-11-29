@@ -482,7 +482,7 @@ fn file_offset_rebuild_visits_dense_rows_in_order_under_collisions() {
         let mut offsets = if wide {
             RowOffsets::Wide(HashTable::new())
         } else {
-            RowOffsets::Narrow(HashTable::new())
+            RowOffsets::Narrow(DenseU32Table::new())
         };
         // Every key collides. The offset remains the final equality check.
         for i in 0..1024 {
@@ -545,7 +545,7 @@ fn file_growth_preserves_dense_order_after_replacements_and_tail_moves() {
 #[cfg(target_pointer_width = "64")]
 #[test]
 fn file_offsets_promote_existing_dense_rows_before_a_wide_insert() {
-    let mut offsets = RowOffsets::Narrow(HashTable::new());
+    let mut offsets = RowOffsets::Narrow(DenseU32Table::new());
     for i in 0..123 {
         offsets.insert(i, 9, |_| 9);
     }
@@ -687,4 +687,69 @@ fn native_file_growth_at_114688_rows() {
     for_each(Path::new(&fixture), |key, v| {
         assert_eq!(bin.get(&key), Some(v));
     });
+}
+
+#[test]
+fn dense_u32_table_avoids_pow2_slack_and_handles_tombstone_churn() {
+    // Exact jemalloc-aligned bucket progression avoids the 131,072 -> 262,144 doubling jump.
+    assert_eq!(dense_table::cap_for_entries(0), 0);
+    assert_eq!(dense_table::cap_for_entries(14), 16);
+    assert_eq!(dense_table::cap_for_entries(15), 32);
+    assert_eq!(dense_table::cap_for_entries(114_688), 131_072);
+    assert_eq!(dense_table::cap_for_entries(114_689), 157_248);
+    assert_eq!(dense_table::cap_for_entries(137_592), 157_248);
+    assert_eq!(dense_table::cap_for_entries(137_593), 183_488);
+    // Mainnet's ~151,550 keys/bin fits in 183,488 buckets (896 KiB/bin = 7.00 GiB across 8,192 bins),
+    // saving 30.0% RAM versus power-of-2 262,144 buckets (1,280 KiB/bin = 10.00 GiB).
+    let mainnet_bin = DenseU32Table::with_capacity(151_550);
+    assert_eq!(mainnet_bin.num_buckets(), 183_488);
+    assert!(mainnet_bin.capacity() >= 160_000);
+    assert!(mainnet_bin.allocation_size() <= 896 * 1024);
+
+    // Exercise SWAR tag matching across all boundary low bytes (0x00, 0x01, 0x02, 0x7f, 0x80, 0xff)
+    // placed in the exact same starting group (same high bits) to verify zero cross-lane borrow bugs.
+    let mut table = DenseU32Table::with_capacity(16);
+    let edge_hashes: Vec<u64> = [0x00u8, 0x01, 0x02, 0x03, 0x7f, 0x80, 0xfe, 0xff]
+        .into_iter()
+        .map(|low| 0x1234_5678_0000_0000u64 | u64::from(low))
+        .collect();
+    for (idx, &h) in edge_hashes.iter().enumerate() {
+        table.insert_unique(h, idx as u32, |&s| edge_hashes[s as usize]);
+    }
+    for (idx, &h) in edge_hashes.iter().enumerate() {
+        assert_eq!(table.find(h, |&s| s == idx as u32), Some(&(idx as u32)));
+        assert_eq!(table.find(h, |&s| s == 999), None);
+    }
+
+    // Heavy delete/reinsert tombstone churn at steady population must never grow runaway or lose keys.
+    let mut churn = DenseU32Table::new();
+    let hasher = RandomState::with_seeds(1, 2, 3, 4);
+    let mut live = BTreeMap::new();
+    for k in 0u32..1_500 {
+        let h = hasher.hash_one(k);
+        churn.insert_unique(h, k, |&s| hasher.hash_one(s));
+        live.insert(k, h);
+    }
+    let initial_buckets = churn.num_buckets();
+    for round in 0u32..8_000 {
+        let old = round;
+        let new_key = round + 1_500;
+        let old_h = live.remove(&old).unwrap();
+        assert_eq!(churn.remove(old_h, |&s| s == old), Some(old));
+        assert_eq!(churn.find(old_h, |&s| s == old), None);
+        let new_h = hasher.hash_one(new_key);
+        churn.insert_unique(new_h, new_key, |&s| hasher.hash_one(s));
+        live.insert(new_key, new_h);
+    }
+    assert_eq!(churn.len(), 1_500);
+    assert_eq!(churn.num_buckets(), initial_buckets);
+    for (&k, &h) in &live {
+        assert_eq!(churn.find(h, |&s| s == k), Some(&k));
+    }
+    for (&k, &h) in &live {
+        assert_eq!(churn.remove(h, |&s| s == k), Some(k));
+    }
+    churn.shrink_to_fit(|&s| hasher.hash_one(s));
+    assert_eq!(churn.len(), 0);
+    assert_eq!(churn.allocation_size(), 0);
 }

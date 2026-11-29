@@ -47,7 +47,7 @@ use {
         accounts_file::{self, AccountsFileProvider},
         accounts_hash::{AccountLtHash, AccountsLtHash, ZERO_LAMPORT_ACCOUNT_LT_HASH},
         accounts_index::{
-            AccountSecondaryIndexes, AccountsIndex, IndexKey, ReclaimsSlotList,
+            AccountSecondaryIndexes, AccountsIndex, IndexKey, IndexLimit, ReclaimsSlotList,
             ReclaimsWithNewestSlot, ScanFilter, Startup, UpsertReclaim,
             account_map_entry::LockedSlotListItem, in_mem_accounts_index::StartupStats,
         },
@@ -816,6 +816,12 @@ impl AccountsDb {
     #[cfg_attr(feature = "dev-context-only-utils", qualifiers(pub))]
     const DEFAULT_MAX_READ_ONLY_CACHE_DATA_SIZE_HI: usize = 3_100_000_000;
 
+    // Compact-file mode targets 16-32 GiB hosts where stock 15 GB write-cache
+    // sawtooths and 3.1 GB read caches evict hot FileRows pages from page cache.
+    const COMPACT_FILE_MAX_READ_ONLY_CACHE_DATA_SIZE_LO: usize = 256 * 1024 * 1024;
+    const COMPACT_FILE_MAX_READ_ONLY_CACHE_DATA_SIZE_HI: usize = 512 * 1024 * 1024;
+    const COMPACT_FILE_WRITE_CACHE_LIMIT_BYTES_DEFAULT: u64 = 512 * 1024 * 1024;
+
     // See AccountsDbConfig::read_cache_evict_sample_size.
     #[cfg_attr(feature = "dev-context-only-utils", qualifiers(pub))]
     const DEFAULT_READ_ONLY_CACHE_EVICT_SAMPLE_SIZE: usize = 8;
@@ -847,10 +853,22 @@ impl AccountsDb {
             (paths, None)
         };
 
-        let read_cache_size = accounts_db_config.read_cache_limit_bytes.unwrap_or((
-            Self::DEFAULT_MAX_READ_ONLY_CACHE_DATA_SIZE_LO,
-            Self::DEFAULT_MAX_READ_ONLY_CACHE_DATA_SIZE_HI,
-        ));
+        let compact_file = matches!(accounts_index_config.index_limit, IndexLimit::CompactFile);
+        let read_cache_size = accounts_db_config
+            .read_cache_limit_bytes
+            .unwrap_or_else(|| {
+                if compact_file {
+                    (
+                        Self::COMPACT_FILE_MAX_READ_ONLY_CACHE_DATA_SIZE_LO,
+                        Self::COMPACT_FILE_MAX_READ_ONLY_CACHE_DATA_SIZE_HI,
+                    )
+                } else {
+                    (
+                        Self::DEFAULT_MAX_READ_ONLY_CACHE_DATA_SIZE_LO,
+                        Self::DEFAULT_MAX_READ_ONLY_CACHE_DATA_SIZE_HI,
+                    )
+                }
+            });
         let read_cache_evict_sample_size = accounts_db_config
             .read_cache_evict_sample_size
             .unwrap_or(Self::DEFAULT_READ_ONLY_CACHE_EVICT_SAMPLE_SIZE);
@@ -893,7 +911,9 @@ impl AccountsDb {
                 read_cache_evict_sample_size,
                 read_cache_num_shards,
             ),
-            write_cache_limit_bytes: accounts_db_config.write_cache_limit_bytes,
+            write_cache_limit_bytes: accounts_db_config.write_cache_limit_bytes.or_else(|| {
+                compact_file.then_some(Self::COMPACT_FILE_WRITE_CACHE_LIMIT_BYTES_DEFAULT)
+            }),
             partitioned_epoch_rewards_config: accounts_db_config.partitioned_epoch_rewards_config,
             verify_index: accounts_db_config.verify_index,
             scan_filter_for_shrinking: accounts_db_config.scan_filter_for_shrinking,

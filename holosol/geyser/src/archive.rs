@@ -21,6 +21,61 @@ pub mod delta;
 
 const MAX_ACCOUNT: usize = 10 * 1024 * 1024;
 const MAX_WIRE: usize = 64 * 1024;
+#[cfg(all(target_os = "linux", target_pointer_width = "64"))]
+const LARGE_PACK_CACHE_WINDOW: u64 = 64 * 1024 * 1024;
+
+#[cfg(all(target_os = "linux", target_pointer_width = "64"))]
+mod cache_advice {
+    use std::{
+        ffi::{c_int, c_uint},
+        fs::File,
+        os::fd::AsRawFd,
+    };
+
+    const POSIX_FADV_DONTNEED: c_int = 4;
+    const SYNC_FILE_RANGE_WAIT_BEFORE: c_uint = 1;
+    const SYNC_FILE_RANGE_WRITE: c_uint = 2;
+    const SYNC_FILE_RANGE_WAIT_AFTER: c_uint = 4;
+
+    unsafe extern "C" {
+        fn posix_fadvise(fd: c_int, offset: i64, len: i64, advice: c_int) -> c_int;
+        fn sync_file_range(fd: c_int, offset: i64, nbytes: i64, flags: c_uint) -> c_int;
+    }
+
+    pub(super) fn start_writeback(file: &File, offset: u64, len: u64) {
+        let (Ok(offset), Ok(len)) = (i64::try_from(offset), i64::try_from(len)) else {
+            return;
+        };
+        // SAFETY: `file` owns a valid open file descriptor for the duration of the call.
+        unsafe {
+            let _ = sync_file_range(file.as_raw_fd(), offset, len, SYNC_FILE_RANGE_WRITE);
+        }
+    }
+
+    pub(super) fn wait_and_evict(file: &File, offset: u64, len: u64) {
+        let (Ok(offset), Ok(len)) = (i64::try_from(offset), i64::try_from(len)) else {
+            return;
+        };
+        let fd = file.as_raw_fd();
+        // SAFETY: `file` owns a valid open file descriptor for the duration of the calls.
+        unsafe {
+            let _ = sync_file_range(
+                fd,
+                offset,
+                len,
+                SYNC_FILE_RANGE_WAIT_BEFORE | SYNC_FILE_RANGE_WRITE | SYNC_FILE_RANGE_WAIT_AFTER,
+            );
+            let _ = posix_fadvise(fd, offset, len, POSIX_FADV_DONTNEED);
+        }
+    }
+
+    pub(super) fn evict_all(file: &File) {
+        // SAFETY: `file` owns a valid open file descriptor for the duration of the call.
+        unsafe {
+            let _ = posix_fadvise(file.as_raw_fd(), 0, 0, POSIX_FADV_DONTNEED);
+        }
+    }
+}
 
 fn invalid(message: impl Into<String>) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidData, message.into())
@@ -45,6 +100,12 @@ pub struct PackWriter {
     page: Vec<u8>,
     hash: blake3::Hasher,
     bytes: u64,
+    #[cfg(all(target_os = "linux", target_pointer_width = "64"))]
+    written_physical: u64,
+    #[cfg(all(target_os = "linux", target_pointer_width = "64"))]
+    writeback_start: u64,
+    #[cfg(all(target_os = "linux", target_pointer_width = "64"))]
+    writeback_end: u64,
 }
 
 impl PackWriter {
@@ -59,31 +120,65 @@ impl PackWriter {
             page: Vec::with_capacity(PAGE),
             hash: blake3::Hasher::new(),
             bytes: 0,
+            #[cfg(all(target_os = "linux", target_pointer_width = "64"))]
+            written_physical: 0,
+            #[cfg(all(target_os = "linux", target_pointer_width = "64"))]
+            writeback_start: 0,
+            #[cfg(all(target_os = "linux", target_pointer_width = "64"))]
+            writeback_end: 0,
         })
     }
 
-    pub fn finish(mut self, dir: &Path) -> io::Result<Pack> {
+    pub(crate) fn finish_data(mut self, dir: &Path) -> io::Result<Pack> {
         self.flush_page()?;
         let pack = Pack {
             hash: Site(*self.hash.finalize().as_bytes()),
             bytes: self.bytes,
         };
-        self.temp.as_file().sync_all()?;
+        self.temp.as_file().sync_data()?;
+        #[cfg(all(target_os = "linux", target_pointer_width = "64"))]
+        if self.written_physical >= LARGE_PACK_CACHE_WINDOW {
+            cache_advice::evict_all(self.temp.as_file());
+        }
         if let Err(err) = self.temp.persist_noclobber(pack.path(dir)) {
             if err.error.kind() != io::ErrorKind::AlreadyExists {
                 return Err(err.error);
             }
             PackReader::open(dir, &pack)?.verify()?;
         }
+        Ok(pack)
+    }
+
+    pub fn finish(self, dir: &Path) -> io::Result<Pack> {
+        let pack = self.finish_data(dir)?;
         File::open(dir)?.sync_all()?;
         Ok(pack)
     }
 
     fn flush_page(&mut self) -> io::Result<()> {
         if !self.page.is_empty() {
-            self.temp.write_all(&encode_page(&self.page, self.codec)?)?;
+            let encoded = encode_page(&self.page, self.codec)?;
+            self.temp.write_all(&encoded)?;
             self.hash.update(&self.page);
             self.page.clear();
+            #[cfg(all(target_os = "linux", target_pointer_width = "64"))]
+            {
+                self.written_physical += encoded.len() as u64;
+                if self.written_physical - self.writeback_end >= LARGE_PACK_CACHE_WINDOW {
+                    if self.writeback_end > self.writeback_start {
+                        cache_advice::wait_and_evict(
+                            self.temp.as_file(),
+                            self.writeback_start,
+                            self.writeback_end - self.writeback_start,
+                        );
+                    }
+                    let next_start = self.writeback_end;
+                    let next_len = self.written_physical - next_start;
+                    cache_advice::start_writeback(self.temp.as_file(), next_start, next_len);
+                    self.writeback_start = next_start;
+                    self.writeback_end = self.written_physical;
+                }
+            }
         }
         Ok(())
     }
