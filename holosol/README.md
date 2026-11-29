@@ -84,6 +84,17 @@ Storage from the completed replay breaks down as follows. The host used eight 64
 
 The startup pack’s application-visible file length was 795.74 GB. Btrfs extent accounting measured the three output rows. The stock inputs use allocated file blocks on the OS mirror. The subtotal counts space at the filesystem level, before mirror replication, and excludes the ledger, OS, filesystem metadata and free working space. Longer hot and sealed retention adds storage at the rates measured above. [Replay disk and machine measurements](measurements/mainnet-2026-11-28.json)
 
+#### Disk capacity for retained history
+
+One stock snapshot pair, the checkpoint AccountsDB, the startup pack, 64 GiB of file-backed index rows and the observed 58.59 GB native ledger add up to **1.138 TB**. This combines measurements from separate runs. At the observed traffic rates, the retained data would occupy the following amounts.
+
+| Archive history retained | All roots kept as hot packs | Roots kept as sealed volumes |
+| --- | ---: | ---: |
+| One day plus the 1.138 TB starting set | **2.43 TB** | **1.72 TB** |
+| Seven days plus the same starting set | **10.16 TB** | **5.24 TB** |
+
+The hot projection uses 16,384 observed blocks. The sealed projection uses 4,096 observed blocks and assumes each sealed volume replaces its hot inputs after verification. A machine also needs room for the OS, filesystem metadata, rotating snapshots, the hot and sealed files that coexist during sealing, and free space. Disk mirroring consumes additional physical capacity. [Measured extents and retention rates](measurements/mainnet-2026-11-28.json)
+
 ### Full-bank hardware trials
 
 | Starting state | Index and archive | CPU / hard RAM cap | Result |
