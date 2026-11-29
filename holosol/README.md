@@ -97,6 +97,15 @@ One stock snapshot pair, the checkpoint AccountsDB, the startup pack, 64 GiB of 
 
 The hot projection uses 16,384 observed blocks. The sealed projection uses 4,096 observed blocks and assumes each sealed volume replaces its hot inputs after verification. A machine also needs room for the OS, filesystem metadata, rotating snapshots, the hot and sealed files that coexist during sealing, and free space. Disk mirroring consumes additional physical capacity. [Measured extents and retention rates](measurements/mainnet-2026-11-28.json)
 
+### Archive capture and historical RPC
+
+**The smallest completed test that built a full account archive from stock snapshots used eight cores and 192 GiB.** Eight cores and 64 GiB passed from an existing checkpoint. Both included all account writes and signed transactions in the selected successor Banks. The initial snapshot supplies account state at its slot. Answering earlier historical queries requires an earlier source.
+
+The Frankfurt node served basic private RPC on 29 November at 02:22 UTC. `getHealth` returned `ok` and `getSlot` returned finalized slot 475,187,648. `getBlock`, `getFirstAvailableBlock` and `minimumLedgerSlot` returned method-not-found. The full API, transaction-history recording and optional account secondary indexes were disabled. The measured replay and archive throughput therefore establishes no minimum for an RPC node under client query load. [Running flags and RPC responses](measurements/mainnet-2026-11-28.json)
+
+Holosol’s reader can verify a pack, retrieve its signed transaction at a given slot and index, or reconstruct an account from its base and successive deltas. Agave’s historical JSON-RPC methods read the native ledger and can fetch older blocks from a configured Bigtable backend. An operator sizing historical RPC needs to specify its earliest required slot, enabled indexes and query rate. For an ordinary RPC node Anza recommends at least **16 cores / 32 threads**, **512 GB RAM with all account indexes**, separate high-endurance NVMe drives of **at least 1 TB each** for accounts and ledger, and **500 GB or more** for snapshots. Retained history is additional. [Archive reader](geyser/README.md) · [Agave RPC hardware](https://docs.anza.xyz/operations/requirements) · [Agave historical storage](https://docs.anza.xyz/operations/setup-an-rpc-node#solana-bigtable)
+
+
 ### Full-bank hardware trials
 
 | Starting state | Index and archive | CPU / hard RAM cap | Result |

@@ -186,6 +186,22 @@ python3 holosol/measurements/check_bank_witness.py \
   --log "$BANK_LOG" --base-slot "$SNAPSHOT_SLOT" --halt-at-slot "$LAST_ROOT"
 ```
 
+The original live writer also supplied checksums for **all 4,096 successor archive manifests**. Each manifest commits to the digest and length of its decoded account and transaction stream. On Linux the following checks every regenerated manifest and reads every regenerated pack through end of file. Point `CAPTURE` to the archive output of the full 4,096-root run and `READER` to the absolute path of `holosol-geyser-read`. The smaller checkpoint run uses the last 2,048 lines of the same checksum list. [Original manifest checksums](../measurements/mainnet-archive-manifests-475074380-475078475.sha256.gz)
+
+```sh
+(
+  set -eu
+  list=$(mktemp)
+  trap 'rm -f "$list"' EXIT
+  gzip -dc holosol/measurements/mainnet-archive-manifests-475074380-475078475.sha256.gz > "$list"
+  cd "$CAPTURE"
+  sha256sum --check --quiet "$list"
+  while read -r digest manifest; do
+    "$READER" verify "$manifest" > /dev/null
+  done < "$list"
+)
+```
+
 Both the validator and ledger tool accept `--accounts-index-limit compact`. The mainnet restore used that option with `--use-snapshot-archives-at-startup always`, the original full and incremental snapshot directories, and a plugin configured with `"archive_codec": "e8-lz4"` and `"capture_snapshot_accounts": true`. The full-bank trial retained the startup account base and each successor pack. For a successor-only capture on an authenticated fastboot checkpoint, set `"capture_snapshot_accounts": false` and keep the prior base. [Compact index implementation](../../accounts-db/src/accounts_index/compact.rs) · [Measured mainnet run](../measurements/mainnet-2026-11-28.json)
 
 For a repeatable comparison, add `--write-witnessed-checkpoint "$RECOVERY_LEDGER/checkpoint-snapshots/snapshots"` to the first command. At the witnessed halt the ledger tool flushes the frozen bank, writes its native fastboot state and retains its storage files. Make a filesystem snapshot or copy of the entire recovery ledger for each run. Give each copy its own writable accounts and index paths. Agave discovers the snapshot from its original archive directory and opens the retained account files from the copy.

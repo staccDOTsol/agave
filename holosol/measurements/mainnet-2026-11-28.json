@@ -3942,5 +3942,53 @@
         "vector_wall_MiB_s": 550.3621357849491
       }
     }
+  },
+  "live_private_rpc_scope": {
+    "utc": "2026-11-29T02:22:45.238362+00:00",
+    "scope": "Five single requests on the private validator RPC. Historical block probe requested slot 475078475 without transaction details. No load test.",
+    "running_process_flags": {
+      "--full-rpc-api": false,
+      "--enable-rpc-transaction-history": false,
+      "--enable-extended-tx-metadata-storage": false,
+      "--enable-rpc-bigtable-ledger-storage": false,
+      "--account-index": false,
+      "--private-rpc": true
+    },
+    "probes": {
+      "getHealth": {
+        "result": "ok"
+      },
+      "getSlot": {
+        "result": 475187648
+      },
+      "getFirstAvailableBlock": {
+        "error": {
+          "code": -32601,
+          "message": "Method not found"
+        }
+      },
+      "minimumLedgerSlot": {
+        "error": {
+          "code": -32601,
+          "message": "Method not found"
+        }
+      },
+      "getBlock": {
+        "error": {
+          "code": -32601,
+          "message": "Method not found"
+        }
+      }
+    }
+  },
+  "original_archive_manifest_checksums": {
+    "file": "mainnet-archive-manifests-475074380-475078475.sha256.gz",
+    "first_slot": 475074380,
+    "last_slot": 475078475,
+    "manifest_count": 4096,
+    "original_manifest_bytes": 16154624,
+    "uncompressed_checksum_list_sha256": "1937093d4417b1d5d2dff0cbd120030b9ab70c0a95f40947308e2e5e6134f107",
+    "independent_original_sequence_sha256": "e752be8ecc1acf8965b6319aecce95325d56111b0174c16495b58160793ecce0",
+    "independent_sequence_encoding": "Decimal slot, ASCII space, lowercase hex manifest SHA-256, LF, in ascending slot order. Collected from the retained original live manifests before the hardware trials."
   }
 }
