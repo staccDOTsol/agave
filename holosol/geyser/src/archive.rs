@@ -45,6 +45,8 @@ pub struct PackWriter {
     page: Vec<u8>,
     hash: blake3::Hasher,
     bytes: u64,
+    #[cfg(target_os = "linux")]
+    snapshot_encoded_bytes: Option<u64>,
 }
 
 impl PackWriter {
@@ -59,7 +61,32 @@ impl PackWriter {
             page: Vec::with_capacity(PAGE),
             hash: blake3::Hasher::new(),
             bytes: 0,
+            #[cfg(target_os = "linux")]
+            snapshot_encoded_bytes: None,
         })
+    }
+
+    /// Create the writer used by the startup account stream. On Linux, a
+    /// caller can release completed ranges of this private file from cache.
+    pub fn for_snapshot(
+        dir: &Path,
+        codec: PackCodec,
+        release_write_cache: bool,
+    ) -> io::Result<Self> {
+        #[cfg(not(target_os = "linux"))]
+        if release_write_cache {
+            return Err(io::Error::new(
+                io::ErrorKind::Unsupported,
+                "release_snapshot_write_cache requires Linux",
+            ));
+        }
+        let writer = Self::with_codec(dir, codec)?;
+        #[cfg(target_os = "linux")]
+        let writer = Self {
+            snapshot_encoded_bytes: release_write_cache.then_some(0),
+            ..writer
+        };
+        Ok(writer)
     }
 
     pub fn finish(mut self, dir: &Path) -> io::Result<Pack> {
@@ -69,6 +96,11 @@ impl PackWriter {
             bytes: self.bytes,
         };
         self.temp.as_file().sync_all()?;
+        #[cfg(target_os = "linux")]
+        if self.snapshot_encoded_bytes.is_some() {
+            // The final sync covers the partial batch and file metadata.
+            Self::advise_release(self.temp.as_file(), 0, None);
+        }
         if let Err(err) = self.temp.persist_noclobber(pack.path(dir)) {
             if err.error.kind() != io::ErrorKind::AlreadyExists {
                 return Err(err.error);
@@ -81,11 +113,36 @@ impl PackWriter {
 
     fn flush_page(&mut self) -> io::Result<()> {
         if !self.page.is_empty() {
-            self.temp.write_all(&encode_page(&self.page, self.codec)?)?;
+            let encoded = encode_page(&self.page, self.codec)?;
+            self.temp.write_all(&encoded)?;
+            #[cfg(target_os = "linux")]
+            if let Some(written) = self.snapshot_encoded_bytes {
+                const BATCH: u64 = 256 * 1024 * 1024;
+                let end = written + encoded.len() as u64;
+                let start = written / BATCH * BATCH;
+                let complete = end / BATCH * BATCH;
+                self.snapshot_encoded_bytes = Some(end);
+                if let Some(len) = std::num::NonZeroU64::new(complete - start) {
+                    self.temp.as_file().sync_data()?;
+                    if !Self::advise_release(self.temp.as_file(), start, Some(len)) {
+                        self.snapshot_encoded_bytes = None;
+                    }
+                }
+            }
             self.hash.update(&self.page);
             self.page.clear();
         }
         Ok(())
+    }
+
+    #[cfg(target_os = "linux")]
+    fn advise_release(file: &File, offset: u64, len: Option<std::num::NonZeroU64>) -> bool {
+        // Cache advice is optional. A real write or sync error still aborts the pack.
+        if let Err(error) = rustix::fs::fadvise(file, offset, len, rustix::fs::Advice::DontNeed) {
+            eprintln!("Holosol could not release snapshot write cache at {offset}: {error}");
+            return false;
+        }
+        true
     }
 }
 

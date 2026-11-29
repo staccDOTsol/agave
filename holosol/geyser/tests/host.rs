@@ -117,15 +117,21 @@ fn transaction(plugin: &dyn GeyserPlugin, bank: u64) -> std::result::Result<(), 
 
 #[test]
 fn archive_only_the_complete_rooted_bank_and_preserve_it_on_replay() {
-    exercise_host(None);
+    exercise_host(None, false);
 }
 
 #[test]
 fn compact_snapshot_and_rooted_packs_survive_native_replay_and_extraction() {
-    exercise_host(Some("e8-lz4"));
+    exercise_host(Some("e8-lz4"), false);
 }
 
-fn exercise_host(codec: Option<&str>) {
+#[cfg(target_os = "linux")]
+#[test]
+fn releasing_snapshot_write_cache_preserves_rooted_packs() {
+    exercise_host(Some("e8-lz4"), true);
+}
+
+fn exercise_host(codec: Option<&str>, release_write_cache: bool) {
     let lib = env::current_exe().unwrap().with_file_name(format!(
         "{}holosol_geyser{}",
         env::consts::DLL_PREFIX,
@@ -135,6 +141,9 @@ fn exercise_host(codec: Option<&str>) {
     let dir = tempfile::tempdir().unwrap();
     let config = dir.path().join("config.json");
     let mut settings = json!({"libpath": lib, "output_dir": "archive"});
+    if release_write_cache {
+        settings["release_snapshot_write_cache"] = json!(true);
+    }
     if let Some(codec) = codec {
         settings["archive_codec"] = json!(codec);
     }

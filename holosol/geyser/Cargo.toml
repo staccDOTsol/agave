@@ -21,6 +21,9 @@ solana-message = "=6.0.0"
 solana-sdk-ids = "=3.1.0"
 solana-sysvar = { version = "=5.0.0", features = ["wincode"] }
 
+[target.'cfg(target_os = "linux")'.dependencies]
+rustix = { version = "1", features = ["fs"] }
+
 [dev-dependencies]
 serde = { version = "1", features = ["derive"] }
 solana-transaction-error = "=4.1.0"

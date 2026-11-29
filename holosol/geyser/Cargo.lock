@@ -627,6 +627,7 @@ dependencies = [
  "blake3",
  "ed25519-dalek",
  "holosol",
+ "rustix",
  "serde",
  "serde_json",
  "solana-message",

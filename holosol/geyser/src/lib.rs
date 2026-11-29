@@ -696,18 +696,22 @@ impl GeyserPlugin for Plugin {
                     GeyserPluginError::ConfigFileReadError { msg: msg.into() }
                 })?,
             };
-        self.skip_snapshot_capture = match config.get("capture_snapshot_accounts") {
-            None => false,
-            Some(Value::Bool(enabled)) => !enabled,
-            _ => {
-                return Err(GeyserPluginError::ConfigFileReadError {
-                    msg: "capture_snapshot_accounts must be a boolean".into(),
-                });
-            }
+        let bool_setting = |name: &str, default| match config.get(name) {
+            None => Ok(default),
+            Some(Value::Bool(enabled)) => Ok(*enabled),
+            _ => Err(GeyserPluginError::ConfigFileReadError {
+                msg: format!("{name} must be a boolean"),
+            }),
         };
+        self.skip_snapshot_capture = !bool_setting("capture_snapshot_accounts", true)?;
+        let release_write_cache = bool_setting("release_snapshot_write_cache", false)?;
         if !reload && !self.skip_snapshot_capture {
             self.lock()?.startup = Startup::Awaiting(StartupStream {
-                writer: PackWriter::with_codec(&self.output, self.archive_codec)?,
+                writer: PackWriter::for_snapshot(
+                    &self.output,
+                    self.archive_codec,
+                    release_write_cache,
+                )?,
                 recent: None,
                 count: 0,
                 max_slot: 0,
@@ -933,6 +937,25 @@ mod tests {
         file.set_len(third.start + 1).unwrap();
         let error = third.copy_to(file, &mut scratch, &mut output).unwrap_err();
         assert_eq!(error.kind(), io::ErrorKind::UnexpectedEof);
+    }
+
+    #[test]
+    fn startup_cache_option_requires_a_boolean() {
+        let dir = tempfile::tempdir().unwrap();
+        let config = dir.path().join("config.json");
+        fs::write(
+            &config,
+            r#"{"output_dir":"archive","release_snapshot_write_cache":"true"}"#,
+        )
+        .unwrap();
+        let error = Plugin::default()
+            .on_load(config.to_str().unwrap(), false)
+            .unwrap_err();
+        assert!(
+            error
+                .to_string()
+                .contains("release_snapshot_write_cache must be a boolean")
+        );
     }
 
     #[test]
