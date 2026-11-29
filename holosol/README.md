@@ -105,6 +105,12 @@ The Frankfurt node served basic private RPC on 29 November at 02:22 UTC. `getHea
 
 Holosol’s reader can verify a pack, retrieve its signed transaction at a given slot and index, or reconstruct an account from its base and successive deltas. Agave’s historical JSON-RPC methods read the native ledger and can fetch older blocks from a configured Bigtable backend. An operator sizing historical RPC needs to specify its earliest required slot, enabled indexes and query rate. For an ordinary RPC node Anza recommends at least **16 cores / 32 threads**, **512 GB RAM with all account indexes**, separate high-endurance NVMe drives of **at least 1 TB each** for accounts and ledger, and **500 GB or more** for snapshots. Retained history is additional. [Archive reader](geyser/README.md) · [Agave RPC hardware](https://docs.anza.xyz/operations/requirements) · [Agave historical storage](https://docs.anza.xyz/operations/setup-an-rpc-node#solana-bigtable)
 
+#### RAM for an all-index RPC
+
+The unfiltered `program-id` secondary index alone requires **at least 156.77 GiB of populated index data** for the measured snapshot on this Linux build. Each account occupies a 72-byte reverse-map entry containing its key, lock and vector header, a 32-byte owner in that vector, and its own 32-byte key in the forward membership set. The snapshot had 1,241,500,992 distinct keys. Subtracting all 3,754,418 zero-lamport records leaves at least **1,237,746,574** positive-balance accounts. Multiplying by **136 bytes** gives **168,333,534,064 bytes** before spare buckets, allocator overhead, Bank state, the primary index or either token secondary index.
+
+The native program index inserted 15,661 real startup accounts owned by 406 programs in a separate component test. Across five fresh maps, the median increase in requested heap was **3,933,176 bytes**. That small slice validates the storage layout and illustrates hash-table overhead. The full-state bound above uses the occupied fields directly. Under the tested zero-swap policy, **64 GiB and 128 GiB cannot hold the current unfiltered all-index configuration** on this snapshot. A smaller RPC configuration can enable only the methods and indexes it needs. [Native index implementation](../accounts-db/src/accounts_index/secondary.rs) · [Counts, allocator measurements and calculation](measurements/mainnet-2026-11-28.json)
+
 
 ### Full-bank hardware trials
 

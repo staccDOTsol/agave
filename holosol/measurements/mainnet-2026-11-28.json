@@ -4117,5 +4117,74 @@
     "uncompressed_checksum_list_sha256": "1937093d4417b1d5d2dff0cbd120030b9ab70c0a95f40947308e2e5e6134f107",
     "independent_original_sequence_sha256": "e752be8ecc1acf8965b6319aecce95325d56111b0174c16495b58160793ecce0",
     "independent_sequence_encoding": "Decimal slot, ASCII space, lowercase hex manifest SHA-256, LF, in ascending slot order. Collected from the retained original live manifests before the hardware trials."
+  },
+  "rpc_program_id_index_layout": {
+    "scope": "Unfiltered program-id secondary index in this Linux x86-64 build. The offline Bank sizing runs had secondary indexes disabled. This calculation and small allocator sample are independent of the total memory of a live RPC node.",
+    "implementation_blob": "d9fd17e29eec8b32d35a2fb0aa1374b540563ce9",
+    "snapshot_slot": 475074379,
+    "snapshot_distinct_pubkeys": 1241500992,
+    "zero_lamport_records_subtracted": 3754418,
+    "conservative_count_with_positive_balance": 1237746574,
+    "reverse_map_key_plus_rwlock_of_vec_bytes": 72,
+    "program_id_in_each_reverse_vector_bytes": 32,
+    "account_key_in_forward_membership_bytes": 32,
+    "minimum_payload_bytes_per_distinct_indexed_account": 136,
+    "minimum_payload_bytes": 168333534064,
+    "minimum_payload_GiB": 156.77282033860683,
+    "bound_excludes": [
+      "unused hash capacity and control bytes",
+      "per-program container structures",
+      "allocator and process overhead",
+      "primary AccountsIndex, AccountsDB, Bank, RPC clients, other secondary indexes and archive"
+    ],
+    "method": "Each indexed account occupies a reverse-map key and lock/vector header, one heap-stored owner program key, and one forward set membership. The native Linux object layout was measured with size_of. Subtracting all zero-lamport records, even if duplicated, gives a conservative count.",
+    "component_sample": {
+      "processor": "AMD Ryzen Threadripper PRO 7965WX, one Linux x86-64 logical CPU",
+      "data": "First 15,661 complete snapshot account records for Bank 475056179. Data, pubkeys and owners parsed directly from the same mainnet fixture used in archive_page_encoder.",
+      "canonical_blake3": "d1b5a36ff2b936a9576cb64f7b02f8e6e71436b277b27c10595639045348c860",
+      "method": "The original SecondaryIndex<RwLockSecondaryIndexEntry> inserts each real (owner program, account key). A counting System allocator measures live requested heap bytes above the freshly constructed empty index. Parsing and the independent set of expected edges happen before the measurement. Both forward and reverse map cardinalities and all memberships are checked; dropping each filled index returned the live allocation counter to baseline. Five freshly randomized maps per prefix.",
+      "input_regions": [
+        {
+          "accounts": 1000,
+          "distinct_programs": 72,
+          "live_heap_bytes_over_empty_by_trial": [
+            251860,
+            251860,
+            251860,
+            253412,
+            253412
+          ],
+          "median_live_heap_bytes_over_empty": 251860,
+          "median_bytes_per_account_in_this_slice": 251.86
+        },
+        {
+          "accounts": 8000,
+          "distinct_programs": 285,
+          "live_heap_bytes_over_empty_by_trial": [
+            1961520,
+            1961520,
+            1961520,
+            1961520,
+            1961520
+          ],
+          "median_live_heap_bytes_over_empty": 1961520,
+          "median_bytes_per_account_in_this_slice": 245.19
+        },
+        {
+          "accounts": 15661,
+          "distinct_programs": 406,
+          "live_heap_bytes_over_empty_by_trial": [
+            3933176,
+            3933176,
+            3920760,
+            3920760,
+            3933176
+          ],
+          "median_live_heap_bytes_over_empty": 3933176,
+          "median_bytes_per_account_in_this_slice": 251.1446267798991
+        }
+      ],
+      "raw_text_sha256": "b8051cb5cde0eb3966dcbbfd7039d562cb49f4d689d09441a1b9112e5acf4926"
+    }
   }
 }
