@@ -3150,6 +3150,104 @@
           }
         }
       ]
+    },
+    "readback_2026_11_29_0406_utc": {
+      "sources": {
+        "production_loopback": {
+          "slot": 475216763,
+          "epoch": {
+            "absoluteSlot": 475216763,
+            "blockHeight": 453229130,
+            "epoch": 1100,
+            "slotIndex": 16763,
+            "slotsInEpoch": 432000,
+            "transactionCount": 568835791351
+          },
+          "health": "ok",
+          "vote": {
+            "current": [],
+            "delinquent": [
+              {
+                "activatedStake": 303724481926,
+                "commission": 0,
+                "epochCredits": [],
+                "epochVoteAccount": false,
+                "inflationRewardsCommissionBps": 0,
+                "lastVote": 0,
+                "nodePubkey": "EimgziyPcdpPeQArPdAf1FBLh8G4Mtw8payWdEaXn7cv",
+                "rootSlot": 0,
+                "votePubkey": "MJnfCZPZFDjKVMDSiNAug4gdeURDM1CpJQtFyL23NL9"
+              }
+            ]
+          },
+          "gate": {
+            "context": {
+              "apiVersion": "5.0.0-alpha.1",
+              "slot": 475216763
+            },
+            "value": null
+          },
+          "current_schedule": {
+            "code": -32022,
+            "message": "Node EimgziyPcdpPeQArPdAf1FBLh8G4Mtw8payWdEaXn7cv was not in the leader schedule for specified epoch"
+          },
+          "next_schedule": {
+            "code": -32022,
+            "message": "Node EimgziyPcdpPeQArPdAf1FBLh8G4Mtw8payWdEaXn7cv was not in the leader schedule for specified epoch"
+          },
+          "utc": "2026-11-29T04:06:08.938208+00:00"
+        },
+        "https://api.mainnet-beta.solana.com": {
+          "slot": 475216754,
+          "epoch": {
+            "absoluteSlot": 475216754,
+            "blockHeight": 453229121,
+            "epoch": 1100,
+            "slotIndex": 16754,
+            "slotsInEpoch": 432000,
+            "transactionCount": 568835789196
+          },
+          "health": "ok",
+          "vote": {
+            "current": [],
+            "delinquent": [
+              {
+                "activatedStake": 303724481926,
+                "commission": 0,
+                "epochCredits": [],
+                "epochVoteAccount": false,
+                "inflationRewardsCommissionBps": 0,
+                "lastVote": 0,
+                "nodePubkey": "EimgziyPcdpPeQArPdAf1FBLh8G4Mtw8payWdEaXn7cv",
+                "rootSlot": 0,
+                "votePubkey": "MJnfCZPZFDjKVMDSiNAug4gdeURDM1CpJQtFyL23NL9"
+              }
+            ]
+          },
+          "gate": {
+            "context": {
+              "apiVersion": "4.4.2",
+              "slot": 475216755
+            },
+            "value": null
+          },
+          "current_schedule": {
+            "code": -32022,
+            "message": "Node EimgziyPcdpPeQArPdAf1FBLh8G4Mtw8payWdEaXn7cv was not in the leader schedule for specified epoch"
+          },
+          "next_schedule": {
+            "code": -32022,
+            "message": "Node EimgziyPcdpPeQArPdAf1FBLh8G4Mtw8payWdEaXn7cv was not in the leader schedule for specified epoch"
+          },
+          "utc": "2026-11-29T04:06:07.524239+00:00"
+        }
+      },
+      "identity": "EimgziyPcdpPeQArPdAf1FBLh8G4Mtw8payWdEaXn7cv",
+      "feature_account": "At8NA9X8k6bGp3PtHdhp1kMJKzia5wwK2DiCQKo1XdFr",
+      "schedule_query_slots": [
+        475200000,
+        475632000
+      ]
     }
   },
   "geyser_callback_spool_comparison": {
@@ -5056,6 +5154,24 @@
       "through_process_exit_seconds": 1095.5692796707153,
       "native_exit_code": 0,
       "cold_archive_audit_at_publication": "Comparison covers native Banks and original successor manifest bytes. Independent pack decoding and full latest-account-state audit are separate checks."
+    },
+    "base_physical_extents": {
+      "manifest": {
+        "blockhash": "3dGowPumgNgSVMWzJV7Eusz4pvzNm9nR5o1gtQexCM5t",
+        "format": "holosol-account-base-v1",
+        "pack_bytes": 491822859019,
+        "pack_hash": "C5K7GDXXkApU8m8iVCDtZob1YJdhZ6NENJsKiiXRnVCH",
+        "records": 1243902790,
+        "slot": 475074379
+      },
+      "filename": "data-C5K7GDXXkApU8m8iVCDtZob1YJdhZ6NENJsKiiXRnVCH.hpack",
+      "encoded_file_length": 788540762640,
+      "decoded_record_bytes": 491822859019,
+      "compressed_physical_extent_bytes": 356682223616,
+      "st_blocks_512": 1540118680,
+      "compsize": "Processed 1 file, 6016772 regular extents (6016772 refs), 0 inline.\nType       Perc     Disk Usage   Uncompressed Referenced  \nTOTAL       45%     356682223616 788542222336 788540764160\nnone       100%     614400       614400       614400      \nzstd        45%     356681609216 788541607936 788540149760",
+      "after_base_manifest_publication_utc": "2026-11-29T03:59:11.553383+00:00",
+      "filesystem": "Btrfs zstd:1; per-file compressed extent bytes; filesystem metadata excluded"
     }
   },
   "archive_page_decoder": {

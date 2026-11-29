@@ -1,6 +1,6 @@
 # Holosol
 
-This fork builds a Solana validator with a relational E8 archive and cumulative reference fees on outer program calls. The Holosol guide describes how client adoption can carry a consensus change, reproduces a fee calculation and explains what is live on mainnet. [Read the Holosol guide](holosol/README.md)
+This fork builds a Solana validator with a relational E8 archive and cumulative reference fees on outer program calls. The Holosol guide describes how client adoption can carry a consensus change, reproduces a fee calculation and explains what is live on mainnet. [Current mainnet status](STATUS.md) · [Read the Holosol guide](holosol/README.md)
 
 ## Mainnet measurements
 
@@ -17,7 +17,7 @@ This fork builds a Solana validator with a relational E8 archive and cumulative 
 
 **Historical RPC on eight cores / 64 GiB is under test.** A separate nonvoting mainnet node began restoring snapshot slot **475,215,633** at **04:02 UTC on 29 November** with transaction-history recording, one archive writer and zero secondary account indexes. A shared-host guard stopped the first attempt during snapshot extraction when production lag reached 187 finalized slots. Sustained live query capacity on this tier remains unmeasured. [RPC trial configuration](holosol/README.md#archive-capture-and-historical-rpc)
 
-**Archive reader.** With four original mainnet root packs cached, **2,944 signed-transaction lookups** took **21.11 ms median / 24.40 ms p95** on one core. Each new reader process verified the entire pack and peaked at **4.125 MiB RSS**. [Native file lookup measurements](holosol/measurements/native-wire-lookup/README.md)
+**Archive reader.** On 32 matched pairs, a single core returned verified signed transactions at **169 ms median / 181 ms p95** from cold Btrfs files under a 24 MB/s read cap and **19 ms / 24 ms** immediately warm. A larger cache-resident sample of **2,944 lookups** measured **21 ms / 24 ms**. [Native file lookup measurements](holosol/measurements/native-wire-lookup/README.md)
 
 **Optional RPC indexes.** Sharing keys reduced the measured heap across all three indexes by **18.0%** on 15,661 real accounts. The full-snapshot program-ID index alone now has a **101.44 GiB** lower bound before Bank memory or either token index. Anza recommends 16 cores / 32 threads and 512 GB RAM with all account indexes. [Index measurements and hardware guidance](holosol/README.md#ram-for-an-all-index-rpc)
 
