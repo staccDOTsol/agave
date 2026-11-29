@@ -4803,7 +4803,249 @@
       "slot": 475074379
     },
     "native_index_build_seconds": 6094.610728299,
-    "restored_bank_scope": "All five native frozen fields matched the published original Bank witness. Geyser published a full account base manifest, with the original record count and canonical byte count. Startup record order differs. Pack validation, independent state reconstruction, replay and live RPC are separate measurements."
+    "restored_bank_scope": "All five native frozen fields matched the published original Bank witness. Geyser published a full account base manifest, with the original record count and canonical byte count. Startup record order differs. Pack validation, independent state reconstruction, replay and live RPC are separate measurements.",
+    "first_cleanup_slow_bank": {
+      "previous_slot": 475074624,
+      "slot": 475074625,
+      "current_freeze_utc": [
+        "2026-11-29T03:42:48.416072104Z",
+        "2026-11-29T03:44:23.845591822Z"
+      ],
+      "current_interval_seconds": 95.42951917648315,
+      "current_bank_hash_match": true,
+      "current_resources": {
+        "sample_count": 49,
+        "elapsed_s": 98.17999792098999,
+        "first_utc": "2026-11-29T03:42:47.189745+00:00",
+        "last_utc": "2026-11-29T03:44:25.369743+00:00",
+        "process_cgroup_io_changes": {
+          "259:0": {
+            "rbytes": 3202699264,
+            "wbytes": 7240179712,
+            "rios": 781405,
+            "wios": 1127898
+          },
+          "259:3": {
+            "rbytes": 2940362752,
+            "wbytes": 4890988544,
+            "rios": 717819,
+            "wios": 908525
+          },
+          "9:0": {
+            "rbytes": 0,
+            "wbytes": 0,
+            "rios": 0,
+            "wios": 0
+          },
+          "259:2": {
+            "rbytes": 0,
+            "wbytes": 0,
+            "rios": 0,
+            "wios": 0
+          },
+          "259:1": {
+            "rbytes": 0,
+            "wbytes": 0,
+            "rios": 0,
+            "wios": 0
+          }
+        },
+        "physical_host_disk_changes": {
+          "nvme3n1": {
+            "read_ios": 781402,
+            "sectors_read": 6255272,
+            "read_ms": 50830,
+            "write_ios": 954899,
+            "sectors_written": 21844216,
+            "write_ms": 319123
+          },
+          "nvme1n1": {
+            "read_ios": 7,
+            "sectors_read": 280,
+            "read_ms": 1,
+            "write_ios": 31402,
+            "sectors_written": 7506992,
+            "write_ms": 588079
+          },
+          "nvme0n1": {
+            "read_ios": 28,
+            "sectors_read": 352,
+            "read_ms": 2,
+            "write_ios": 31402,
+            "sectors_written": 7506992,
+            "write_ms": 494323
+          },
+          "nvme2n1": {
+            "read_ios": 721754,
+            "sectors_read": 5996200,
+            "read_ms": 47088,
+            "write_ios": 430015,
+            "sectors_written": 22433392,
+            "write_ms": 188380
+          },
+          "md0": {
+            "read_ios": 36,
+            "sectors_read": 632,
+            "read_ms": 2,
+            "write_ios": 32175,
+            "sectors_written": 7504200,
+            "write_ms": 759988
+          }
+        },
+        "max_full_psi_avg10": {
+          "memory_pressure": 0.0,
+          "io_pressure": 93.42,
+          "host_io_pressure": 41.7,
+          "production_io_pressure": 22.12
+        },
+        "cumulative_kernel_deltas": {
+          "memory_parts": {
+            "file_dirty": -231579648,
+            "file_writeback": 148512768,
+            "pgfault": 3914741,
+            "pgmajfault": 1498871,
+            "workingset_refault_file": 1498873
+          },
+          "memory_events": {
+            "high": 487,
+            "max": 0,
+            "oom": 0,
+            "oom_kill": 0
+          },
+          "cpu": {
+            "usage_usec": 50660836,
+            "nr_throttled": 0,
+            "throttled_usec": 0
+          }
+        },
+        "cgroup_io_max": "259:0 rbps=402653184 wbps=1610612736 riops=max wiops=max\n259:3 rbps=134217728 wbps=50331648 riops=max wiops=max\n9:0 rbps=335544320 wbps=50331648 riops=max wiops=max\n259:2 rbps=335544320 wbps=50331648 riops=max wiops=max\n259:1 rbps=335544320 wbps=50331648 riops=max wiops=max",
+        "memory_max": 68719476736,
+        "swap_max": 0
+      },
+      "current_raw_sha256": "e91bdcd3a89170c218dc726b90317e2c1aded26327a182ef8d98fea3e6a800eb",
+      "original_192_freeze_utc": [
+        "2026-11-28T23:00:56.102692139Z",
+        "2026-11-28T23:00:56.205622065Z"
+      ],
+      "original_192_interval_seconds": 0.10293006896972656,
+      "original_resources": {
+        "sample_count": 3,
+        "elapsed_s": 4.003541946411133,
+        "first_utc": "2026-11-28T23:00:54.012854+00:00",
+        "last_utc": "2026-11-28T23:00:58.016394+00:00",
+        "process_cgroup_io_changes": {
+          "259:0": {
+            "rbytes": 72126464,
+            "wbytes": 114716672,
+            "rios": 8234,
+            "wios": 3213
+          },
+          "259:3": {
+            "rbytes": 32768,
+            "wbytes": 18309120,
+            "rios": 2,
+            "wios": 1266
+          },
+          "9:0": {
+            "rbytes": 0,
+            "wbytes": 0,
+            "rios": 0,
+            "wios": 0
+          },
+          "259:2": {
+            "rbytes": 0,
+            "wbytes": 0,
+            "rios": 0,
+            "wios": 0
+          },
+          "259:1": {
+            "rbytes": 0,
+            "wbytes": 0,
+            "rios": 0,
+            "wios": 0
+          }
+        },
+        "physical_host_disk_changes": {
+          "nvme3n1": {
+            "read_ios": 8231,
+            "sectors_read": 140872,
+            "read_ms": 633,
+            "write_ios": 5827,
+            "sectors_written": 426448,
+            "write_ms": 696
+          },
+          "nvme1n1": {
+            "read_ios": 0,
+            "sectors_read": 0,
+            "read_ms": 0,
+            "write_ios": 2759,
+            "sectors_written": 682877,
+            "write_ms": 21232
+          },
+          "nvme0n1": {
+            "read_ios": 0,
+            "sectors_read": 0,
+            "read_ms": 0,
+            "write_ios": 2759,
+            "sectors_written": 682877,
+            "write_ms": 7272
+          },
+          "nvme2n1": {
+            "read_ios": 290,
+            "sectors_read": 42144,
+            "read_ms": 52,
+            "write_ios": 2350,
+            "sectors_written": 100912,
+            "write_ms": 570
+          },
+          "md0": {
+            "read_ios": 0,
+            "sectors_read": 0,
+            "read_ms": 0,
+            "write_ios": 2828,
+            "sectors_written": 682704,
+            "write_ms": 34033
+          }
+        },
+        "max_full_psi_avg10": {
+          "memory_pressure": 0.11,
+          "io_pressure": 4.28,
+          "host_io_pressure": 3.2,
+          "production_io_pressure": 0.11
+        },
+        "cumulative_kernel_deltas": {
+          "memory_parts": {
+            "file_dirty": 16162816,
+            "file_writeback": 0,
+            "pgfault": 81146,
+            "pgmajfault": 0,
+            "workingset_refault_file": 4635
+          },
+          "memory_events": {
+            "high": 35,
+            "max": 0,
+            "oom": 0,
+            "oom_kill": 0
+          },
+          "cpu": {
+            "usage_usec": 6591229,
+            "nr_throttled": 0,
+            "throttled_usec": 0
+          }
+        },
+        "cgroup_io_max": "259:0 rbps=402653184 wbps=1610612736 riops=max wiops=max\n259:3 rbps=134217728 wbps=50331648 riops=max wiops=max\n9:0 rbps=335544320 wbps=50331648 riops=max wiops=max\n259:2 rbps=335544320 wbps=50331648 riops=max wiops=max\n259:1 rbps=335544320 wbps=50331648 riops=max wiops=max",
+        "memory_max": 206158430208,
+        "swap_max": 0
+      },
+      "overlapping_native_clean": {
+        "max_clean_root": 475074573,
+        "candidate_accounts": 3463309,
+        "keys_removed_from_index": 3368353,
+        "clean_total_seconds": 118.803814,
+        "clean_account_scan_seconds": 116.895361,
+        "finished_utc": "2026-11-29T03:44:27.736670616Z"
+      }
+    }
   },
   "archive_page_decoder": {
     "source": {
