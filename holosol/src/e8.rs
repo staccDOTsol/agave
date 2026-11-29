@@ -118,6 +118,7 @@ fn bytes_of(nibbles: &[u8]) -> Vec<u8> {
     nibbles.chunks(2).map(|n| n[0] << 4 | n[1]).collect()
 }
 
+mod clean;
 mod points;
 pub(crate) use points::append_points;
 
@@ -166,24 +167,12 @@ fn decode_clean(points: &[u8]) -> Option<Vec<u8>> {
 }
 
 pub(crate) fn decode_clean_into<const OFFSET: u8>(points: &[u8], out: &mut [u8]) -> bool {
-    let pairs = points.chunks_exact(4);
-    if pairs.len() != out.len() || !pairs.remainder().is_empty() {
+    let (words, tail) = points.as_chunks::<4>();
+    if !tail.is_empty() || words.len() != out.len() {
         return false;
     }
-    let mut previous = pairs.clone().next_back().map_or(0, |last| last[2]);
-    for (pair, byte) in pairs.zip(out) {
-        let high = EXACT_NIBBLE[usize::from(pair[0] ^ OFFSET)];
-        let low = EXACT_NIBBLE[usize::from(pair[2] ^ OFFSET)];
-        if (high | low) > 0xf
-            || pair[1] ^ OFFSET != previous ^ pair[0]
-            || pair[3] ^ OFFSET != pair[0] ^ pair[2]
-        {
-            return false;
-        }
-        *byte = (high << 4) | low;
-        previous = pair[2];
-    }
-    true
+    let previous = words.last().map_or(0, |last| last[2]);
+    clean::decode::<OFFSET>(words, out, previous)
 }
 
 fn decode_with_repair(points: &[u8]) -> Result<(Vec<u8>, Repairs), HoloError> {

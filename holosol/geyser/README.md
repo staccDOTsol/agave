@@ -138,6 +138,15 @@ To isolate the effect of representing an account relative to its earlier value, 
 
 The reader decodes interleaved E8 data directly to logical offsets and uses one scratch buffer for repair. Six warm-cache rounds over the 449,610,481 native bytes from slots 475,099,648–711 alternated the old and new readers on one logical CPU. Median verification throughput rose from **225 to 374 MiB/s** for the legacy pages and **587 to 767 MiB/s** for compact pages. All timed rounds had zero block reads and zero major faults. Across 2,000 deterministic damage cases, the two decoders agreed on recovered bytes, repair counters and unrecoverable errors. These timings measure historical reads from cache. Disk-bound queries and live block replay have different costs.
 
+The current reader verifies sixteen undamaged codewords and their neighbour relations together on ARM64 NEON and x86-64 SSSE3. Any failed check sends the ring through the original repair path. On an Apple M3 Pro the complete compact-pack reader produced the following warm-cache results. Each arm opened the same APFS files, read every page, verified the complete stream against its expected BLAKE3 and checked end of file.
+
+| Mainnet input | Previous reader | Current reader | Reader-thread CPU saved |
+| --- | ---: | ---: | ---: |
+| 15,661 startup records, 8.28 MB | 468 MiB/s | 537 MiB/s | 12.4% |
+| Four full roots, slots 475,089,180–183, 28.22 MB | 490 MiB/s | 550 MiB/s | 11.6% |
+
+These are medians over 16 paired rounds per input, alternating the two readers. All 16 pairs used less CPU on each workload. Each reader also returned every original account and transaction byte in an untimed comparison. The Frankfurt replay timings above use the earlier decoder. [Input hashes, page timings and complete-pack timings](../measurements/mainnet-2026-11-28.json)
+
 The operation writes a separate volume and preserves the source files. Retention cost depends on how many hot packs an operator keeps alongside their sealed history. A volume preserves the banks supplied to it. The original startup base and every intermediate parent are still needed for account reconstruction across longer intervals.
 
 ## Recovering archived roots from a retained ledger

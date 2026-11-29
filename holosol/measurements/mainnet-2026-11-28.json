@@ -3765,5 +3765,80 @@
         }
       }
     }
+  },
+  "archive_page_decoder": {
+    "source": {
+      "baseline_decoder_git_blob": "0165cc77bd7bb119e36aaca8658816aad93f074d",
+      "candidate_clean_rs_sha256": "983995f4e3e08aeb6bdba7b1b6944e184b325fbef701534696de76d2408a4e47"
+    },
+    "hardware": "Apple M3 Pro, one thread, native ARM64 NEON. APFS pack inputs were warmed by a complete untimed read by each implementation.",
+    "scope": "Readback verification only. The frozen Frankfurt Bank replay and published 767 MiB/s Linux reader used the previous decoder.",
+    "method": "Sixteen paired alternating-order rounds per input. Times are medians, summing four disjoint rooted files within each round before taking its median. Both decoders verified the same frame bytes, decoded each page back to the supplied canonical bytes, and reported zero repairs. The complete PackReader additionally opened and streamed the entire archive, validated its expected BLAKE3 and reached EOF.",
+    "inputs": [
+      "original-base.sample",
+      "slot-475089180.raw",
+      "slot-475089181.raw",
+      "slot-475089182.raw",
+      "slot-475089183.raw"
+    ],
+    "raw_inputs_reference": "archive_page_encoder.inputs",
+    "page_read_cpu": {
+      "startup_slice": {
+        "e8_lz4": {
+          "paired_rounds": 16,
+          "scalar_thread_cpu_ms": 12.0933125,
+          "vector_thread_cpu_ms": 9.8401665,
+          "cpu_reduction_percent": 18.63133860139643,
+          "rounds_vector_used_less_cpu": 16
+        },
+        "e8": {
+          "paired_rounds": 16,
+          "scalar_thread_cpu_ms": 18.1630835,
+          "vector_thread_cpu_ms": 11.719104,
+          "cpu_reduction_percent": 35.478444505306605,
+          "rounds_vector_used_less_cpu": 16
+        }
+      },
+      "four_roots": {
+        "e8_lz4": {
+          "paired_rounds": 16,
+          "scalar_thread_cpu_ms": 36.765479,
+          "vector_thread_cpu_ms": 30.102167,
+          "cpu_reduction_percent": 18.1238275176559,
+          "rounds_vector_used_less_cpu": 16
+        },
+        "e8": {
+          "paired_rounds": 16,
+          "scalar_thread_cpu_ms": 60.267479,
+          "vector_thread_cpu_ms": 39.112855,
+          "cpu_reduction_percent": 35.101225986240436,
+          "rounds_vector_used_less_cpu": 16
+        }
+      }
+    },
+    "complete_e8_lz4_pack_readback": {
+      "startup_slice": {
+        "paired_rounds": 16,
+        "scalar_thread_cpu_ms": 16.682875,
+        "vector_thread_cpu_ms": 14.607625,
+        "cpu_reduction_percent": 12.43940268089283,
+        "rounds_vector_used_less_cpu": 16,
+        "scalar_wall_ms": 16.864354,
+        "vector_wall_ms": 14.7149795,
+        "scalar_wall_MiB_s": 468.3073131501757,
+        "vector_wall_MiB_s": 536.7116080422279
+      },
+      "four_roots": {
+        "paired_rounds": 16,
+        "scalar_thread_cpu_ms": 54.3822705,
+        "vector_thread_cpu_ms": 48.083625,
+        "cpu_reduction_percent": 11.582167206497928,
+        "rounds_vector_used_less_cpu": 16,
+        "scalar_wall_ms": 54.8969785,
+        "vector_wall_ms": 48.8989375,
+        "scalar_wall_MiB_s": 490.22959761100054,
+        "vector_wall_MiB_s": 550.3621357849491
+      }
+    }
   }
 }
