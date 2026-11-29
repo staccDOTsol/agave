@@ -50,16 +50,26 @@ def sample(pid, directory, physical=False, verify_fds=False):
         'row_mapped_capacity_bytes': sum(r[0] for r in rows.values()), **status,
     }
     blocks = {}
+    mapped_vfs_inodes = set()
     failure = 0
-    if physical:
-        for ident, (_, bounds) in rows.items():
+    if physical or verify_fds:
+        # Btrfs can print the filesystem's internal device in /proc/<pid>/maps,
+        # while stat(2) on the same file returns a subvolume-specific device.
+        # Resolve a mapping to its actual VFS identity before joining with FDs.
+        for (_, inode), (_, bounds) in rows.items():
             try:
                 s = (proc / 'map_files' / bounds).stat()
             except (PermissionError, FileNotFoundError):
                 failure += 1
                 continue
-            if (s.st_dev, s.st_ino) == ident:
+            if s.st_ino != inode:
+                failure += 1
+                continue
+            ident = (s.st_dev, s.st_ino)
+            mapped_vfs_inodes.add(ident)
+            if physical:
                 blocks[ident] = (s.st_size, s.st_blocks * 512)
+        result['row_map_stat_failures'] = failure
     if verify_fds:
         actual = set()
         count = 0
@@ -75,15 +85,15 @@ def sample(pid, directory, physical=False, verify_fds=False):
                 ident = (s.st_dev, s.st_ino)
                 actual.add(ident)
                 count += 1
-                if physical and ident in rows:
+                if physical and ident in mapped_vfs_inodes:
                     blocks[ident] = (s.st_size, s.st_blocks * 512)
         result.update(row_open_fds=count, row_fd_inodes=len(actual),
-                      row_fd_and_map_inode_sets_agree=(actual == set(rows)))
+                      row_fd_and_map_inode_sets_agree=(not failure and actual == mapped_vfs_inodes))
     if physical:
-        result.update(physical_row_inodes_sampled=len(blocks), row_map_stat_failures=failure,
+        result.update(physical_row_inodes_sampled=len(blocks),
                       row_files_apparent_bytes=sum(r[0] for r in blocks.values()),
                       row_files_allocated_bytes=sum(r[1] for r in blocks.values()),
-                      physical_complete=(len(blocks)==len(rows)))
+                      physical_complete=(not failure and len(blocks)==len(rows)))
     cgroup = next((line[3:] for line in (proc / 'cgroup').read_text().splitlines()
                   if line.startswith('0::')), None)
     if cgroup is not None:

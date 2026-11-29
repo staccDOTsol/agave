@@ -88,3 +88,27 @@ Commit `74f4860f8c` checks the link count on opening the row file. Its native li
 The same real locator experiments then measured 10.821 heap B/key and 20,758 KiB of process anonymous RSS for the guarded 8,192-bin file mode. Process high-water RSS was 59,438 KiB. Warm median startup took 414.5 ms, and positive lookups took 159.65 ns/key. Cold lookups took 2,163.05 ns/key. The earlier hard-limit tests retain their original revision in the results. [Guarded measurements](guarded-measurements.json)
 
 The guarded release also replayed its own native Bank fixture. Slot 100 emitted 350 startup records. It reproduced 36 original archive roots byte for byte, recovered the 215-byte signed wire at slot 133, and matched the final bank hash at slot 137 with capture enabled and disabled. The release's binary SHA-256 is `285e23e0a96d7081db54601dc37892c9ccb806416e874cbb4743ba557d3eeac7`. [Guarded native Bank and build receipt](guarded-native-smoke.json)
+
+## Eight-core mainnet replay at 64 GiB
+
+The file-backed index rebuilt the authenticated Bank at slot `475076427` and replayed its 2,048 mainnet successors through `475078475`. Independent decoding matched the original rooted archives across 959,969 signed transactions, 3,019,509 changed accounts and 15,634,875,397 logical bytes. The final Bank hash was `7LsQBfZxw8rwjsuXEewiVPMjRwfy3pjSy3crQw46hKHY`. The replay ran under a 64 GiB hard cgroup limit with eight cores and zero swap. It generated the descendant archives using E8-LZ4. The initial account base came from the verified checkpoint. [Phase counters and verification digests](mainnet-fastboot-64g.json)
+
+| Measurement | File-backed narrow offsets, 64 GiB limit | Original resident compact, 96 GiB limit |
+|---|---:|---:|
+| Soft memory threshold | 56 GiB | 88 GiB |
+| Native fastboot to start of replay | 569.08 s | 487.04 s |
+| 2,048 successors plus archive drain and shutdown | 326.44 s | 347.29 s |
+| Original elapsed time for the successors | 441 s | 441 s |
+| Kernel cgroup peak | 56.001 GiB | 88.386 GiB |
+| Highest sampled anonymous cgroup memory | 21.68 GiB | 85.75 GiB |
+| Highest sampled cgroup file memory | 48.61 GiB | 11.06 GiB |
+| Primary archive NVMe reads over the observed run | 525.69 GiB | 514.90 GiB |
+| Primary archive NVMe writes over the observed run | 72.45 GiB | 9.73 GiB |
+
+The two builds used the same checkpoint, original blocks, archive verification and device policy. Their memory limits and row-offset widths also differed. Both raised the primary read cap to 1,536 MiB/s for most of index construction and returned to 384 MiB/s after processing 85% of storage slots. The file-backed clone had zero resident pages in a preflight sample of 3,072 pages across three account-storage formats.
+
+The 419,522 storage slots supplied 1,238,578,391 account entries including duplicates. Index construction took 550.53 s. The 8,192 unlinked private row files reached 64.00 GiB of apparent and allocated space. The compact table and heap row-management structures reached 10,738,073,600 bytes for 1,238,577,842 entries. At the end of the observed table growth the client was inserting roughly 3 million entries/s. At about 940 million entries, the aggregate table allocation grew from 5 to 10 GiB and file working-set refaults rose to roughly 65,000/s. The lowest 10-second sample during that resize advanced about 220,000 entries/s. These rates include concurrent index work.
+
+The native process reached an observed 436,549 open descriptors, including the 8,192 row files. Sampled process page tables peaked at 0.184 GiB, file RSS at 39.70 GiB, anonymous RSS at 21.25 GiB and RSS high-water at 51.32 GiB. Cgroup dirty file data peaked at 1.985 GiB and writeback at 0.045 GiB. These maxima occurred at different times. The dirty and writeback counters cover all files in the cgroup. The physical row measurements used the private mapping's filesystem device and inode, joining `/proc/<pid>/map_files` to descriptors by `stat` identity across the Btrfs subvolume.
+
+This run exercised native fastboot, transaction execution, full Bank verification and descendant archive emission in an isolated cgroup on a larger host. Sizing for a dedicated machine also requires memory for the OS, validator networking and vote service, and a separate full-snapshot startup measurement.
