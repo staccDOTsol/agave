@@ -4783,7 +4783,27 @@
       "cache_observations_file": "compact-file-rows/cold64-full-base-cache.json",
       "cache_observations_sha256": "304d3ba69aee2c335d57ff825cca8b7f830937553e20e194b62f015cd5600a77",
       "scope": "Startup pack publication and storage scan. The native restored Bank, replayed successors, compressed extents and independent state verification have distinct receipts."
-    }
+    },
+    "restored_bank": {
+      "slot": 475074379,
+      "native_frozen_utc": "2026-11-29T03:40:52.012976564Z",
+      "native_start_to_frozen_seconds": 7375.313111,
+      "bank_hash": "6ezjdoX5KunfBVYstbqaUPmjkqMjGhyfBqxL29udFHMa",
+      "blockhash": "3dGowPumgNgSVMWzJV7Eusz4pvzNm9nR5o1gtQexCM5t",
+      "capitalization": 638346287289073014,
+      "accounts_lt_hash_checksum": "GhXrKomRZuar7oYSS9rEDbmPLBGkwRyayhWJLoBTjMi6",
+      "signature_count": 475
+    },
+    "base_manifest": {
+      "blockhash": "3dGowPumgNgSVMWzJV7Eusz4pvzNm9nR5o1gtQexCM5t",
+      "format": "holosol-account-base-v1",
+      "pack_bytes": 491822859019,
+      "pack_hash": "C5K7GDXXkApU8m8iVCDtZob1YJdhZ6NENJsKiiXRnVCH",
+      "records": 1243902790,
+      "slot": 475074379
+    },
+    "native_index_build_seconds": 6094.610728299,
+    "restored_bank_scope": "All five native frozen fields matched the published original Bank witness. Geyser published a full account base manifest, with the original record count and canonical byte count. Startup record order differs. Pack validation, independent state reconstruction, replay and live RPC are separate measurements."
   },
   "archive_page_decoder": {
     "source": {
