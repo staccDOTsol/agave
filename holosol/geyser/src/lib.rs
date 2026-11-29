@@ -18,7 +18,7 @@ use {
     std::{
         collections::{BTreeMap, HashMap, VecDeque},
         fs,
-        io::{self, Read, Seek, SeekFrom, Write},
+        io::{self, IoSlice, Seek, SeekFrom, Write},
         path::{Path, PathBuf},
         sync::{Mutex, MutexGuard},
     },
@@ -159,18 +159,74 @@ struct Span {
     len: u64,
 }
 
-fn append(spool: &mut Option<fs::File>, dir: &Path, head: &[u8], bytes: &[u8]) -> io::Result<Span> {
-    if spool.is_none() {
-        *spool = Some(tempfile::tempfile_in(dir)?);
+const SPOOL_READ_CHUNK: usize = 16 * 1024;
+
+impl Span {
+    fn copy_to(
+        self,
+        file: &mut fs::File,
+        scratch: &mut [u8; SPOOL_READ_CHUNK],
+        writer: &mut impl Write,
+    ) -> io::Result<()> {
+        #[cfg(not(unix))]
+        file.seek(SeekFrom::Start(self.start))?;
+
+        let mut copied = 0;
+        while copied < self.len {
+            let n = (self.len - copied).min(scratch.len() as u64) as usize;
+            #[cfg(unix)]
+            std::os::unix::fs::FileExt::read_exact_at(
+                file,
+                &mut scratch[..n],
+                self.start + copied,
+            )?;
+            #[cfg(not(unix))]
+            io::Read::read_exact(file, &mut scratch[..n])?;
+            writer.write_all(&scratch[..n])?;
+            copied += n as u64;
+        }
+        Ok(())
     }
-    let file = spool.as_mut().unwrap();
-    let start = file.seek(SeekFrom::End(0))?;
-    file.write_all(head)?;
-    file.write_all(bytes)?;
-    Ok(Span {
-        start,
-        len: (head.len() + bytes.len()) as u64,
-    })
+}
+
+#[derive(Default, Debug)]
+struct BankSpool {
+    file: Option<fs::File>,
+    // The file cursor is at this offset until a reader or index spill seeks it.
+    append_offset: Option<u64>,
+}
+
+impl BankSpool {
+    fn file_for_seeking(&mut self) -> Option<&mut fs::File> {
+        self.append_offset = None;
+        self.file.as_mut()
+    }
+
+    fn append(&mut self, dir: &Path, head: &[u8], bytes: &[u8]) -> io::Result<Span> {
+        if self.file.is_none() {
+            self.file = Some(tempfile::tempfile_in(dir)?);
+            self.append_offset = Some(0);
+        }
+        let file = self.file.as_mut().expect("spool opened");
+        let start = match self.append_offset.take() {
+            Some(offset) => offset,
+            None => file.seek(SeekFrom::End(0))?,
+        };
+        let mut parts = [IoSlice::new(head), IoSlice::new(bytes)];
+        let mut remaining = &mut parts[..];
+        IoSlice::advance_slices(&mut remaining, 0);
+        while !remaining.is_empty() {
+            match file.write_vectored(remaining) {
+                Ok(0) => return Err(io::ErrorKind::WriteZero.into()),
+                Ok(n) => IoSlice::advance_slices(&mut remaining, n),
+                Err(err) if err.kind() == io::ErrorKind::Interrupted => continue,
+                Err(err) => return Err(err),
+            }
+        }
+        let len = (head.len() + bytes.len()) as u64;
+        self.append_offset = Some(start + len);
+        Ok(Span { start, len })
+    }
 }
 
 #[derive(Debug)]
@@ -198,7 +254,7 @@ struct Pending {
     accounts: BTreeMap<Site, AccountWrite>,
     // Index -> (identity of this receipt, success), independent of callback order.
     receipts: BTreeMap<usize, TransactionWrite>,
-    spool: Option<fs::File>,
+    spool: BankSpool,
     spilled: Option<pending_index::SpilledIndex>,
     relations: LtHash,
     edges: u64,
@@ -230,7 +286,7 @@ impl Pending {
             }
             return Ok(());
         }
-        let span = append(&mut self.spool, dir, &head, account.data)?;
+        let span = self.spool.append(dir, &head, account.data)?;
         let native = account_term(
             &account.key,
             account.balance,
@@ -271,7 +327,7 @@ impl Pending {
             };
         }
         let header = archive::transaction_header(index, wire.len())?;
-        let span = append(&mut self.spool, dir, &header, wire)?;
+        let span = self.spool.append(dir, &header, wire)?;
         self.receipts.insert(
             index,
             TransactionWrite {
@@ -288,17 +344,15 @@ impl Pending {
 
     fn pack(&mut self, dir: &Path, codec: PackCodec) -> io::Result<Pack> {
         let mut writer = PackWriter::with_codec(dir, codec)?;
-        if let Some(file) = self.spool.as_mut() {
+        if let Some(file) = self.spool.file_for_seeking() {
+            let mut scratch = [0; SPOOL_READ_CHUNK];
             for span in self
                 .accounts
                 .values()
                 .map(|r| r.span)
                 .chain(self.receipts.values().map(|r| r.span))
             {
-                file.seek(SeekFrom::Start(span.start))?;
-                if io::copy(&mut (&mut *file).take(span.len), &mut writer)? != span.len {
-                    return Err(io::ErrorKind::UnexpectedEof.into());
-                }
+                span.copy_to(file, &mut scratch, &mut writer)?;
             }
         }
         writer.finish(dir)
@@ -856,6 +910,30 @@ pub fn _create_plugin() -> *mut dyn GeyserPlugin {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn spool_appends_after_seeks_and_reports_truncated_records() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut spool = BankSpool::default();
+        let data = vec![7; 2 * SPOOL_READ_CHUNK + 31];
+        let first = spool.append(dir.path(), b"header", &data).unwrap();
+        let second = spool.append(dir.path(), b"closed", b"").unwrap();
+        let file = spool.file_for_seeking().unwrap();
+        file.seek(SeekFrom::Start(3)).unwrap();
+        let third = spool.append(dir.path(), b"", b"tail").unwrap();
+        assert_eq!(second.start, first.start + first.len);
+        assert_eq!(third.start, second.start + second.len);
+        let mut scratch = [0; SPOOL_READ_CHUNK];
+        let mut output = Vec::new();
+        let file = spool.file_for_seeking().unwrap();
+        for span in [third, second, first] {
+            span.copy_to(file, &mut scratch, &mut output).unwrap();
+        }
+        assert_eq!(output, [b"tailclosedheader".as_slice(), &data].concat());
+        file.set_len(third.start + 1).unwrap();
+        let error = third.copy_to(file, &mut scratch, &mut output).unwrap_err();
+        assert_eq!(error.kind(), io::ErrorKind::UnexpectedEof);
+    }
 
     #[test]
     fn recovery_can_skip_the_snapshot_stream() {

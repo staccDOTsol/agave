@@ -65,7 +65,7 @@ impl Pending {
         } else {
             let file = self
                 .spool
-                .as_mut()
+                .file_for_seeking()
                 .ok_or_else(|| io::Error::other("missing bank spool"))?;
             let start = file.seek(SeekFrom::End(0))?;
             file.write_all(&bytes)?;
@@ -92,7 +92,7 @@ impl Pending {
         }
         let file = self
             .spool
-            .as_mut()
+            .file_for_seeking()
             .ok_or_else(|| io::Error::other("missing bank spool"))?;
         let mut bytes =
             vec![0; saved.accounts * ACCOUNT_BYTES + saved.transactions * TRANSACTION_BYTES];

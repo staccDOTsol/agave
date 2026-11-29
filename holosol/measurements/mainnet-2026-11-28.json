@@ -2338,5 +2338,239 @@
       "getVoteAccounts",
       "getLeaderSchedule"
     ]
+  },
+  "geyser_callback_spool_comparison": {
+    "workload_kind": "Geyser callback timing on two samples of finalized transaction wires with synthetic account contents sized from RPC. Full native Bank runs in the hardware table use the original account state.",
+    "method": "One Linux logical CPU on the Frankfurt 7965WX, E8-LZ4, archive output on Btrfs. Four repetitions per build per trace. The first trace alternated control/candidate/candidate/control twice and the second reversed their order. Reported times are arithmetic means of per-run sums over all 16 roots. All corresponding decoded rooted manifest commitments and encoded file lengths matched. The timed builds predate the Linux unload fix and stay loaded for the duration of each run.",
+    "traces": [
+      {
+        "first_slot": 475047400,
+        "last_slot": 475047415,
+        "roots": 16,
+        "signed_transactions": 4435,
+        "account_callbacks": 36861,
+        "input_sha256": "352185719f9b55019f456cc8ca1c80436f96edb5d2b24f5c70f57b1780877d22",
+        "runs": [
+          {
+            "mode": "candidate",
+            "began_unix": 1795914355.3644881,
+            "user_s": 2.153364,
+            "system_s": 3.675568999999996,
+            "timing_ms": {
+              "account_ms": 371.257458,
+              "root_ms": 709.871492,
+              "total_ms": 1168.286601
+            }
+          },
+          {
+            "mode": "control",
+            "began_unix": 1795914361.413748,
+            "user_s": 2.1658749999999998,
+            "system_s": 3.7617310000000046,
+            "timing_ms": {
+              "account_ms": 462.618543,
+              "root_ms": 730.203975,
+              "total_ms": 1294.483694
+            }
+          },
+          {
+            "mode": "control",
+            "began_unix": 1795914367.578977,
+            "user_s": 2.133367,
+            "system_s": 3.8067920000000015,
+            "timing_ms": {
+              "account_ms": 464.110051,
+              "root_ms": 729.556192,
+              "total_ms": 1295.035793
+            }
+          },
+          {
+            "mode": "candidate",
+            "began_unix": 1795914373.7472727,
+            "user_s": 2.1723800000000004,
+            "system_s": 3.6400409999999965,
+            "timing_ms": {
+              "account_ms": 369.016704,
+              "root_ms": 714.067744,
+              "total_ms": 1169.989381
+            }
+          },
+          {
+            "mode": "candidate",
+            "began_unix": 1795914379.7863626,
+            "user_s": 2.1579099999999976,
+            "system_s": 3.652618000000004,
+            "timing_ms": {
+              "account_ms": 378.577452,
+              "root_ms": 712.577432,
+              "total_ms": 1177.734263
+            }
+          },
+          {
+            "mode": "control",
+            "began_unix": 1795914385.8190804,
+            "user_s": 2.1452990000000014,
+            "system_s": 3.790596999999998,
+            "timing_ms": {
+              "account_ms": 463.787937,
+              "root_ms": 732.252104,
+              "total_ms": 1298.076611
+            }
+          },
+          {
+            "mode": "control",
+            "began_unix": 1795914392.0104501,
+            "user_s": 2.2317230000000023,
+            "system_s": 3.7345769999999945,
+            "timing_ms": {
+              "account_ms": 462.335397,
+              "root_ms": 715.050225,
+              "total_ms": 1277.581777
+            }
+          },
+          {
+            "mode": "candidate",
+            "began_unix": 1795914398.199448,
+            "user_s": 2.1617409999999992,
+            "system_s": 3.6506279999999975,
+            "timing_ms": {
+              "account_ms": 370.693729,
+              "root_ms": 715.403509,
+              "total_ms": 1172.997403
+            }
+          }
+        ],
+        "control_mean_ms": {
+          "account_ms": 463.212982,
+          "root_ms": 726.765624,
+          "total_ms": 1291.29446875
+        },
+        "candidate_mean_ms": {
+          "account_ms": 372.38633575,
+          "root_ms": 712.98004425,
+          "total_ms": 1172.2519120000002
+        },
+        "percent_less_elapsed": {
+          "account_ms": 19.607966481820238,
+          "root_ms": 1.8968398194353808,
+          "total_ms": 9.218854384564622
+        },
+        "callback_manifest_roster_sha256": "d7bf6f2299eefdd9e31139ce25979bb9451d10f8841198e1459945e8c41ca4e9"
+      },
+      {
+        "first_slot": 475050200,
+        "last_slot": 475050215,
+        "roots": 16,
+        "signed_transactions": 5567,
+        "account_callbacks": 36851,
+        "input_sha256": "56a9b00e986697af252ee55fb48e2d2de31d5b273ee0a3d7e16174e2f335e3cd",
+        "runs": [
+          {
+            "mode": "control",
+            "began_unix": 1795914292.6584213,
+            "user_s": 2.782588,
+            "system_s": 4.897877,
+            "timing_ms": {
+              "account_ms": 455.903615,
+              "root_ms": 951.209764,
+              "total_ms": 1540.648392
+            }
+          },
+          {
+            "mode": "candidate",
+            "began_unix": 1795914300.6085548,
+            "user_s": 2.8271140000000003,
+            "system_s": 4.66749,
+            "timing_ms": {
+              "account_ms": 368.625824,
+              "root_ms": 855.0627920000001,
+              "total_ms": 1343.38985
+            }
+          },
+          {
+            "mode": "candidate",
+            "began_unix": 1795914308.3850536,
+            "user_s": 2.730328,
+            "system_s": 4.779075000000001,
+            "timing_ms": {
+              "account_ms": 370.765338,
+              "root_ms": 847.339972,
+              "total_ms": 1336.287299
+            }
+          },
+          {
+            "mode": "control",
+            "began_unix": 1795914316.1629696,
+            "user_s": 2.812695999999999,
+            "system_s": 4.888947999999999,
+            "timing_ms": {
+              "account_ms": 457.470362,
+              "root_ms": 981.020007,
+              "total_ms": 1574.887784
+            }
+          },
+          {
+            "mode": "control",
+            "began_unix": 1795914324.1311615,
+            "user_s": 2.781618,
+            "system_s": 4.8590550000000015,
+            "timing_ms": {
+              "account_ms": 457.260533,
+              "root_ms": 867.5189029999999,
+              "total_ms": 1459.817791
+            }
+          },
+          {
+            "mode": "candidate",
+            "began_unix": 1795914332.0452254,
+            "user_s": 2.7144569999999995,
+            "system_s": 4.734772999999997,
+            "timing_ms": {
+              "account_ms": 365.65964,
+              "root_ms": 844.554426,
+              "total_ms": 1327.818226
+            }
+          },
+          {
+            "mode": "candidate",
+            "began_unix": 1795914339.7643592,
+            "user_s": 2.7196479999999994,
+            "system_s": 4.733609000000005,
+            "timing_ms": {
+              "account_ms": 367.942994,
+              "root_ms": 844.583411,
+              "total_ms": 1330.428098
+            }
+          },
+          {
+            "mode": "control",
+            "began_unix": 1795914347.496904,
+            "user_s": 2.7914470000000016,
+            "system_s": 4.804375999999998,
+            "timing_ms": {
+              "account_ms": 454.049249,
+              "root_ms": 853.469157,
+              "total_ms": 1442.414403
+            }
+          }
+        ],
+        "control_mean_ms": {
+          "account_ms": 456.17093975,
+          "root_ms": 913.30445775,
+          "total_ms": 1504.4420925
+        },
+        "candidate_mean_ms": {
+          "account_ms": 368.248449,
+          "root_ms": 847.88515025,
+          "total_ms": 1334.4808682500002
+        },
+        "percent_less_elapsed": {
+          "account_ms": 19.274022759578912,
+          "root_ms": 7.162924361626977,
+          "total_ms": 11.297292537698645
+        },
+        "callback_manifest_roster_sha256": "d8dd6d9ef5b0fce44ebf2f6c498740a42844f4de3f2285568235b73c82c5413e"
+      }
+    ]
   }
 }

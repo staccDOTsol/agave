@@ -95,6 +95,8 @@ release=holosol/geyser/target/release
 
 On macOS the library is `libholosol_geyser.dylib`. Each output line gives the slot, elapsed milliseconds, callback counts, pack size and a BLAKE3 digest of the decoded root manifest. Matching digests across builds also checks the manifest’s commitment to the logical pack bytes. To time transactions alone, append `--tx-only`.
 
+On one logical CPU of the Frankfurt Linux host, combining each record header and body in one vectored write and reading records by offset reduced account callback time by **19.3–19.6%** across two 16-root traces. Time from the first callback through root publication fell **9.2–11.3%**. The traces contained **10,002 signed transactions** and **73,712 account callbacks** in total. Each build ran four times on each trace. All 32 corresponding manifest commitments and file lengths matched. [Per-run timing and input hashes](../measurements/mainnet-2026-11-28.json)
+
 ## Sealing finalized history
 
 `holosol-geyser-read compact SOURCE VOLUME_DIRECTORY SLOT ...` writes a self-contained volume of one to 64 rooted banks. Supply their slots in parent order. Skipped Solana slots are valid when the recorded parent slot and blockhash agree. Each volume starts with an empty account dictionary, so recovery needs only its descriptor and data pack. [Volume codec and tests](src/archive/delta.rs)
