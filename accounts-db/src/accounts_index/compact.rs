@@ -30,6 +30,22 @@ impl RowOffsets {
         }
     }
 
+    fn prepare_file_insert(&mut self, next_offset: usize, rehash: &impl Fn(usize) -> u64) {
+        match self {
+            Self::Narrow(table) if u32::try_from(next_offset).is_err() => {
+                *self = Self::Wide(rebuild_file_offsets(table.len(), |i| i, rehash));
+            }
+            Self::Narrow(table) if full_file_table(table) => {
+                // The match above established that the next row fits too.
+                *table = rebuild_file_offsets(table.len(), |i| i as u32, rehash);
+            }
+            Self::Wide(table) if full_file_table(table) => {
+                *table = rebuild_file_offsets(table.len(), |i| i, rehash);
+            }
+            _ => {}
+        }
+    }
+
     fn insert(&mut self, index: usize, hash: u64, rehash: impl Fn(usize) -> u64) {
         if let Self::Narrow(table) = self {
             if let Ok(narrow) = u32::try_from(index) {
@@ -48,6 +64,29 @@ impl RowOffsets {
         };
         table.insert_unique(hash, index, |&row| rehash(row));
     }
+}
+
+fn full_file_table<I>(table: &HashTable<I>) -> bool {
+    // hashbrown 0.17 fills a large table to 7/8. A lower usable capacity can
+    // come from tombstones; let hashbrown reuse those normally under churn.
+    let buckets = table.num_buckets();
+    table.len() == table.capacity() && buckets >= 16 && table.len() == buckets - buckets / 8
+}
+
+fn rebuild_file_offsets<I>(
+    len: usize,
+    encode: impl Fn(usize) -> I,
+    rehash: &impl Fn(usize) -> u64,
+) -> HashTable<I> {
+    // Swap removal keeps every index in 0..len live. Reading these keys in row
+    // order avoids probing reclaimed mmap pages in the old table's bucket order.
+    let mut new = HashTable::with_capacity(len + 1);
+    for row in 0..len {
+        new.insert_unique(rehash(row), encode(row), |_| {
+            unreachable!("capacity was reserved for all rows and the next insert")
+        });
+    }
+    new
 }
 
 enum Rows<V> {
@@ -172,9 +211,11 @@ impl<V: Copy> CompactBin<V> {
             hasher,
             rows,
         } = self;
-        offsets.insert(i, hasher.hash_one(key), |idx| {
-            hasher.hash_one(rows.key(idx))
-        });
+        let rehash = |idx| hasher.hash_one(rows.key(idx));
+        if matches!(rows, Rows::File(_)) {
+            offsets.prepare_file_insert(i, &rehash);
+        }
+        offsets.insert(i, hasher.hash_one(key), rehash);
         None
     }
 
