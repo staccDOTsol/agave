@@ -5273,7 +5273,15 @@
       "network": "private isolated local genesis",
       "synthetic_genesis_accounts": 12
     },
-    "workload_implication": "The history RPC trial exercises getBlock, getTransaction, getSlot and getAccountInfo. No secondary account index is required by those four methods."
+    "workload_implication": "The history RPC trial exercises getBlock, getTransaction, getSlot and getAccountInfo. No secondary account index is required by those four methods.",
+    "with_shared_secondary_index": {
+      "validator_sha256": "b4288325bb529593af7715f18ba4e4b026f84451d3690852e6601700dfd98e55",
+      "version": "solana-test-validator 5.0.0-alpha.1 (src:76743b3a; feat:bd855ff0, client:Holosol)",
+      "local_finalized_slot": 1,
+      "setup": "Independent network namespace and genesis, three secondary indexes enabled, same 12 preloaded test accounts.",
+      "identical_successful_method_address_and_amount_results": true,
+      "identical_six_method_not_found_codes": true
+    }
   },
   "shared_secondary_index": {
     "scope": "In-process secondary index allocation and update work only. No external RPC throughput or whole-node memory is inferred. Live and cold archive sizing services have the original release and no secondary account indexes.",
