@@ -5021,5 +5021,57 @@
       "swap_peak": 0,
       "rpc_load_active": false
     }
+  },
+  "full_base_latest_record_census": {
+    "source_slot": 475074379,
+    "source_pack_blake3_base58": "8VhwUPMMcEBwyujJnMZrYNfSgaY7irTBvzvWpX7c8yue",
+    "source_manifest_sha256": "3ee11f9e41649d0624eba5f6821c239cd334ca998a967310de1ffed945cb46a3",
+    "canonical_bytes": 491822859019,
+    "records": {
+      "records": 1243902790,
+      "distinct_pubkeys": 1241500992,
+      "superseded_records": 2401798,
+      "multi_version_pubkeys": 2079668,
+      "maximum_versions_per_key": 354,
+      "same_slot_additional_versions": 0,
+      "winner_bytes": 155487849,
+      "all_ordinals_present_once": true
+    },
+    "observed_native_index_receipt_sha256": "d6c63d7671c20280cb567ffb71caea6bc46737b77eeaa84088b5d21fd2c42091",
+    "result_matches_native_index_fields": [
+      "total_items_including_duplicates",
+      "num_duplicate_accounts",
+      "total_num_unique_duplicate_keys"
+    ],
+    "resources": {
+      "elapsed_start_utc": "2026-11-29T02:27:51,185386924+00:00",
+      "kernel_completion_utc": "2026-11-29T02:43:44.260677+00:00",
+      "kernel_cpu_seconds": 274.593013,
+      "memory_peak_bytes": 776335360,
+      "swap_peak_bytes": 0,
+      "mirror_read_bytes_saved_before_exit_lower_bound": 60539125760,
+      "block_writes": 0,
+      "cpu": 14,
+      "read_cap_bytes_per_second": 67108864,
+      "inaccessible_mounts": [
+        "archive",
+        "accounts",
+        "ledger",
+        "offline-recovery"
+      ],
+      "source": "149 completed, anonymous ext4 sort runs opened read-only at independent offsets; the original audit process was frozen throughout."
+    },
+    "bitmap": {
+      "format": "Ordinal zero is the low bit of byte zero. A set bit selects the latest version of that key by source slot then write version, including tombstones. Ordinals refer to the canonical record order of the named pack.",
+      "raw_bytes": 155487849,
+      "sha256_raw": "d0abc7dd6b88df8927a443b01926919e9ff2a5c5bf2c5b25804f5c2d0aa814d2",
+      "compressed_bytes": 3518031,
+      "sha256_zstd": "96268cf5691a9fd3a2afa31e9ba7b122ba6def604427d44b579db098e1d691a6",
+      "zstd": "level 3, one thread; decompressed payload SHA-256 reverified on a separate host."
+    },
+    "compressed_ordinal_bitmap": "mainnet-latest-account-ordinals-475074379.bitmap.zst",
+    "source_row_encoding": "32-byte pubkey, big-endian u64 slot and write version, big-endian u32 original record ordinal",
+    "observed_set_bits_verified_after_decompression": 1241500992,
+    "scope": "Latest record per public key, including zero-lamport records. The independent capitalization and accounts lattice-hash comparison is a separate check."
   }
 }
