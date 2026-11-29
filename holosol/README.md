@@ -99,7 +99,7 @@ The hot projection uses 16,384 observed blocks. The sealed projection uses 4,096
 
 ### Archive capture and historical RPC
 
-**The smallest completed test that built a full account archive from stock snapshots used eight cores and 192 GiB.** Eight cores and 64 GiB passed from an existing checkpoint. Both included all account writes and signed transactions in the selected successor Banks. The initial snapshot supplies account state at its slot. Answering earlier historical queries requires an earlier source.
+**The smallest completed test that built a full account archive from stock snapshots used eight cores and 192 GiB.** Eight cores and 64 GiB passed from an existing checkpoint. Both captured the final value of each changed account and every signed transaction in the selected successor Banks. The initial snapshot supplies account state at its slot. Answering earlier historical queries requires an earlier source.
 
 The Frankfurt node served basic private RPC on 29 November at 02:22 UTC. `getHealth` returned `ok` and `getSlot` returned finalized slot 475,187,648. `getBlock`, `getFirstAvailableBlock` and `minimumLedgerSlot` returned method-not-found. The full API, transaction-history recording and optional account secondary indexes were disabled. The measured replay and archive throughput therefore establishes no minimum for an RPC node under client query load. [Running flags and RPC responses](measurements/mainnet-2026-11-28.json)
 
