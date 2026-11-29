@@ -2904,6 +2904,252 @@
         }
       ],
       "scope": "115 previously inventoried SPL, Sanctum single-validator and Sanctum multi-validator pools. Read each pool and its current validator list at finalized commitment. For this vote address derive the listed canonical and transient PDAs, verify the native stake owner, stake and withdrawal authorities, target vote and delegation amount. A second read against public mainnet-beta RPC confirmed all eight native delegations. The total covers these pool stake accounts."
+    },
+    "epoch_1100_boundary": {
+      "utc": "2026-11-29T03:07:36.091443+00:00",
+      "epoch": 1100,
+      "effective_vote_stake_lamports": 303724481926,
+      "confirmation_finalized_slot": 475200262,
+      "pool_census": {
+        "catalog_pool_count": 115,
+        "allocated_pool_count": 4,
+        "allocated_lamports": 303724481926,
+        "accounts": [
+          {
+            "address": "359PASXFFmtQ3Sax4FJRjPhFoUgTJpkGZkXA4A9H9sCC",
+            "pool": "3X1zrKG6mkWPrbKNuBckNEwUKeQkEB3FEcbSAUdzzAfp",
+            "entry": "canonical",
+            "family": "sanctum-single",
+            "withdraw": "yGRadR1WvSvozEPdJ318qvABDZ4nY1aAg1eovx6ia8k",
+            "lamports": 1000000000,
+            "activation_epoch": 1099,
+            "deactivation_epoch": 18446744073709551615
+          },
+          {
+            "address": "HSQkmWM3AVYy4yRYBVLEN876KvwmGJNu2Q5PwqK8ELa9",
+            "pool": "3X1zrKG6mkWPrbKNuBckNEwUKeQkEB3FEcbSAUdzzAfp",
+            "entry": "transient",
+            "family": "sanctum-single",
+            "withdraw": "yGRadR1WvSvozEPdJ318qvABDZ4nY1aAg1eovx6ia8k",
+            "lamports": 1913065512,
+            "activation_epoch": 1099,
+            "deactivation_epoch": 18446744073709551615
+          },
+          {
+            "address": "EVYij82KiwCX8ZABRzHoDmruerE9K9PFzZEfvNua1tU6",
+            "pool": "7WrR3PAAbSgauzBcvGcrmipEhGNKxUCV6U3bMHm6STcy",
+            "entry": "canonical",
+            "family": "sanctum-single",
+            "withdraw": "EQT5rncVbUehuw4JFGZBmoD21F7VdKnEpd51EZxiuAuc",
+            "lamports": 1000000000,
+            "activation_epoch": 1099,
+            "deactivation_epoch": 18446744073709551615
+          },
+          {
+            "address": "AFTvrJtRSkRzZ3rn1sx6RxRs5E8pKrHrJWnnEkq4nG3Q",
+            "pool": "7WrR3PAAbSgauzBcvGcrmipEhGNKxUCV6U3bMHm6STcy",
+            "entry": "transient",
+            "family": "sanctum-single",
+            "withdraw": "EQT5rncVbUehuw4JFGZBmoD21F7VdKnEpd51EZxiuAuc",
+            "lamports": 11808744250,
+            "activation_epoch": 1099,
+            "deactivation_epoch": 18446744073709551615
+          },
+          {
+            "address": "FE38b4ZWCPwMmroGrRKjMPrMgnk4wow6xSm2S3HHzzev",
+            "pool": "E6oqvrLKexQwFJyCnQ8ewx8xt9tQo7uezat24f5Qixqb",
+            "entry": "canonical",
+            "family": "sanctum-single",
+            "withdraw": "8x17uKn1xE7djGP1z3BNvqcn8qk84A8RjrxPi8o55no5",
+            "lamports": 1000000000,
+            "activation_epoch": 1099,
+            "deactivation_epoch": 18446744073709551615
+          },
+          {
+            "address": "CmYQdR81Ct9WHsTmFNM6BehHzy5rWfBLnXF7UC6KsaBp",
+            "pool": "E6oqvrLKexQwFJyCnQ8ewx8xt9tQo7uezat24f5Qixqb",
+            "entry": "transient",
+            "family": "sanctum-single",
+            "withdraw": "8x17uKn1xE7djGP1z3BNvqcn8qk84A8RjrxPi8o55no5",
+            "lamports": 273324749081,
+            "activation_epoch": 1099,
+            "deactivation_epoch": 18446744073709551615
+          },
+          {
+            "address": "HT8a1mMQwnKPjZ2wmprKooV5fqfyeyLHVpCWuj39DWGh",
+            "pool": "FxiKryNP8AniLn5ucyTkBwq5zp1dtjbF9DaJPpsBYwnJ",
+            "entry": "canonical",
+            "family": "sanctum-single",
+            "withdraw": "4XFWbF6et8MpiWrSAiLyLcQswkFphCNsSkmchTW2Q9HY",
+            "lamports": 1000000000,
+            "activation_epoch": 1099,
+            "deactivation_epoch": 18446744073709551615
+          },
+          {
+            "address": "B7TVAdSAwVguSufiEyBmeHUsZH5iqqGWwjZxhefkqgon",
+            "pool": "FxiKryNP8AniLn5ucyTkBwq5zp1dtjbF9DaJPpsBYwnJ",
+            "entry": "transient",
+            "family": "sanctum-single",
+            "withdraw": "4XFWbF6et8MpiWrSAiLyLcQswkFphCNsSkmchTW2Q9HY",
+            "lamports": 12677923083,
+            "activation_epoch": 1099,
+            "deactivation_epoch": 18446744073709551615
+          }
+        ],
+        "finalized_slots": [
+          475200199,
+          475200207,
+          475200217,
+          475200231,
+          475200242
+        ]
+      },
+      "independent_vote_account": {
+        "activatedStake": 303724481926,
+        "commission": 0,
+        "epochCredits": [],
+        "epochVoteAccount": false,
+        "inflationRewardsCommissionBps": 0,
+        "lastVote": 0,
+        "nodePubkey": "EimgziyPcdpPeQArPdAf1FBLh8G4Mtw8payWdEaXn7cv",
+        "rootSlot": 0,
+        "votePubkey": "MJnfCZPZFDjKVMDSiNAug4gdeURDM1CpJQtFyL23NL9"
+      },
+      "admission": {
+        "checked_utc": "2026-11-29T03:08:14.281001+00:00",
+        "rpc": "https://api.mainnet-beta.solana.com",
+        "slot": 475200000,
+        "parent_slot": 475199999,
+        "blockhash": "3LM5ydg5xhWPF4SeqY9fDvKcdcd9qz1LmkdFpRBXMvTB",
+        "vote_account": "MJnfCZPZFDjKVMDSiNAug4gdeURDM1CpJQtFyL23NL9",
+        "reward_types": {
+          "VATDebit": 656,
+          "Voting": 650
+        },
+        "vote_rewards": [
+          {
+            "commission": null,
+            "lamports": -800000000,
+            "postBalance": 19761200,
+            "pubkey": "MJnfCZPZFDjKVMDSiNAug4gdeURDM1CpJQtFyL23NL9",
+            "rewardType": "VATDebit"
+          },
+          {
+            "commission": null,
+            "lamports": 0,
+            "postBalance": 19761200,
+            "pubkey": "MJnfCZPZFDjKVMDSiNAug4gdeURDM1CpJQtFyL23NL9",
+            "rewardType": "Voting"
+          }
+        ],
+        "vote_balance_lamports": 19761200,
+        "account_data_len": 3762,
+        "rent_exemption_lamports": 19761200,
+        "balance_at_finalized_slot": 475200444
+      },
+      "ticket_epoch": 1101,
+      "schedules": [
+        {
+          "utc": "2026-11-29T03:07:12.511256+00:00",
+          "rpc": "local Frankfurt validator",
+          "epoch": {
+            "absoluteSlot": 475200158,
+            "blockHeight": 453212533,
+            "epoch": 1100,
+            "slotIndex": 158,
+            "slotsInEpoch": 432000,
+            "transactionCount": 568831200019
+          },
+          "vote": {
+            "jsonrpc": "2.0",
+            "result": {
+              "current": [],
+              "delinquent": [
+                {
+                  "activatedStake": 303724481926,
+                  "commission": 0,
+                  "epochCredits": [],
+                  "epochVoteAccount": false,
+                  "inflationRewardsCommissionBps": 0,
+                  "lastVote": 0,
+                  "nodePubkey": "EimgziyPcdpPeQArPdAf1FBLh8G4Mtw8payWdEaXn7cv",
+                  "rootSlot": 0,
+                  "votePubkey": "MJnfCZPZFDjKVMDSiNAug4gdeURDM1CpJQtFyL23NL9"
+                }
+              ]
+            },
+            "id": 1
+          },
+          "schedules": {
+            "475200000": {
+              "jsonrpc": "2.0",
+              "error": {
+                "code": -32022,
+                "message": "Node EimgziyPcdpPeQArPdAf1FBLh8G4Mtw8payWdEaXn7cv was not in the leader schedule for specified epoch"
+              },
+              "id": 1
+            },
+            "475632000": {
+              "jsonrpc": "2.0",
+              "error": {
+                "code": -32022,
+                "message": "Node EimgziyPcdpPeQArPdAf1FBLh8G4Mtw8payWdEaXn7cv was not in the leader schedule for specified epoch"
+              },
+              "id": 1
+            }
+          }
+        },
+        {
+          "utc": "2026-11-29T03:07:12.511256+00:00",
+          "rpc": "https://api.mainnet-beta.solana.com",
+          "epoch": {
+            "absoluteSlot": 475200165,
+            "blockHeight": 453212540,
+            "epoch": 1100,
+            "slotIndex": 165,
+            "slotsInEpoch": 432000,
+            "transactionCount": 568831201976
+          },
+          "vote": {
+            "jsonrpc": "2.0",
+            "result": {
+              "current": [],
+              "delinquent": [
+                {
+                  "activatedStake": 303724481926,
+                  "commission": 0,
+                  "epochCredits": [],
+                  "epochVoteAccount": false,
+                  "inflationRewardsCommissionBps": 0,
+                  "lastVote": 0,
+                  "nodePubkey": "EimgziyPcdpPeQArPdAf1FBLh8G4Mtw8payWdEaXn7cv",
+                  "rootSlot": 0,
+                  "votePubkey": "MJnfCZPZFDjKVMDSiNAug4gdeURDM1CpJQtFyL23NL9"
+                }
+              ]
+            },
+            "id": 1
+          },
+          "schedules": {
+            "475200000": {
+              "jsonrpc": "2.0",
+              "error": {
+                "code": -32022,
+                "message": "Node EimgziyPcdpPeQArPdAf1FBLh8G4Mtw8payWdEaXn7cv was not in the leader schedule for specified epoch"
+              },
+              "id": 1
+            },
+            "475632000": {
+              "jsonrpc": "2.0",
+              "error": {
+                "code": -32022,
+                "message": "Node EimgziyPcdpPeQArPdAf1FBLh8G4Mtw8payWdEaXn7cv was not in the leader schedule for specified epoch"
+              },
+              "id": 1
+            }
+          }
+        }
+      ]
     }
   },
   "geyser_callback_spool_comparison": {
