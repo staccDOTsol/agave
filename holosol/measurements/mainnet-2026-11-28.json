@@ -5045,6 +5045,17 @@
         "clean_account_scan_seconds": 116.895361,
         "finished_utc": "2026-11-29T03:44:27.736670616Z"
       }
+    },
+    "complete_replay": {
+      "evidence": "compact-file-rows/mainnet-cold64-4096-timeline.json",
+      "actual_terminal_slot": 475078475,
+      "successor_banks_matching_original": 4096,
+      "successor_manifests_matching_original": 4096,
+      "live_interval_seconds": 880,
+      "ledger_processing_seconds": 971.42381203,
+      "through_process_exit_seconds": 1095.5692796707153,
+      "native_exit_code": 0,
+      "cold_archive_audit_at_publication": "Comparison covers native Banks and original successor manifest bytes. Independent pack decoding and full latest-account-state audit are separate checks."
     }
   },
   "archive_page_decoder": {
