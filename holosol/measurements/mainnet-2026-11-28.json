@@ -4185,6 +4185,121 @@
         }
       ],
       "raw_text_sha256": "b8051cb5cde0eb3966dcbbfd7039d562cb49f4d689d09441a1b9112e5acf4926"
+    },
+    "same_records_all_secondary_indexes": {
+      "scope": "Component allocation on the same 15,661 authentic startup records. Current AccountsIndex::update_secondary_indexes and update_spl_token_secondary_indexes source, actual SPL GenericTokenAccount 2.0.1 parser and native forward/reverse indexes. Account bytes and input expected results outside counted window. Five new map instances per configuration. Full-cluster token cardinality was not measured by this fixture.",
+      "source_accounts_index_git_blob": "6bd5ab42b95dae39aa9d8ea0cde442d8631b3208",
+      "receipt_sha256": "0cbdd4df9d00483007b1ea29ee8fa498bd1274b21bdfea5ad9ab0b45bcd6e1dd",
+      "configurations": {
+        "program": {
+          "live_requested_heap_bytes_over_empty_by_run": [
+            3933176,
+            3920760,
+            3933176,
+            3920760,
+            3920760
+          ],
+          "median_bytes": 3920760,
+          "memberships": {
+            "program": {
+              "accounts": 15661,
+              "index_keys": 406,
+              "memberships": 15661
+            },
+            "mint": {
+              "accounts": 0,
+              "index_keys": 0,
+              "memberships": 0
+            },
+            "owner": {
+              "accounts": 0,
+              "index_keys": 0,
+              "memberships": 0
+            }
+          }
+        },
+        "mint": {
+          "live_requested_heap_bytes_over_empty_by_run": [
+            3143188,
+            3143188,
+            3143188,
+            3143188,
+            3143188
+          ],
+          "median_bytes": 3143188,
+          "memberships": {
+            "program": {
+              "accounts": 0,
+              "index_keys": 0,
+              "memberships": 0
+            },
+            "mint": {
+              "accounts": 8210,
+              "index_keys": 5239,
+              "memberships": 8210
+            },
+            "owner": {
+              "accounts": 0,
+              "index_keys": 0,
+              "memberships": 0
+            }
+          }
+        },
+        "owner": {
+          "live_requested_heap_bytes_over_empty_by_run": [
+            4210684,
+            4210684,
+            4210684,
+            4210684,
+            4210684
+          ],
+          "median_bytes": 4210684,
+          "memberships": {
+            "program": {
+              "accounts": 0,
+              "index_keys": 0,
+              "memberships": 0
+            },
+            "mint": {
+              "accounts": 0,
+              "index_keys": 0,
+              "memberships": 0
+            },
+            "owner": {
+              "accounts": 8210,
+              "index_keys": 7790,
+              "memberships": 8210
+            }
+          }
+        },
+        "all": {
+          "live_requested_heap_bytes_over_empty_by_run": [
+            11274632,
+            11287048,
+            11274632,
+            11274632,
+            11274632
+          ],
+          "median_bytes": 11274632,
+          "memberships": {
+            "program": {
+              "accounts": 15661,
+              "index_keys": 406,
+              "memberships": 15661
+            },
+            "mint": {
+              "accounts": 8210,
+              "index_keys": 5239,
+              "memberships": 8210
+            },
+            "owner": {
+              "accounts": 8210,
+              "index_keys": 7790,
+              "memberships": 8210
+            }
+          }
+        }
+      }
     }
   },
   "archive_signed_wires_vs_public_rpc": {

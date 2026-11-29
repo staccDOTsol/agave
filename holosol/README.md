@@ -113,6 +113,17 @@ The unfiltered `program-id` secondary index alone requires **at least 156.77 GiB
 
 The native program index inserted 15,661 real startup accounts owned by 406 programs in a separate component test. Across five fresh maps, the median increase in requested heap was **3,933,176 bytes**. That small slice validates the storage layout and illustrates hash-table overhead. The full-state bound above uses the occupied fields directly. Under the tested zero-swap policy, **64 GiB and 128 GiB cannot hold the current unfiltered all-index configuration** on this snapshot. A smaller RPC configuration can enable only the methods and indexes it needs. [Native index implementation](../accounts-db/src/accounts_index/secondary.rs) · [Counts, allocator measurements and calculation](measurements/mainnet-2026-11-28.json)
 
+Using the native SPL Token and Token-2022 parsers on those same 15,661 records, 8,210 accounts entered the mint and owner indexes. The fixture measured the following live heap increases above empty maps. It included every account in the program-ID index.
+
+| Enabled secondary indexes | Distinct index keys in sample | Median added heap |
+| --- | ---: | ---: |
+| Program ID | 406 | 3,920,760 bytes |
+| Token mint | 5,239 | 3,143,188 bytes |
+| Token owner | 7,790 | 4,210,684 bytes |
+| All three together | 13,435 | 11,274,632 bytes |
+
+The sample came from the start of a real snapshot pack. A whole-network total for the token indexes also needs their full-state cardinalities and the distribution of accounts across each key. [Per-mode allocation measurements](measurements/mainnet-2026-11-28.json)
+
 
 ### Full-bank hardware trials
 
