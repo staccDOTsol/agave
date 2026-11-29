@@ -2001,6 +2001,39 @@
       "matched_chain_seconds": 441,
       "signed_transactions_per_second": 2764.1908440984025,
       "archive_btrfs_extent_bytes": 6495466224
+    },
+    {
+      "trial": "file64-r64g-c8-1",
+      "started_utc": "2026-11-29T01:08:17.174326+00:00",
+      "mode": "file64",
+      "accounts_index": "compact-file",
+      "cpu_quota": "800000 100000",
+      "cpu_set": "0-7",
+      "memory_high": 60129542144,
+      "memory_max": 68719476736,
+      "swap_max": 0,
+      "archive_codec": "e8-lz4",
+      "capture_snapshot_accounts": false,
+      "input_residency": [
+        {
+          "storage_format": "appendvec",
+          "sampled_pages": 1024,
+          "resident_pages": 0
+        },
+        {
+          "storage_format": "data",
+          "sampled_pages": 1024,
+          "resident_pages": 0
+        },
+        {
+          "storage_format": "meta",
+          "sampled_pages": 1024,
+          "resident_pages": 0
+        }
+      ],
+      "status": "running",
+      "candidate_source": "74f4860f8cceebd14dc72f6ca3c449591dde0c98",
+      "ledger_tool_sha256": "285e23e0a96d7081db54601dc37892c9ccb806416e874cbb4743ba557d3eeac7"
     }
   ],
   "compact_checkpoint_bootstrap_sample": {
