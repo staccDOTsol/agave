@@ -112,3 +112,16 @@ The 419,522 storage slots supplied 1,238,578,391 account entries including dupli
 The native process reached an observed 436,549 open descriptors, including the 8,192 row files. Sampled process page tables peaked at 0.184 GiB, file RSS at 39.70 GiB, anonymous RSS at 21.25 GiB and RSS high-water at 51.32 GiB. Cgroup dirty file data peaked at 1.985 GiB and writeback at 0.045 GiB. These maxima occurred at different times. The dirty and writeback counters cover all files in the cgroup. The physical row measurements used the private mapping's filesystem device and inode, joining `/proc/<pid>/map_files` to descriptors by `stat` identity across the Btrfs subvolume.
 
 This run exercised native fastboot, transaction execution, full Bank verification and descendant archive emission in an isolated cgroup on a larger host. Sizing for a dedicated machine also requires memory for the OS, validator networking and vote service, and a separate full-snapshot startup measurement.
+
+## Preallocating from a known account count
+
+Both compact modes accept `--accounts-index-initial-accounts-count N` when the operator knows the expected account cardinality. For fastboot, Agave already reads the count recorded alongside a local snapshot, and an explicit CLI value takes precedence. For initial startup from a stock snapshot archive, the operator can supply the estimate. Each compact bin now reserves offsets for its share of that estimate, leaving mutable entries and row storage to grow as accounts arrive. A bin can grow past its estimate and promote its row offsets to full width when required.
+
+The mainnet checkpoint in the preceding trial already declared 1,238,125,660 accounts. Its tested binary routed that hint to the optional mutable map, capped at 1,792 entries per bin, while the primary offset table grew from empty. Release `e140acfaa2` applies the count to the primary table. A matched test used 300,000 genuine mainnet account locations across two bins, verified every key after loading, and ran each configuration three times on a pinned core. [Native fixture timings and release receipts](initial-count.json)
+
+| Mode | Median startup, no hint | Median startup, 300,000 hint | Median lookup, no hint | Median lookup, 300,000 hint |
+|---|---:|---:|---:|---:|
+| Compact | 41 ms | 34 ms | 123.3 ns/key | 142.9 ns/key |
+| Compact-file | 49 ms | 42 ms | 126.9 ns/key | 136.6 ns/key |
+
+The 796-test native suite passed. A 9,000-key fork fixture exercised undersized and oversized hints, verified that the mutable map and row files start empty, and compared duplicate handling, reclamation and deletion with unlimited mode. The native Bank fixture also passed an explicit count of 512 through the ledger-tool CLI in resident compact mode. It reproduced 36 root archives and matched the withheld 215-byte signed transaction. The 64 GiB mainnet timings above retain their original binary designation.
