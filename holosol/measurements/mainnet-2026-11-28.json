@@ -7927,5 +7927,1970 @@
         }
       ]
     }
+  },
+  "hardware_trials_32g_floor_and_64g_stock_controls": {
+    "collected_utc": "2026-11-29T09:35:00+00:00",
+    "workload": "Exact linked mainnet checkpoint replay (slot 475,076,427 -> 475,078,475, 2,048 roots, 959,969 signed transactions, 3,019,509 changed accounts, 441 s on chain) with full Geyser E8-LZ4 archive enabled and zero swap.",
+    "floor_bracket_summary": {
+      "utc": "2026-11-29T09:33:49.689560+00:00",
+      "complete": true,
+      "lowest_ram_gib": 32,
+      "records": [
+        {
+          "kind": "file",
+          "ram_gib": 32,
+          "cpu": 8,
+          "arm": "file-r32g-c8-1",
+          "status": "slow",
+          "utc": "2026-11-29T07:54:50.218978+00:00"
+        },
+        {
+          "kind": "file-hardonly",
+          "ram_gib": 32,
+          "cpu": 8,
+          "arm": "file-hardonly-r32g-c8-1",
+          "status": "pass",
+          "utc": "2026-11-29T08:26:35.683469+00:00"
+        },
+        {
+          "kind": "file-hardonly",
+          "ram_gib": 32,
+          "cpu": 6,
+          "arm": "file-hardonly-r32g-c6-1",
+          "status": "slow",
+          "utc": "2026-11-29T09:01:49.914599+00:00"
+        },
+        {
+          "kind": "file",
+          "ram_gib": 48,
+          "cpu": 6,
+          "arm": "file-r48g-c6-1",
+          "status": "slow",
+          "utc": "2026-11-29T09:33:49.689278+00:00"
+        }
+      ]
+    },
+    "arms": {
+      "disk25at64-r64g-c8-1": {
+        "outcome": {
+          "status": "pass",
+          "utc": "2026-11-29T05:20:16.871408+00:00"
+        },
+        "verified": {
+          "arm": "disk25at64-r64g-c8-1",
+          "kind": "disk25at64",
+          "archive_on": true,
+          "accounts_index": "25GB",
+          "base": 475076427,
+          "halt": 475078475,
+          "roots": 2048,
+          "archive_root_files": 2048,
+          "changed_accounts": 3019509,
+          "transactions": 959969,
+          "first_frozen_unix": 1795929158.492088,
+          "last_frozen_unix": 1795929542.201505,
+          "native_replay_start_unix": 1795929157.438889,
+          "native_exit_unix": 1795929547.8759322,
+          "cgroup_end_stamp_delay_s": 0.004583597183227539,
+          "last_archive_publish_unix": 1795929542.2346904,
+          "bootstrap_to_replay_seconds": 927.6176354885101,
+          "replay_and_drain_seconds": 390.43704319000244,
+          "matched_2048_roots_archive_seconds": 384.7958014011383,
+          "first_2048_native_freeze_seconds": null,
+          "first_2048_last_manifest_write_seconds": null,
+          "first_2048_reference_seconds": null,
+          "first_2048_meets_pace": null,
+          "matched_2048_roots_conservative_seconds": 390.43704319000244,
+          "reference_wall_seconds": 441,
+          "whole_native_window_reference_seconds": 441,
+          "meets_historical_rate": true,
+          "window_boundaries": [
+            {
+              "slot": 475076427,
+              "freeze_unix": 1795929157.438889
+            },
+            {
+              "slot": 475076939,
+              "freeze_unix": 1795929260.931726,
+              "published_unix": 1795929260.9620588
+            },
+            {
+              "slot": 475077451,
+              "freeze_unix": 1795929366.014301,
+              "published_unix": 1795929366.0497892
+            },
+            {
+              "slot": 475077963,
+              "freeze_unix": 1795929443.700185,
+              "published_unix": 1795929443.7450688
+            },
+            {
+              "slot": 475078475,
+              "freeze_unix": 1795929542.201505,
+              "published_unix": 1795929542.2346904
+            }
+          ],
+          "warm_pretrial_digest": "98e2982e50093c1d964cd1c8e53b50667bafe1cc6b8e14f2bf89d802653cc193",
+          "first_cold_2048_pretrial_digest": null,
+          "warm_original_transactions": 959969,
+          "warm_original_changed_accounts": 3019509,
+          "warm_original_logical_bytes": 15634875397,
+          "native_memory_peak": 60131094528,
+          "native_swap_peak": 0,
+          "native_memory_events": {
+            "low": 0,
+            "high": 64741,
+            "max": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "oom_group_kill": 0
+          },
+          "native_cpu": {
+            "usage_usec": 2102592336,
+            "user_usec": 1300642020,
+            "system_usec": 801950315,
+            "core_sched.force_idle_usec": 0,
+            "nr_periods": 13253,
+            "nr_throttled": 0,
+            "throttled_usec": 0,
+            "nr_bursts": 0,
+            "burst_usec": 0
+          },
+          "native_end_memory_parts": {
+            "anon": 359301120,
+            "file": 26133049344,
+            "kernel": 1088888832,
+            "shmem": 0,
+            "pagetables": 802816,
+            "slab": 1088053136,
+            "file_dirty": 208498688,
+            "file_writeback": 0,
+            "pgfault": 91900849,
+            "pgmajfault": 66376204,
+            "workingset_refault_file": 38077525,
+            "workingset_activate_file": 38077523,
+            "anon_thp": 0,
+            "file_thp": 0
+          },
+          "native_io_start": {
+            "259:0": {
+              "rbytes": 32768,
+              "wbytes": 73728,
+              "rios": 2,
+              "wios": 6,
+              "dbytes": 0,
+              "dios": 0
+            },
+            "259:3": {
+              "rbytes": 0,
+              "wbytes": 8192,
+              "rios": 0,
+              "wios": 2,
+              "dbytes": 0,
+              "dios": 0
+            },
+            "9:0": {},
+            "259:2": {},
+            "259:1": {}
+          },
+          "native_io_end": {
+            "259:0": {
+              "rbytes": 716970221568,
+              "wbytes": 116882866176,
+              "rios": 7546926,
+              "wios": 2237417,
+              "dbytes": 0,
+              "dios": 0
+            },
+            "259:3": {
+              "rbytes": 44847104,
+              "wbytes": 726528000,
+              "rios": 9428,
+              "wios": 43186,
+              "dbytes": 0,
+              "dios": 0
+            },
+            "9:0": {},
+            "259:2": {},
+            "259:1": {}
+          },
+          "base_manifest": null,
+          "last_root_bank_hash": "7LsQBfZxw8rwjsuXEewiVPMjRwfy3pjSy3crQw46hKHY",
+          "last_root_blockhash": "HR1iLWmcUHrKmfjQhKSyGBYZhjHZkfF6VBGKrGHkCNZE",
+          "last_root_lt_hash": "ANRn4PiGKQG29m4V4X497Ma1SgdeXpEB3gMB1uFFTp8g"
+        },
+        "memory-cap-classification": {
+          "utc": "2026-11-29T05:20:16.247724+00:00",
+          "classification": "kernel-memory-high-events-without-hard-limit-events",
+          "memory_high": 60129542144,
+          "memory_max": 68719476736,
+          "swap_max": 0,
+          "memory_peak": 60131094528,
+          "kernel_events": {
+            "low": 0,
+            "high": 64741,
+            "max": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "oom_group_kill": 0
+          },
+          "met_pace": true,
+          "interpretation": "pressure/throttling counters describe the run; same-cap controls are needed to isolate their effect on pace"
+        },
+        "ordinary-25gb-storage-at64": {
+          "files": 8194,
+          "logical_bytes": 91225627584,
+          "whole_index_compressed_extents": "Processed 8194 files, 1123084 regular extents (1512121 refs), 0 inline.\nType       Perc     Disk Usage   Uncompressed Referenced  \nTOTAL       62%     58315046912  92964986880  91225296896 \nnone       100%     1818017792   1818017792   1815408640  \nzstd        61%     56497029120  91146969088  89409888256",
+          "maximum_observed_named_bytes": 90804194160,
+          "sample_count": 10
+        },
+        "disk-backed-index-extents": {
+          "path": "/srv/holosol/archive/.holosol-pair2-disk25at64-r64g-c8-1/run-475074379/disk25at64-r64g-c8-1/native-accounts-index",
+          "measured_utc": "2026-11-29T05:20:16.868718+00:00",
+          "post_native_file_count": 8194,
+          "post_native_logical_bytes": 91225627584,
+          "compressed_extents": "Processed 8194 files, 1123084 regular extents (1512121 refs), 0 inline.\nType       Perc     Disk Usage   Uncompressed Referenced  \nTOTAL       62%     58315046912  92964986880  91225296896 \nnone       100%     1818017792   1818017792   1815408640  \nzstd        61%     56497029120  91146969088  89409888256",
+          "native_index_budget_bytes": 25000000000,
+          "whole_process_cap_unchanged": true,
+          "source_device": "/dev/nvme3n1p1 btrfs  rw,noatime,compress=zstd:1,ssd,discard=async,space_cache=v2,subvolid=5,subvol=/"
+        },
+        "physical": {
+          "entire_new_archive": "Processed 6144 files, 132749 regular extents (132749 refs), 4096 inline.\nType       Perc     Disk Usage   Uncompressed Referenced  \nTOTAL       37%     6446047984   17284920480  17284920480 \nnone       100%     266240       266240       266240      \nzstd        37%     6445781744   17284654240  17284654240",
+          "new_base": null,
+          "archive_retained_bytes": 6446047984
+        },
+        "unit-exit": {
+          "utc": "2026-11-29T05:19:07.956584+00:00",
+          "unix": 1795929547.9565928,
+          "monotonic": 39209.628296488,
+          "group": "/sys/fs/cgroup/system.slice/holosol-pair2-disk25at64-r64g-c8-1.service",
+          "cpu": {
+            "usage_usec": 2102657758,
+            "user_usec": 1300647928,
+            "system_usec": 802009829,
+            "core_sched.force_idle_usec": 0,
+            "nr_periods": 13254,
+            "nr_throttled": 0,
+            "throttled_usec": 0,
+            "nr_bursts": 0,
+            "burst_usec": 0
+          },
+          "cpu_max": "800000 100000",
+          "allowed_cpus": "0-7",
+          "memory_max": 68719476736,
+          "memory_high": 60129542144,
+          "swap_max": 0,
+          "swap_current": 0,
+          "swap_peak": 0,
+          "memory_current": 27226697728,
+          "memory_peak": 60131094528,
+          "memory_events": {
+            "low": 0,
+            "high": 64741,
+            "max": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "oom_group_kill": 0
+          },
+          "memory_parts": {
+            "anon": 5390336,
+            "file": 26133053440,
+            "kernel": 1088147456,
+            "shmem": 0,
+            "pagetables": 77824,
+            "slab": 1088027552,
+            "file_dirty": 208498688,
+            "file_writeback": 0,
+            "pgfault": 91902344,
+            "pgmajfault": 66376204,
+            "workingset_refault_file": 38077525,
+            "workingset_activate_file": 38077523,
+            "anon_thp": 0,
+            "file_thp": 0
+          },
+          "io": {
+            "259:0": {
+              "rbytes": 716970221568,
+              "wbytes": 116882919424,
+              "rios": 7546926,
+              "wios": 2237421,
+              "dbytes": 0,
+              "dios": 0
+            },
+            "259:3": {
+              "rbytes": 44847104,
+              "wbytes": 726532096,
+              "rios": 9428,
+              "wios": 43187,
+              "dbytes": 0,
+              "dios": 0
+            },
+            "9:0": {},
+            "259:2": {},
+            "259:1": {}
+          },
+          "io_max": "259:0 rbps=402653184 wbps=1610612736 riops=max wiops=max\n259:3 rbps=134217728 wbps=50331648 riops=max wiops=max\n9:0 rbps=335544320 wbps=50331648 riops=max wiops=max\n259:2 rbps=335544320 wbps=50331648 riops=max wiops=max\n259:1 rbps=335544320 wbps=50331648 riops=max wiops=max",
+          "memory_pressure": "some avg10=0.03 avg60=0.15 avg300=0.54 total=13158562\nfull avg10=0.03 avg60=0.14 avg300=0.52 total=12965489",
+          "io_pressure": "some avg10=9.05 avg60=13.10 avg300=23.69 total=536049369\nfull avg10=8.39 avg60=12.28 avg300=22.25 total=490228868",
+          "cpu_pressure": "some avg10=1.57 avg60=2.15 avg300=2.18 total=38586985\nfull avg10=0.11 avg60=0.10 avg300=0.05 total=4626323"
+        }
+      },
+      "stock64-r64g-c8-1": {
+        "memory-cap-classification": {
+          "utc": "2026-11-29T06:36:21.827821+00:00",
+          "classification": "kernel-memory-high-events-without-hard-limit-events",
+          "memory_high": 60129542144,
+          "memory_max": 68719476736,
+          "swap_max": 0,
+          "memory_peak": 65155346432,
+          "kernel_events": {
+            "low": 0,
+            "high": 1995188,
+            "max": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "oom_group_kill": 0
+          },
+          "met_pace": null,
+          "interpretation": "pressure/throttling counters describe the run; same-cap controls are needed to isolate their effect on pace"
+        },
+        "unit-exit": {
+          "utc": "2026-11-29T06:36:21.329937+00:00",
+          "unix": 1795934181.3299458,
+          "monotonic": 43843.001649373,
+          "group": "/sys/fs/cgroup/system.slice/holosol-pair2-stock64-r64g-c8-1.service",
+          "cpu": {
+            "usage_usec": 1297120273,
+            "user_usec": 7574081,
+            "system_usec": 1289546191,
+            "core_sched.force_idle_usec": 0,
+            "nr_periods": 38319,
+            "nr_throttled": 44,
+            "throttled_usec": 35454,
+            "nr_bursts": 0,
+            "burst_usec": 0
+          },
+          "cpu_max": "800000 100000",
+          "allowed_cpus": "0-7",
+          "memory_max": 68719476736,
+          "memory_high": 60129542144,
+          "swap_max": 0,
+          "swap_current": 0,
+          "swap_peak": 0,
+          "memory_current": 36021215232,
+          "memory_peak": 65155346432,
+          "memory_events": {
+            "low": 0,
+            "high": 1995188,
+            "max": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "oom_group_kill": 0
+          },
+          "memory_parts": {
+            "anon": 35295690752,
+            "file": 0,
+            "kernel": 158261248,
+            "shmem": 0,
+            "pagetables": 151171072,
+            "slab": 6959816,
+            "file_dirty": 0,
+            "file_writeback": 0,
+            "pgfault": 1251437,
+            "pgmajfault": 1,
+            "workingset_refault_file": 652331,
+            "workingset_activate_file": 219,
+            "anon_thp": 33250344960,
+            "file_thp": 0
+          },
+          "io": {
+            "259:0": {
+              "rbytes": 3295674368,
+              "wbytes": 182923264,
+              "rios": 42811,
+              "wios": 2196,
+              "dbytes": 0,
+              "dios": 0
+            },
+            "259:3": {
+              "rbytes": 196608,
+              "wbytes": 147922944,
+              "rios": 18,
+              "wios": 1647,
+              "dbytes": 0,
+              "dios": 0
+            },
+            "9:0": {},
+            "259:2": {},
+            "259:1": {}
+          },
+          "io_max": "259:0 rbps=402653184 wbps=1610612736 riops=max wiops=max\n259:3 rbps=134217728 wbps=50331648 riops=max wiops=max\n9:0 rbps=335544320 wbps=50331648 riops=max wiops=max\n259:2 rbps=335544320 wbps=50331648 riops=max wiops=max\n259:1 rbps=335544320 wbps=50331648 riops=max wiops=max",
+          "memory_pressure": "some avg10=97.67 avg60=96.39 avg300=96.23 total=3846812839\nfull avg10=97.67 avg60=96.38 avg300=96.20 total=3844726375",
+          "io_pressure": "some avg10=0.00 avg60=0.00 avg300=0.00 total=536359349\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=523379505",
+          "cpu_pressure": "some avg10=0.00 avg60=0.00 avg300=0.00 total=8023867\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=2063296"
+        }
+      },
+      "file-r32g-c8-1": {
+        "outcome": {
+          "status": "slow",
+          "utc": "2026-11-29T07:54:50.218768+00:00"
+        },
+        "verified": {
+          "arm": "file-r32g-c8-1",
+          "kind": "file",
+          "archive_on": true,
+          "accounts_index": "compact-file",
+          "base": 475076427,
+          "halt": 475078475,
+          "roots": 2048,
+          "archive_root_files": 2048,
+          "changed_accounts": 3019509,
+          "transactions": 959969,
+          "first_frozen_unix": 1795938367.935893,
+          "last_frozen_unix": 1795938791.392909,
+          "native_replay_start_unix": 1795938367.174202,
+          "native_exit_unix": 1795938824.233712,
+          "cgroup_end_stamp_delay_s": 0.0007202625274658203,
+          "last_archive_publish_unix": 1795938791.4239657,
+          "bootstrap_to_replay_seconds": 1619.0806267261505,
+          "replay_and_drain_seconds": 457.0595099925995,
+          "matched_2048_roots_archive_seconds": 424.2497637271881,
+          "first_2048_native_freeze_seconds": null,
+          "first_2048_last_manifest_write_seconds": null,
+          "first_2048_reference_seconds": null,
+          "first_2048_meets_pace": null,
+          "matched_2048_roots_conservative_seconds": 457.0595099925995,
+          "reference_wall_seconds": 441,
+          "whole_native_window_reference_seconds": 441,
+          "meets_historical_rate": false,
+          "window_boundaries": [
+            {
+              "slot": 475076427,
+              "freeze_unix": 1795938367.174202
+            },
+            {
+              "slot": 475076939,
+              "freeze_unix": 1795938472.643671,
+              "published_unix": 1795938472.6765752
+            },
+            {
+              "slot": 475077451,
+              "freeze_unix": 1795938580.380454,
+              "published_unix": 1795938580.4134066
+            },
+            {
+              "slot": 475077963,
+              "freeze_unix": 1795938692.988309,
+              "published_unix": 1795938693.02731
+            },
+            {
+              "slot": 475078475,
+              "freeze_unix": 1795938791.392909,
+              "published_unix": 1795938791.4239657
+            }
+          ],
+          "warm_pretrial_digest": "98e2982e50093c1d964cd1c8e53b50667bafe1cc6b8e14f2bf89d802653cc193",
+          "first_cold_2048_pretrial_digest": null,
+          "warm_original_transactions": 959969,
+          "warm_original_changed_accounts": 3019509,
+          "warm_original_logical_bytes": 15634875397,
+          "native_memory_peak": 25964249088,
+          "native_swap_peak": 0,
+          "native_memory_events": {
+            "low": 0,
+            "high": 200151,
+            "max": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "oom_group_kill": 0
+          },
+          "native_cpu": {
+            "usage_usec": 2625924761,
+            "user_usec": 1354699434,
+            "system_usec": 1271225327,
+            "core_sched.force_idle_usec": 0,
+            "nr_periods": 20278,
+            "nr_throttled": 0,
+            "throttled_usec": 0,
+            "nr_bursts": 0,
+            "burst_usec": 0
+          },
+          "native_end_memory_parts": {
+            "anon": 356163584,
+            "file": 915107840,
+            "kernel": 687550464,
+            "shmem": 0,
+            "pagetables": 794624,
+            "slab": 686716680,
+            "file_dirty": 4096,
+            "file_writeback": 0,
+            "pgfault": 83645146,
+            "pgmajfault": 70195157,
+            "workingset_refault_file": 59135198,
+            "workingset_activate_file": 55690184,
+            "anon_thp": 0,
+            "file_thp": 0
+          },
+          "native_io_start": {
+            "259:0": {
+              "rbytes": 0,
+              "wbytes": 73728,
+              "rios": 0,
+              "wios": 6,
+              "dbytes": 0,
+              "dios": 0
+            },
+            "259:3": {
+              "rbytes": 0,
+              "wbytes": 8192,
+              "rios": 0,
+              "wios": 2,
+              "dbytes": 0,
+              "dios": 0
+            },
+            "9:0": {},
+            "259:2": {},
+            "259:1": {}
+          },
+          "native_io_end": {
+            "259:0": {
+              "rbytes": 655189843968,
+              "wbytes": 43654254592,
+              "rios": 34214590,
+              "wios": 2339740,
+              "dbytes": 0,
+              "dios": 0
+            },
+            "259:3": {
+              "rbytes": 112404713472,
+              "wbytes": 38607826944,
+              "rios": 26950297,
+              "wios": 1907316,
+              "dbytes": 0,
+              "dios": 0
+            },
+            "9:0": {},
+            "259:2": {},
+            "259:1": {}
+          },
+          "base_manifest": null,
+          "last_root_bank_hash": "7LsQBfZxw8rwjsuXEewiVPMjRwfy3pjSy3crQw46hKHY",
+          "last_root_blockhash": "HR1iLWmcUHrKmfjQhKSyGBYZhjHZkfF6VBGKrGHkCNZE",
+          "last_root_lt_hash": "ANRn4PiGKQG29m4V4X497Ma1SgdeXpEB3gMB1uFFTp8g"
+        },
+        "memory-cap-classification": {
+          "utc": "2026-11-29T07:54:50.052915+00:00",
+          "classification": "kernel-memory-high-events-without-hard-limit-events",
+          "memory_high": 25769803776,
+          "memory_max": 34359738368,
+          "swap_max": 0,
+          "memory_peak": 25964249088,
+          "kernel_events": {
+            "low": 0,
+            "high": 200151,
+            "max": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "oom_group_kill": 0
+          },
+          "met_pace": false,
+          "interpretation": "pressure/throttling counters describe the run; same-cap controls are needed to isolate their effect on pace"
+        },
+        "compact-file-storage-and-memory": {
+          "utc": "2026-11-29T07:54:50.048252+00:00",
+          "command": {
+            "args": [
+              "/opt/holosol/releases/compact-file-rows-74f4860f8c/agave-ledger-tool",
+              "--ledger",
+              "/srv/holosol/archive/.holosol-pair2-file-r32g-c8-1/run-475074379/ledger",
+              "verify",
+              "--full-snapshot-archive-path",
+              "/srv/holosol/archive/.holosol-pair2-file-r32g-c8-1/run-475074379/stock",
+              "--incremental-snapshot-archive-path",
+              "/srv/holosol/archive/.holosol-pair2-file-r32g-c8-1/run-475074379/stock",
+              "--use-snapshot-archives-at-startup",
+              "never",
+              "--accounts-index-limit",
+              "compact-file",
+              "--geyser-root-witness",
+              "/srv/holosol/recovery/verified-roots-475056179-475078859.jsonl",
+              "--halt-at-slot",
+              "475078475",
+              "--accounts-index-path",
+              "/srv/holosol/archive/.holosol-pair2-file-r32g-c8-1/run-475074379/file-r32g-c8-1/native-accounts-index",
+              "--geyser-plugin-config",
+              "/srv/holosol/archive/.holosol-pair2-file-r32g-c8-1/run-475074379/file-r32g-c8-1/geyser.json",
+              "--snapshots",
+              "/srv/holosol/archive/.holosol-pair2-file-r32g-c8-1/run-475074379/ledger/checkpoint-snapshots",
+              "--accounts",
+              "/srv/holosol/archive/.holosol-pair2-file-r32g-c8-1/run-475074379/ledger/ledger_tool/accounts"
+            ],
+            "logical_start": 475076427,
+            "halt": 475078475,
+            "capture_snapshot_accounts": false,
+            "archive_on": true,
+            "accounts_index": "compact-file",
+            "native_sha256": "285e23e0a96d7081db54601dc37892c9ccb806416e874cbb4743ba557d3eeac7",
+            "file_release_sha256": "2221af15adec47bc31a0efd1c0194d3ff30ea1932feed41e0d074ce77223eb31",
+            "extra_archive_options": {},
+            "pid": 856263
+          },
+          "native_return": {
+            "code": 0,
+            "unix": 1795938824.233712,
+            "monotonic": 48485.905416148,
+            "utc": "2026-11-29T07:53:44.233734+00:00"
+          },
+          "hard_limit": 34359738368,
+          "swap_limit": 0,
+          "swap_peak": 0,
+          "memory_peak": 25964249088,
+          "memory_events": {
+            "low": 0,
+            "high": 200151,
+            "max": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "oom_group_kill": 0
+          },
+          "faults": {
+            "pgfault": 83545444,
+            "pgmajfault": 70195157,
+            "workingset_refault_file": 59135198
+          },
+          "observed_component_peaks": {
+            "anon": 22976610304,
+            "file": 21076135936,
+            "kernel": 1319436288,
+            "file_dirty": 1222389760,
+            "file_writeback": 663318528
+          },
+          "private_row_dir": "/srv/holosol/archive/.holosol-pair2-file-r32g-c8-1/run-475074379/file-r32g-c8-1/native-accounts-index",
+          "distinct_inode_sample_count": 17,
+          "row_store_observed_maxima": {
+            "matched_fds": 8192,
+            "distinct_measured_files": 8192,
+            "mapped_distinct_files": 8192,
+            "unmeasured_map_only_files": 0,
+            "mapped_virtual_bytes": 68719476736,
+            "linked_file_count": 0,
+            "apparent_bytes": 68719476736,
+            "allocated_bytes_from_st_blocks": 68719476736,
+            "deleted_inodes": 8192
+          },
+          "observed_most_recent_frozen": 475078475,
+          "scope": "Mapping and native process sample about every 20s; FD/physical-stat sample about every 120s. Dedicated files summed once per (device,inode); st_blocks x512 describes open-file allocation. These are observed maxima.",
+          "map_sample_count": 102,
+          "observed_map_accounting_peaks": {
+            "row_mapped_capacity_bytes": 68719476736,
+            "mapped_row_inodes": 8192,
+            "row_vmas": 8192,
+            "open_fds": 436732,
+            "fd_table_capacity": 524288,
+            "VmPTE_bytes": 195772416,
+            "VmRSS_bytes": 24482734080,
+            "VmHWM_bytes": 24484233216,
+            "RssAnon_bytes": 22580670464,
+            "RssFile_bytes": 18248962048
+          },
+          "file_cgroup_sampled_peaks": {
+            "file_mapped": 18224226304,
+            "pagetables": 196567040,
+            "slab": 1122219120,
+            "file_dirty": 1047949312
+          },
+          "verified_roots": 2048,
+          "bank": "7LsQBfZxw8rwjsuXEewiVPMjRwfy3pjSy3crQw46hKHY",
+          "replay_and_drain_s": 457.0595099925995,
+          "warm_digest": "98e2982e50093c1d964cd1c8e53b50667bafe1cc6b8e14f2bf89d802653cc193",
+          "whole_early_digest": null,
+          "meets_pace": false
+        },
+        "physical": {
+          "entire_new_archive": "Processed 6144 files, 138135 regular extents (138135 refs), 4096 inline.\nType       Perc     Disk Usage   Uncompressed Referenced  \nTOTAL       37%     6464062192   17300661408  17284920480 \nnone       100%     6709248      6709248      6709248     \nzstd        37%     6457352944   17293952160  17278211232",
+          "new_base": null,
+          "archive_retained_bytes": 6464062192
+        },
+        "unit-exit": {
+          "utc": "2026-11-29T07:53:44.313723+00:00",
+          "unix": 1795938824.313734,
+          "monotonic": 48485.985437681,
+          "group": "/sys/fs/cgroup/system.slice/holosol-pair2-file-r32g-c8-1.service",
+          "cpu": {
+            "usage_usec": 2625986948,
+            "user_usec": 1354725902,
+            "system_usec": 1271261046,
+            "core_sched.force_idle_usec": 0,
+            "nr_periods": 20279,
+            "nr_throttled": 0,
+            "throttled_usec": 0,
+            "nr_bursts": 0,
+            "burst_usec": 0
+          },
+          "cpu_max": "800000 100000",
+          "allowed_cpus": "0-7",
+          "memory_max": 34359738368,
+          "memory_high": 25769803776,
+          "swap_max": 0,
+          "swap_current": 0,
+          "swap_peak": 0,
+          "memory_current": 1607446528,
+          "memory_peak": 25964249088,
+          "memory_events": {
+            "low": 0,
+            "high": 200151,
+            "max": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "oom_group_kill": 0
+          },
+          "memory_parts": {
+            "anon": 5406720,
+            "file": 915116032,
+            "kernel": 686825472,
+            "shmem": 0,
+            "pagetables": 73728,
+            "slab": 686706608,
+            "file_dirty": 4096,
+            "file_writeback": 0,
+            "pgfault": 83646644,
+            "pgmajfault": 70195157,
+            "workingset_refault_file": 59135198,
+            "workingset_activate_file": 55690184,
+            "anon_thp": 0,
+            "file_thp": 0
+          },
+          "io": {
+            "259:0": {
+              "rbytes": 655189843968,
+              "wbytes": 43654291456,
+              "rios": 34214590,
+              "wios": 2339743,
+              "dbytes": 0,
+              "dios": 0
+            },
+            "259:3": {
+              "rbytes": 112404713472,
+              "wbytes": 38607831040,
+              "rios": 26950297,
+              "wios": 1907317,
+              "dbytes": 0,
+              "dios": 0
+            },
+            "9:0": {},
+            "259:2": {},
+            "259:1": {}
+          },
+          "io_max": "259:0 rbps=402653184 wbps=1610612736 riops=max wiops=max\n259:3 rbps=134217728 wbps=50331648 riops=max wiops=max\n9:0 rbps=335544320 wbps=50331648 riops=max wiops=max\n259:2 rbps=335544320 wbps=50331648 riops=max wiops=max\n259:1 rbps=335544320 wbps=50331648 riops=max wiops=max",
+          "memory_pressure": "some avg10=0.00 avg60=0.80 avg300=2.22 total=30666872\nfull avg10=0.00 avg60=0.79 avg300=2.19 total=30448014",
+          "io_pressure": "some avg10=0.53 avg60=10.04 avg300=24.10 total=1039777893\nfull avg10=0.52 avg60=9.82 avg300=22.43 total=947410186",
+          "cpu_pressure": "some avg10=0.07 avg60=1.30 avg300=2.04 total=53700950\nfull avg10=0.00 avg60=0.02 avg300=0.08 total=13680288"
+        }
+      },
+      "file-hardonly-r32g-c8-1": {
+        "outcome": {
+          "status": "pass",
+          "utc": "2026-11-29T08:26:35.683241+00:00"
+        },
+        "verified": {
+          "arm": "file-hardonly-r32g-c8-1",
+          "kind": "file-hardonly",
+          "archive_on": true,
+          "accounts_index": "compact-file",
+          "base": 475076427,
+          "halt": 475078475,
+          "roots": 2048,
+          "archive_root_files": 2048,
+          "changed_accounts": 3019509,
+          "transactions": 959969,
+          "first_frozen_unix": 1795940338.522649,
+          "last_frozen_unix": 1795940705.929241,
+          "native_replay_start_unix": 1795940337.74544,
+          "native_exit_unix": 1795940732.9816995,
+          "cgroup_end_stamp_delay_s": 0.005747318267822266,
+          "last_archive_publish_unix": 1795940705.9616675,
+          "bootstrap_to_replay_seconds": 1418.6641442775726,
+          "replay_and_drain_seconds": 395.2362594604492,
+          "matched_2048_roots_archive_seconds": 368.2162275314331,
+          "first_2048_native_freeze_seconds": null,
+          "first_2048_last_manifest_write_seconds": null,
+          "first_2048_reference_seconds": null,
+          "first_2048_meets_pace": null,
+          "matched_2048_roots_conservative_seconds": 395.2362594604492,
+          "reference_wall_seconds": 441,
+          "whole_native_window_reference_seconds": 441,
+          "meets_historical_rate": true,
+          "window_boundaries": [
+            {
+              "slot": 475076427,
+              "freeze_unix": 1795940337.74544
+            },
+            {
+              "slot": 475076939,
+              "freeze_unix": 1795940446.112563,
+              "published_unix": 1795940446.143398
+            },
+            {
+              "slot": 475077451,
+              "freeze_unix": 1795940544.407607,
+              "published_unix": 1795940544.4410124
+            },
+            {
+              "slot": 475077963,
+              "freeze_unix": 1795940632.76568,
+              "published_unix": 1795940632.8024647
+            },
+            {
+              "slot": 475078475,
+              "freeze_unix": 1795940705.929241,
+              "published_unix": 1795940705.9616675
+            }
+          ],
+          "warm_pretrial_digest": "98e2982e50093c1d964cd1c8e53b50667bafe1cc6b8e14f2bf89d802653cc193",
+          "first_cold_2048_pretrial_digest": null,
+          "warm_original_transactions": 959969,
+          "warm_original_changed_accounts": 3019509,
+          "warm_original_logical_bytes": 15634875397,
+          "native_memory_peak": 34359738368,
+          "native_swap_peak": 0,
+          "native_memory_events": {
+            "low": 0,
+            "high": 0,
+            "max": 48477,
+            "oom": 0,
+            "oom_kill": 0,
+            "oom_group_kill": 0
+          },
+          "native_cpu": {
+            "usage_usec": 2294390802,
+            "user_usec": 1335028977,
+            "system_usec": 959361824,
+            "core_sched.force_idle_usec": 0,
+            "nr_periods": 17671,
+            "nr_throttled": 0,
+            "throttled_usec": 0,
+            "nr_bursts": 0,
+            "burst_usec": 0
+          },
+          "native_end_memory_parts": {
+            "anon": 363749376,
+            "file": 7593095168,
+            "kernel": 849666048,
+            "shmem": 0,
+            "pagetables": 811008,
+            "slab": 848821488,
+            "file_dirty": 4096,
+            "file_writeback": 0,
+            "pgfault": 65706048,
+            "pgmajfault": 52210521,
+            "workingset_refault_file": 38016814,
+            "workingset_activate_file": 38016687,
+            "anon_thp": 0,
+            "file_thp": 0
+          },
+          "native_io_start": {
+            "259:0": {
+              "rbytes": 32768,
+              "wbytes": 73728,
+              "rios": 2,
+              "wios": 6,
+              "dbytes": 0,
+              "dios": 0
+            },
+            "259:3": {
+              "rbytes": 0,
+              "wbytes": 8192,
+              "rios": 0,
+              "wios": 2,
+              "dbytes": 0,
+              "dios": 0
+            },
+            "9:0": {},
+            "259:2": {},
+            "259:1": {}
+          },
+          "native_io_end": {
+            "259:0": {
+              "rbytes": 611218309120,
+              "wbytes": 41906163712,
+              "rios": 24514720,
+              "wios": 1920621,
+              "dbytes": 0,
+              "dios": 0
+            },
+            "259:3": {
+              "rbytes": 74857934848,
+              "wbytes": 37400285184,
+              "rios": 18271843,
+              "wios": 1697332,
+              "dbytes": 0,
+              "dios": 0
+            },
+            "9:0": {},
+            "259:2": {},
+            "259:1": {}
+          },
+          "base_manifest": null,
+          "last_root_bank_hash": "7LsQBfZxw8rwjsuXEewiVPMjRwfy3pjSy3crQw46hKHY",
+          "last_root_blockhash": "HR1iLWmcUHrKmfjQhKSyGBYZhjHZkfF6VBGKrGHkCNZE",
+          "last_root_lt_hash": "ANRn4PiGKQG29m4V4X497Ma1SgdeXpEB3gMB1uFFTp8g"
+        },
+        "memory-cap-classification": {
+          "utc": "2026-11-29T08:26:35.489659+00:00",
+          "classification": "kernel-hard-limit-events-without-kill",
+          "memory_high": "max",
+          "memory_max": 34359738368,
+          "swap_max": 0,
+          "memory_peak": 34359738368,
+          "kernel_events": {
+            "low": 0,
+            "high": 0,
+            "max": 48477,
+            "oom": 0,
+            "oom_kill": 0,
+            "oom_group_kill": 0
+          },
+          "met_pace": true,
+          "interpretation": "pressure/throttling counters describe the run; same-cap controls are needed to isolate their effect on pace"
+        },
+        "compact-file-storage-and-memory": {
+          "utc": "2026-11-29T08:26:35.485008+00:00",
+          "command": {
+            "args": [
+              "/opt/holosol/releases/compact-file-rows-74f4860f8c/agave-ledger-tool",
+              "--ledger",
+              "/srv/holosol/archive/.holosol-pair2-file-hardonly-r32g-c8-1/run-475074379/ledger",
+              "verify",
+              "--full-snapshot-archive-path",
+              "/srv/holosol/archive/.holosol-pair2-file-hardonly-r32g-c8-1/run-475074379/stock",
+              "--incremental-snapshot-archive-path",
+              "/srv/holosol/archive/.holosol-pair2-file-hardonly-r32g-c8-1/run-475074379/stock",
+              "--use-snapshot-archives-at-startup",
+              "never",
+              "--accounts-index-limit",
+              "compact-file",
+              "--geyser-root-witness",
+              "/srv/holosol/recovery/verified-roots-475056179-475078859.jsonl",
+              "--halt-at-slot",
+              "475078475",
+              "--accounts-index-path",
+              "/srv/holosol/archive/.holosol-pair2-file-hardonly-r32g-c8-1/run-475074379/file-hardonly-r32g-c8-1/native-accounts-index",
+              "--geyser-plugin-config",
+              "/srv/holosol/archive/.holosol-pair2-file-hardonly-r32g-c8-1/run-475074379/file-hardonly-r32g-c8-1/geyser.json",
+              "--snapshots",
+              "/srv/holosol/archive/.holosol-pair2-file-hardonly-r32g-c8-1/run-475074379/ledger/checkpoint-snapshots",
+              "--accounts",
+              "/srv/holosol/archive/.holosol-pair2-file-hardonly-r32g-c8-1/run-475074379/ledger/ledger_tool/accounts"
+            ],
+            "logical_start": 475076427,
+            "halt": 475078475,
+            "capture_snapshot_accounts": false,
+            "archive_on": true,
+            "accounts_index": "compact-file",
+            "native_sha256": "285e23e0a96d7081db54601dc37892c9ccb806416e874cbb4743ba557d3eeac7",
+            "file_release_sha256": "2221af15adec47bc31a0efd1c0194d3ff30ea1932feed41e0d074ce77223eb31",
+            "extra_archive_options": {},
+            "pid": 864552
+          },
+          "native_return": {
+            "code": 0,
+            "unix": 1795940732.9816995,
+            "monotonic": 50394.653403818,
+            "utc": "2026-11-29T08:25:32.981721+00:00"
+          },
+          "hard_limit": 34359738368,
+          "swap_limit": 0,
+          "swap_peak": 0,
+          "memory_peak": 34359738368,
+          "memory_events": {
+            "low": 0,
+            "high": 0,
+            "max": 48477,
+            "oom": 0,
+            "oom_kill": 0,
+            "oom_group_kill": 0
+          },
+          "faults": {
+            "pgfault": 65604524,
+            "pgmajfault": 52210521,
+            "workingset_refault_file": 38016814
+          },
+          "observed_component_peaks": {
+            "anon": 23349710848,
+            "file": 27834519552,
+            "kernel": 1352151040,
+            "file_dirty": 1307688960,
+            "file_writeback": 467755008
+          },
+          "private_row_dir": "/srv/holosol/archive/.holosol-pair2-file-hardonly-r32g-c8-1/run-475074379/file-hardonly-r32g-c8-1/native-accounts-index",
+          "distinct_inode_sample_count": 14,
+          "row_store_observed_maxima": {
+            "matched_fds": 8192,
+            "distinct_measured_files": 8192,
+            "mapped_distinct_files": 8192,
+            "unmeasured_map_only_files": 0,
+            "mapped_virtual_bytes": 68719476736,
+            "linked_file_count": 0,
+            "apparent_bytes": 68719476736,
+            "allocated_bytes_from_st_blocks": 68719476736,
+            "deleted_inodes": 8192
+          },
+          "observed_most_recent_frozen": 475078475,
+          "scope": "Mapping and native process sample about every 20s; FD/physical-stat sample about every 120s. Dedicated files summed once per (device,inode); st_blocks x512 describes open-file allocation. These are observed maxima.",
+          "map_sample_count": 89,
+          "observed_map_accounting_peaks": {
+            "row_mapped_capacity_bytes": 68719476736,
+            "mapped_row_inodes": 8192,
+            "row_vmas": 8192,
+            "open_fds": 436640,
+            "fd_table_capacity": 524288,
+            "VmPTE_bytes": 197591040,
+            "VmRSS_bytes": 33018744832,
+            "VmHWM_bytes": 33043132416,
+            "RssAnon_bytes": 22873399296,
+            "RssFile_bytes": 25567387648
+          },
+          "file_cgroup_sampled_peaks": {
+            "file_mapped": 25524441088,
+            "pagetables": 198402048,
+            "slab": 1144803968,
+            "file_dirty": 903548928
+          },
+          "verified_roots": 2048,
+          "bank": "7LsQBfZxw8rwjsuXEewiVPMjRwfy3pjSy3crQw46hKHY",
+          "replay_and_drain_s": 395.2362594604492,
+          "warm_digest": "98e2982e50093c1d964cd1c8e53b50667bafe1cc6b8e14f2bf89d802653cc193",
+          "whole_early_digest": null,
+          "meets_pace": true
+        },
+        "physical": {
+          "entire_new_archive": "Processed 6144 files, 132749 regular extents (132749 refs), 4096 inline.\nType       Perc     Disk Usage   Uncompressed Referenced  \nTOTAL       37%     6446047984   17284920480  17284920480 \nnone       100%     266240       266240       266240      \nzstd        37%     6445781744   17284654240  17284654240",
+          "new_base": null,
+          "archive_retained_bytes": 6446047984
+        },
+        "unit-exit": {
+          "utc": "2026-11-29T08:25:33.070257+00:00",
+          "unix": 1795940733.0702677,
+          "monotonic": 50394.741971004,
+          "group": "/sys/fs/cgroup/system.slice/holosol-pair2-file-hardonly-r32g-c8-1.service",
+          "cpu": {
+            "usage_usec": 2294454422,
+            "user_usec": 1335043292,
+            "system_usec": 959411130,
+            "core_sched.force_idle_usec": 0,
+            "nr_periods": 17672,
+            "nr_throttled": 0,
+            "throttled_usec": 0,
+            "nr_bursts": 0,
+            "burst_usec": 0
+          },
+          "cpu_max": "800000 100000",
+          "allowed_cpus": "0-7",
+          "memory_max": 34359738368,
+          "memory_high": "max",
+          "swap_max": 0,
+          "swap_current": 0,
+          "swap_peak": 0,
+          "memory_current": 8447459328,
+          "memory_peak": 34359738368,
+          "memory_events": {
+            "low": 0,
+            "high": 0,
+            "max": 48477,
+            "oom": 0,
+            "oom_kill": 0,
+            "oom_group_kill": 0
+          },
+          "memory_parts": {
+            "anon": 5402624,
+            "file": 7593099264,
+            "kernel": 848908288,
+            "shmem": 0,
+            "pagetables": 77824,
+            "slab": 848799176,
+            "file_dirty": 4096,
+            "file_writeback": 0,
+            "pgfault": 65707545,
+            "pgmajfault": 52210521,
+            "workingset_refault_file": 38016814,
+            "workingset_activate_file": 38016687,
+            "anon_thp": 0,
+            "file_thp": 0
+          },
+          "io": {
+            "259:0": {
+              "rbytes": 611218309120,
+              "wbytes": 41906200576,
+              "rios": 24514720,
+              "wios": 1920624,
+              "dbytes": 0,
+              "dios": 0
+            },
+            "259:3": {
+              "rbytes": 74857934848,
+              "wbytes": 37400289280,
+              "rios": 18271843,
+              "wios": 1697333,
+              "dbytes": 0,
+              "dios": 0
+            },
+            "9:0": {},
+            "259:2": {},
+            "259:1": {}
+          },
+          "io_max": "259:0 rbps=402653184 wbps=1610612736 riops=max wiops=max\n259:3 rbps=134217728 wbps=50331648 riops=max wiops=max\n9:0 rbps=335544320 wbps=50331648 riops=max wiops=max\n259:2 rbps=335544320 wbps=50331648 riops=max wiops=max\n259:1 rbps=335544320 wbps=50331648 riops=max wiops=max",
+          "memory_pressure": "some avg10=0.00 avg60=0.02 avg300=0.32 total=14745669\nfull avg10=0.00 avg60=0.02 avg300=0.31 total=14636185",
+          "io_pressure": "some avg10=0.67 avg60=7.80 avg300=25.10 total=914907927\nfull avg10=0.67 avg60=7.47 avg300=23.21 total=846397727",
+          "cpu_pressure": "some avg10=0.31 avg60=1.86 avg300=2.29 total=49053549\nfull avg10=0.08 avg60=0.04 avg300=0.06 total=10153316"
+        }
+      },
+      "file-hardonly-r32g-c6-1": {
+        "outcome": {
+          "status": "slow",
+          "utc": "2026-11-29T09:01:49.914316+00:00"
+        },
+        "verified": {
+          "arm": "file-hardonly-r32g-c6-1",
+          "kind": "file-hardonly",
+          "archive_on": true,
+          "accounts_index": "compact-file",
+          "base": 475076427,
+          "halt": 475078475,
+          "roots": 2048,
+          "archive_root_files": 2048,
+          "changed_accounts": 3019509,
+          "transactions": 959969,
+          "first_frozen_unix": 1795942323.773756,
+          "last_frozen_unix": 1795942803.577552,
+          "native_replay_start_unix": 1795942322.696821,
+          "native_exit_unix": 1795942836.4114323,
+          "cgroup_end_stamp_delay_s": 5.17392635345459,
+          "last_archive_publish_unix": 1795942803.6082733,
+          "bootstrap_to_replay_seconds": 1498.1598281860352,
+          "replay_and_drain_seconds": 513.7146112918854,
+          "matched_2048_roots_archive_seconds": 480.911452293396,
+          "first_2048_native_freeze_seconds": null,
+          "first_2048_last_manifest_write_seconds": null,
+          "first_2048_reference_seconds": null,
+          "first_2048_meets_pace": null,
+          "matched_2048_roots_conservative_seconds": 513.7146112918854,
+          "reference_wall_seconds": 441,
+          "whole_native_window_reference_seconds": 441,
+          "meets_historical_rate": false,
+          "window_boundaries": [
+            {
+              "slot": 475076427,
+              "freeze_unix": 1795942322.696821
+            },
+            {
+              "slot": 475076939,
+              "freeze_unix": 1795942456.23706,
+              "published_unix": 1795942456.2655208
+            },
+            {
+              "slot": 475077451,
+              "freeze_unix": 1795942588.995627,
+              "published_unix": 1795942589.028721
+            },
+            {
+              "slot": 475077963,
+              "freeze_unix": 1795942700.54503,
+              "published_unix": 1795942700.5835683
+            },
+            {
+              "slot": 475078475,
+              "freeze_unix": 1795942803.577552,
+              "published_unix": 1795942803.6082733
+            }
+          ],
+          "warm_pretrial_digest": "98e2982e50093c1d964cd1c8e53b50667bafe1cc6b8e14f2bf89d802653cc193",
+          "first_cold_2048_pretrial_digest": null,
+          "warm_original_transactions": 959969,
+          "warm_original_changed_accounts": 3019509,
+          "warm_original_logical_bytes": 15634875397,
+          "native_memory_peak": 34359738368,
+          "native_swap_peak": 0,
+          "native_memory_events": {
+            "low": 0,
+            "high": 0,
+            "max": 36806,
+            "oom": 0,
+            "oom_kill": 0,
+            "oom_group_kill": 0
+          },
+          "native_cpu": {
+            "usage_usec": 2217171048,
+            "user_usec": 1277367582,
+            "system_usec": 939803465,
+            "core_sched.force_idle_usec": 0,
+            "nr_periods": 19341,
+            "nr_throttled": 0,
+            "throttled_usec": 0,
+            "nr_bursts": 0,
+            "burst_usec": 0
+          },
+          "native_end_memory_parts": {
+            "anon": 363778048,
+            "file": 8242565120,
+            "kernel": 847511552,
+            "shmem": 0,
+            "pagetables": 815104,
+            "slab": 846665800,
+            "file_dirty": 65536,
+            "file_writeback": 360448,
+            "pgfault": 66087511,
+            "pgmajfault": 52376873,
+            "workingset_refault_file": 38248694,
+            "workingset_activate_file": 37921382,
+            "anon_thp": 0,
+            "file_thp": 0
+          },
+          "native_io_start": {
+            "259:0": {
+              "rbytes": 32768,
+              "wbytes": 73728,
+              "rios": 2,
+              "wios": 6,
+              "dbytes": 0,
+              "dios": 0
+            },
+            "259:3": {
+              "rbytes": 0,
+              "wbytes": 8192,
+              "rios": 0,
+              "wios": 2,
+              "dbytes": 0,
+              "dios": 0
+            },
+            "9:0": {
+              "rbytes": 25616384,
+              "wbytes": 0,
+              "rios": 224,
+              "wios": 0,
+              "dbytes": 0,
+              "dios": 0
+            },
+            "259:2": {
+              "rbytes": 14016512,
+              "wbytes": 0,
+              "rios": 130,
+              "wios": 0,
+              "dbytes": 0,
+              "dios": 0
+            },
+            "259:1": {
+              "rbytes": 11599872,
+              "wbytes": 0,
+              "rios": 94,
+              "wios": 0,
+              "dbytes": 0,
+              "dios": 0
+            }
+          },
+          "native_io_end": {
+            "259:0": {
+              "rbytes": 610527178752,
+              "wbytes": 42497466368,
+              "rios": 24286170,
+              "wios": 1910424,
+              "dbytes": 0,
+              "dios": 0
+            },
+            "259:3": {
+              "rbytes": 76640653312,
+              "wbytes": 39422988288,
+              "rios": 18691095,
+              "wios": 2157201,
+              "dbytes": 0,
+              "dios": 0
+            },
+            "9:0": {
+              "rbytes": 25616384,
+              "wbytes": 0,
+              "rios": 224,
+              "wios": 0,
+              "dbytes": 0,
+              "dios": 0
+            },
+            "259:2": {
+              "rbytes": 14016512,
+              "wbytes": 0,
+              "rios": 130,
+              "wios": 0,
+              "dbytes": 0,
+              "dios": 0
+            },
+            "259:1": {
+              "rbytes": 11599872,
+              "wbytes": 0,
+              "rios": 94,
+              "wios": 0,
+              "dbytes": 0,
+              "dios": 0
+            }
+          },
+          "base_manifest": null,
+          "last_root_bank_hash": "7LsQBfZxw8rwjsuXEewiVPMjRwfy3pjSy3crQw46hKHY",
+          "last_root_blockhash": "HR1iLWmcUHrKmfjQhKSyGBYZhjHZkfF6VBGKrGHkCNZE",
+          "last_root_lt_hash": "ANRn4PiGKQG29m4V4X497Ma1SgdeXpEB3gMB1uFFTp8g"
+        },
+        "memory-cap-classification": {
+          "utc": "2026-11-29T09:01:49.723484+00:00",
+          "classification": "kernel-hard-limit-events-without-kill",
+          "memory_high": "max",
+          "memory_max": 34359738368,
+          "swap_max": 0,
+          "memory_peak": 34359738368,
+          "kernel_events": {
+            "low": 0,
+            "high": 0,
+            "max": 36806,
+            "oom": 0,
+            "oom_kill": 0,
+            "oom_group_kill": 0
+          },
+          "met_pace": false,
+          "interpretation": "pressure/throttling counters describe the run; same-cap controls are needed to isolate their effect on pace"
+        },
+        "compact-file-storage-and-memory": {
+          "utc": "2026-11-29T09:01:49.717625+00:00",
+          "command": {
+            "args": [
+              "/opt/holosol/releases/compact-file-rows-74f4860f8c/agave-ledger-tool",
+              "--ledger",
+              "/srv/holosol/archive/.holosol-pair2-file-hardonly-r32g-c6-1/run-475074379/ledger",
+              "verify",
+              "--full-snapshot-archive-path",
+              "/srv/holosol/archive/.holosol-pair2-file-hardonly-r32g-c6-1/run-475074379/stock",
+              "--incremental-snapshot-archive-path",
+              "/srv/holosol/archive/.holosol-pair2-file-hardonly-r32g-c6-1/run-475074379/stock",
+              "--use-snapshot-archives-at-startup",
+              "never",
+              "--accounts-index-limit",
+              "compact-file",
+              "--geyser-root-witness",
+              "/srv/holosol/recovery/verified-roots-475056179-475078859.jsonl",
+              "--halt-at-slot",
+              "475078475",
+              "--accounts-index-path",
+              "/srv/holosol/archive/.holosol-pair2-file-hardonly-r32g-c6-1/run-475074379/file-hardonly-r32g-c6-1/native-accounts-index",
+              "--geyser-plugin-config",
+              "/srv/holosol/archive/.holosol-pair2-file-hardonly-r32g-c6-1/run-475074379/file-hardonly-r32g-c6-1/geyser.json",
+              "--snapshots",
+              "/srv/holosol/archive/.holosol-pair2-file-hardonly-r32g-c6-1/run-475074379/ledger/checkpoint-snapshots",
+              "--accounts",
+              "/srv/holosol/archive/.holosol-pair2-file-hardonly-r32g-c6-1/run-475074379/ledger/ledger_tool/accounts"
+            ],
+            "logical_start": 475076427,
+            "halt": 475078475,
+            "capture_snapshot_accounts": false,
+            "archive_on": true,
+            "accounts_index": "compact-file",
+            "native_sha256": "285e23e0a96d7081db54601dc37892c9ccb806416e874cbb4743ba557d3eeac7",
+            "file_release_sha256": "2221af15adec47bc31a0efd1c0194d3ff30ea1932feed41e0d074ce77223eb31",
+            "extra_archive_options": {},
+            "pid": 872944
+          },
+          "native_return": {
+            "code": 0,
+            "unix": 1795942836.4114323,
+            "monotonic": 52498.083136256,
+            "utc": "2026-11-29T09:00:36.411455+00:00"
+          },
+          "hard_limit": 34359738368,
+          "swap_limit": 0,
+          "swap_peak": 0,
+          "memory_peak": 34359738368,
+          "memory_events": {
+            "low": 0,
+            "high": 0,
+            "max": 36806,
+            "oom": 0,
+            "oom_kill": 0,
+            "oom_group_kill": 0
+          },
+          "faults": {
+            "pgfault": 65985986,
+            "pgmajfault": 52376873,
+            "workingset_refault_file": 38248686
+          },
+          "observed_component_peaks": {
+            "anon": 22122778624,
+            "file": 27453964288,
+            "kernel": 1346940928,
+            "file_dirty": 1118740480,
+            "file_writeback": 527634432
+          },
+          "private_row_dir": "/srv/holosol/archive/.holosol-pair2-file-hardonly-r32g-c6-1/run-475074379/file-hardonly-r32g-c6-1/native-accounts-index",
+          "distinct_inode_sample_count": 16,
+          "row_store_observed_maxima": {
+            "matched_fds": 8192,
+            "distinct_measured_files": 8192,
+            "mapped_distinct_files": 8192,
+            "unmeasured_map_only_files": 0,
+            "mapped_virtual_bytes": 68719476736,
+            "linked_file_count": 0,
+            "apparent_bytes": 68719476736,
+            "allocated_bytes_from_st_blocks": 68719476736,
+            "deleted_inodes": 8192
+          },
+          "observed_most_recent_frozen": 475078475,
+          "scope": "Mapping and native process sample about every 20s; FD/physical-stat sample about every 120s. Dedicated files summed once per (device,inode); st_blocks x512 describes open-file allocation. These are observed maxima.",
+          "map_sample_count": 99,
+          "observed_map_accounting_peaks": {
+            "row_mapped_capacity_bytes": 68719476736,
+            "mapped_row_inodes": 8192,
+            "row_vmas": 8192,
+            "open_fds": 436932,
+            "fd_table_capacity": 524288,
+            "VmPTE_bytes": 194465792,
+            "VmRSS_bytes": 33018163200,
+            "VmHWM_bytes": 33038602240,
+            "RssAnon_bytes": 21148164096,
+            "RssFile_bytes": 25677094912
+          },
+          "file_cgroup_sampled_peaks": {
+            "file_mapped": 25657675776,
+            "pagetables": 195280896,
+            "slab": 1149416736,
+            "file_dirty": 783814656
+          },
+          "verified_roots": 2048,
+          "bank": "7LsQBfZxw8rwjsuXEewiVPMjRwfy3pjSy3crQw46hKHY",
+          "replay_and_drain_s": 513.7146112918854,
+          "warm_digest": "98e2982e50093c1d964cd1c8e53b50667bafe1cc6b8e14f2bf89d802653cc193",
+          "whole_early_digest": null,
+          "meets_pace": false
+        },
+        "physical": {
+          "entire_new_archive": "Processed 6144 files, 132749 regular extents (132749 refs), 4096 inline.\nType       Perc     Disk Usage   Uncompressed Referenced  \nTOTAL       37%     6446047984   17284920480  17284920480 \nnone       100%     266240       266240       266240      \nzstd        37%     6445781744   17284654240  17284654240",
+          "new_base": null,
+          "archive_retained_bytes": 6446047984
+        },
+        "unit-exit": {
+          "utc": "2026-11-29T09:00:41.670884+00:00",
+          "unix": 1795942841.6708918,
+          "monotonic": 52503.342595298,
+          "group": "/sys/fs/cgroup/system.slice/holosol-pair2-file-hardonly-r32g-c6-1.service",
+          "cpu": {
+            "usage_usec": 2217234828,
+            "user_usec": 1277393113,
+            "system_usec": 939841715,
+            "core_sched.force_idle_usec": 0,
+            "nr_periods": 19342,
+            "nr_throttled": 0,
+            "throttled_usec": 0,
+            "nr_bursts": 0,
+            "burst_usec": 0
+          },
+          "cpu_max": "600000 100000",
+          "allowed_cpus": "0-5",
+          "memory_max": 34359738368,
+          "memory_high": "max",
+          "swap_max": 0,
+          "swap_current": 0,
+          "swap_peak": 0,
+          "memory_current": 9094836224,
+          "memory_peak": 34359738368,
+          "memory_events": {
+            "low": 0,
+            "high": 0,
+            "max": 36806,
+            "oom": 0,
+            "oom_kill": 0,
+            "oom_group_kill": 0
+          },
+          "memory_parts": {
+            "anon": 5410816,
+            "file": 8242581504,
+            "kernel": 846778368,
+            "shmem": 0,
+            "pagetables": 81920,
+            "slab": 846657120,
+            "file_dirty": 622592,
+            "file_writeback": 0,
+            "pgfault": 66089012,
+            "pgmajfault": 52376873,
+            "workingset_refault_file": 38248694,
+            "workingset_activate_file": 37921382,
+            "anon_thp": 0,
+            "file_thp": 0
+          },
+          "io": {
+            "259:0": {
+              "rbytes": 610527178752,
+              "wbytes": 42497503232,
+              "rios": 24286170,
+              "wios": 1910427,
+              "dbytes": 0,
+              "dios": 0
+            },
+            "259:3": {
+              "rbytes": 76640653312,
+              "wbytes": 39424106496,
+              "rios": 18691095,
+              "wios": 2157270,
+              "dbytes": 0,
+              "dios": 0
+            },
+            "9:0": {
+              "rbytes": 25628672,
+              "wbytes": 0,
+              "rios": 227,
+              "wios": 0,
+              "dbytes": 0,
+              "dios": 0
+            },
+            "259:2": {
+              "rbytes": 14028800,
+              "wbytes": 0,
+              "rios": 133,
+              "wios": 0,
+              "dbytes": 0,
+              "dios": 0
+            },
+            "259:1": {
+              "rbytes": 11599872,
+              "wbytes": 0,
+              "rios": 94,
+              "wios": 0,
+              "dbytes": 0,
+              "dios": 0
+            }
+          },
+          "io_max": "259:0 rbps=402653184 wbps=1610612736 riops=max wiops=max\n259:3 rbps=134217728 wbps=50331648 riops=max wiops=max\n9:0 rbps=335544320 wbps=50331648 riops=max wiops=max\n259:2 rbps=335544320 wbps=50331648 riops=max wiops=max\n259:1 rbps=335544320 wbps=50331648 riops=max wiops=max",
+          "memory_pressure": "some avg10=0.00 avg60=0.08 avg300=1.23 total=23504062\nfull avg10=0.00 avg60=0.08 avg300=1.23 total=23479517",
+          "io_pressure": "some avg10=7.06 avg60=8.54 avg300=22.77 total=1012049042\nfull avg10=7.06 avg60=8.50 avg300=21.89 total=957151845",
+          "cpu_pressure": "some avg10=0.02 avg60=0.58 avg300=0.88 total=23340628\nfull avg10=0.00 avg60=0.00 avg300=0.01 total=8901321"
+        }
+      },
+      "file-r48g-c6-1": {
+        "outcome": {
+          "status": "slow",
+          "utc": "2026-11-29T09:33:49.689061+00:00"
+        },
+        "verified": {
+          "arm": "file-r48g-c6-1",
+          "kind": "file",
+          "archive_on": true,
+          "accounts_index": "compact-file",
+          "base": 475076427,
+          "halt": 475078475,
+          "roots": 2048,
+          "archive_root_files": 2048,
+          "changed_accounts": 3019509,
+          "transactions": 959969,
+          "first_frozen_unix": 1795944280.195092,
+          "last_frozen_unix": 1795944729.553501,
+          "native_replay_start_unix": 1795944278.874399,
+          "native_exit_unix": 1795944759.9821117,
+          "cgroup_end_stamp_delay_s": 0.4602808952331543,
+          "last_archive_publish_unix": 1795944729.5839674,
+          "bootstrap_to_replay_seconds": 1338.2192616462708,
+          "replay_and_drain_seconds": 481.1077127456665,
+          "matched_2048_roots_archive_seconds": 450.7095685005188,
+          "first_2048_native_freeze_seconds": null,
+          "first_2048_last_manifest_write_seconds": null,
+          "first_2048_reference_seconds": null,
+          "first_2048_meets_pace": null,
+          "matched_2048_roots_conservative_seconds": 481.1077127456665,
+          "reference_wall_seconds": 441,
+          "whole_native_window_reference_seconds": 441,
+          "meets_historical_rate": false,
+          "window_boundaries": [
+            {
+              "slot": 475076427,
+              "freeze_unix": 1795944278.874399
+            },
+            {
+              "slot": 475076939,
+              "freeze_unix": 1795944416.579403,
+              "published_unix": 1795944416.611896
+            },
+            {
+              "slot": 475077451,
+              "freeze_unix": 1795944525.649311,
+              "published_unix": 1795944525.6856582
+            },
+            {
+              "slot": 475077963,
+              "freeze_unix": 1795944635.877791,
+              "published_unix": 1795944635.912445
+            },
+            {
+              "slot": 475078475,
+              "freeze_unix": 1795944729.553501,
+              "published_unix": 1795944729.5839674
+            }
+          ],
+          "warm_pretrial_digest": "98e2982e50093c1d964cd1c8e53b50667bafe1cc6b8e14f2bf89d802653cc193",
+          "first_cold_2048_pretrial_digest": null,
+          "warm_original_transactions": 959969,
+          "warm_original_changed_accounts": 3019509,
+          "warm_original_logical_bytes": 15634875397,
+          "native_memory_peak": 42951172096,
+          "native_swap_peak": 0,
+          "native_memory_events": {
+            "low": 0,
+            "high": 24801,
+            "max": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "oom_group_kill": 0
+          },
+          "native_cpu": {
+            "usage_usec": 2002394959,
+            "user_usec": 1269295522,
+            "system_usec": 733099436,
+            "core_sched.force_idle_usec": 0,
+            "nr_periods": 17523,
+            "nr_throttled": 0,
+            "throttled_usec": 0,
+            "nr_bursts": 0,
+            "burst_usec": 0
+          },
+          "native_end_memory_parts": {
+            "anon": 356327424,
+            "file": 14991257600,
+            "kernel": 849928192,
+            "shmem": 0,
+            "pagetables": 794624,
+            "slab": 849108296,
+            "file_dirty": 98304,
+            "file_writeback": 0,
+            "pgfault": 53299412,
+            "pgmajfault": 39637685,
+            "workingset_refault_file": 25465686,
+            "workingset_activate_file": 25462347,
+            "anon_thp": 0,
+            "file_thp": 0
+          },
+          "native_io_start": {
+            "259:0": {
+              "rbytes": 0,
+              "wbytes": 73728,
+              "rios": 0,
+              "wios": 6,
+              "dbytes": 0,
+              "dios": 0
+            },
+            "259:3": {
+              "rbytes": 176701440,
+              "wbytes": 8192,
+              "rios": 10785,
+              "wios": 2,
+              "dbytes": 0,
+              "dios": 0
+            },
+            "9:0": {
+              "rbytes": 25374720,
+              "wbytes": 0,
+              "rios": 224,
+              "wios": 0,
+              "dbytes": 0,
+              "dios": 0
+            },
+            "259:2": {
+              "rbytes": 13733888,
+              "wbytes": 0,
+              "rios": 128,
+              "wios": 0,
+              "dbytes": 0,
+              "dios": 0
+            },
+            "259:1": {
+              "rbytes": 11640832,
+              "wbytes": 0,
+              "rios": 96,
+              "wios": 0,
+              "dbytes": 0,
+              "dios": 0
+            }
+          },
+          "native_io_end": {
+            "259:0": {
+              "rbytes": 584297713664,
+              "wbytes": 42077941760,
+              "rios": 17830459,
+              "wios": 1951517,
+              "dbytes": 0,
+              "dios": 0
+            },
+            "259:3": {
+              "rbytes": 51458285568,
+              "wbytes": 38533451776,
+              "rios": 12440928,
+              "wios": 1688433,
+              "dbytes": 0,
+              "dios": 0
+            },
+            "9:0": {
+              "rbytes": 35053568,
+              "wbytes": 0,
+              "rios": 300,
+              "wios": 0,
+              "dbytes": 0,
+              "dios": 0
+            },
+            "259:2": {
+              "rbytes": 18534400,
+              "wbytes": 0,
+              "rios": 166,
+              "wios": 0,
+              "dbytes": 0,
+              "dios": 0
+            },
+            "259:1": {
+              "rbytes": 16519168,
+              "wbytes": 0,
+              "rios": 134,
+              "wios": 0,
+              "dbytes": 0,
+              "dios": 0
+            }
+          },
+          "base_manifest": null,
+          "last_root_bank_hash": "7LsQBfZxw8rwjsuXEewiVPMjRwfy3pjSy3crQw46hKHY",
+          "last_root_blockhash": "HR1iLWmcUHrKmfjQhKSyGBYZhjHZkfF6VBGKrGHkCNZE",
+          "last_root_lt_hash": "ANRn4PiGKQG29m4V4X497Ma1SgdeXpEB3gMB1uFFTp8g"
+        },
+        "memory-cap-classification": {
+          "utc": "2026-11-29T09:33:49.499626+00:00",
+          "classification": "kernel-memory-high-events-without-hard-limit-events",
+          "memory_high": 42949672960,
+          "memory_max": 51539607552,
+          "swap_max": 0,
+          "memory_peak": 42951172096,
+          "kernel_events": {
+            "low": 0,
+            "high": 24801,
+            "max": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "oom_group_kill": 0
+          },
+          "met_pace": false,
+          "interpretation": "pressure/throttling counters describe the run; same-cap controls are needed to isolate their effect on pace"
+        },
+        "compact-file-storage-and-memory": {
+          "utc": "2026-11-29T09:33:49.495467+00:00",
+          "command": {
+            "args": [
+              "/opt/holosol/releases/compact-file-rows-74f4860f8c/agave-ledger-tool",
+              "--ledger",
+              "/srv/holosol/archive/.holosol-pair2-file-r48g-c6-1/run-475074379/ledger",
+              "verify",
+              "--full-snapshot-archive-path",
+              "/srv/holosol/archive/.holosol-pair2-file-r48g-c6-1/run-475074379/stock",
+              "--incremental-snapshot-archive-path",
+              "/srv/holosol/archive/.holosol-pair2-file-r48g-c6-1/run-475074379/stock",
+              "--use-snapshot-archives-at-startup",
+              "never",
+              "--accounts-index-limit",
+              "compact-file",
+              "--geyser-root-witness",
+              "/srv/holosol/recovery/verified-roots-475056179-475078859.jsonl",
+              "--halt-at-slot",
+              "475078475",
+              "--accounts-index-path",
+              "/srv/holosol/archive/.holosol-pair2-file-r48g-c6-1/run-475074379/file-r48g-c6-1/native-accounts-index",
+              "--geyser-plugin-config",
+              "/srv/holosol/archive/.holosol-pair2-file-r48g-c6-1/run-475074379/file-r48g-c6-1/geyser.json",
+              "--snapshots",
+              "/srv/holosol/archive/.holosol-pair2-file-r48g-c6-1/run-475074379/ledger/checkpoint-snapshots",
+              "--accounts",
+              "/srv/holosol/archive/.holosol-pair2-file-r48g-c6-1/run-475074379/ledger/ledger_tool/accounts"
+            ],
+            "logical_start": 475076427,
+            "halt": 475078475,
+            "capture_snapshot_accounts": false,
+            "archive_on": true,
+            "accounts_index": "compact-file",
+            "native_sha256": "285e23e0a96d7081db54601dc37892c9ccb806416e874cbb4743ba557d3eeac7",
+            "file_release_sha256": "2221af15adec47bc31a0efd1c0194d3ff30ea1932feed41e0d074ce77223eb31",
+            "extra_archive_options": {},
+            "pid": 880769
+          },
+          "native_return": {
+            "code": 0,
+            "unix": 1795944759.9821117,
+            "monotonic": 54421.653816045,
+            "utc": "2026-11-29T09:32:39.982132+00:00"
+          },
+          "hard_limit": 51539607552,
+          "swap_limit": 0,
+          "swap_peak": 0,
+          "memory_peak": 42951172096,
+          "memory_events": {
+            "low": 0,
+            "high": 24801,
+            "max": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "oom_group_kill": 0
+          },
+          "faults": {
+            "pgfault": 53199707,
+            "pgmajfault": 39637684,
+            "workingset_refault_file": 25464243
+          },
+          "observed_component_peaks": {
+            "anon": 22079512576,
+            "file": 35334709248,
+            "kernel": 1349894144,
+            "file_dirty": 1198374912,
+            "file_writeback": 786857984
+          },
+          "private_row_dir": "/srv/holosol/archive/.holosol-pair2-file-r48g-c6-1/run-475074379/file-r48g-c6-1/native-accounts-index",
+          "distinct_inode_sample_count": 15,
+          "row_store_observed_maxima": {
+            "matched_fds": 8192,
+            "distinct_measured_files": 8192,
+            "mapped_distinct_files": 8192,
+            "unmeasured_map_only_files": 0,
+            "mapped_virtual_bytes": 68719476736,
+            "linked_file_count": 0,
+            "apparent_bytes": 68719476736,
+            "allocated_bytes_from_st_blocks": 68719476736,
+            "deleted_inodes": 8192
+          },
+          "observed_most_recent_frozen": 475078475,
+          "scope": "Mapping and native process sample about every 20s; FD/physical-stat sample about every 120s. Dedicated files summed once per (device,inode); st_blocks x512 describes open-file allocation. These are observed maxima.",
+          "map_sample_count": 90,
+          "observed_map_accounting_peaks": {
+            "row_mapped_capacity_bytes": 68719476736,
+            "mapped_row_inodes": 8192,
+            "row_vmas": 8192,
+            "open_fds": 436659,
+            "fd_table_capacity": 524288,
+            "VmPTE_bytes": 194203648,
+            "VmRSS_bytes": 40974409728,
+            "VmHWM_bytes": 41014800384,
+            "RssAnon_bytes": 21323202560,
+            "RssFile_bytes": 32535547904
+          },
+          "file_cgroup_sampled_peaks": {
+            "file_mapped": 32506937344,
+            "pagetables": 194998272,
+            "slab": 1147500192,
+            "file_dirty": 871063552
+          },
+          "verified_roots": 2048,
+          "bank": "7LsQBfZxw8rwjsuXEewiVPMjRwfy3pjSy3crQw46hKHY",
+          "replay_and_drain_s": 481.1077127456665,
+          "warm_digest": "98e2982e50093c1d964cd1c8e53b50667bafe1cc6b8e14f2bf89d802653cc193",
+          "whole_early_digest": null,
+          "meets_pace": false
+        },
+        "physical": {
+          "entire_new_archive": "Processed 6144 files, 132749 regular extents (132749 refs), 4096 inline.\nType       Perc     Disk Usage   Uncompressed Referenced  \nTOTAL       37%     6446047984   17284920480  17284920480 \nnone       100%     266240       266240       266240      \nzstd        37%     6445781744   17284654240  17284654240",
+          "new_base": null,
+          "archive_retained_bytes": 6446047984
+        },
+        "unit-exit": {
+          "utc": "2026-11-29T09:32:40.571535+00:00",
+          "unix": 1795944760.5715435,
+          "monotonic": 54422.243246952,
+          "group": "/sys/fs/cgroup/system.slice/holosol-pair2-file-r48g-c6-1.service",
+          "cpu": {
+            "usage_usec": 2002452757,
+            "user_usec": 1269310027,
+            "system_usec": 733142730,
+            "core_sched.force_idle_usec": 0,
+            "nr_periods": 17525,
+            "nr_throttled": 0,
+            "throttled_usec": 0,
+            "nr_bursts": 0,
+            "burst_usec": 0
+          },
+          "cpu_max": "600000 100000",
+          "allowed_cpus": "0-5",
+          "memory_max": 51539607552,
+          "memory_high": 42949672960,
+          "swap_max": 0,
+          "swap_current": 0,
+          "swap_peak": 0,
+          "memory_current": 15846100992,
+          "memory_peak": 42951172096,
+          "memory_events": {
+            "low": 0,
+            "high": 24801,
+            "max": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "oom_group_kill": 0
+          },
+          "memory_parts": {
+            "anon": 5406720,
+            "file": 14991331328,
+            "kernel": 849203200,
+            "shmem": 0,
+            "pagetables": 73728,
+            "slab": 849093872,
+            "file_dirty": 4096,
+            "file_writeback": 0,
+            "pgfault": 53300914,
+            "pgmajfault": 39637685,
+            "workingset_refault_file": 25465686,
+            "workingset_activate_file": 25462347,
+            "anon_thp": 0,
+            "file_thp": 0
+          },
+          "io": {
+            "259:0": {
+              "rbytes": 584297713664,
+              "wbytes": 42077978624,
+              "rios": 17830459,
+              "wios": 1951520,
+              "dbytes": 0,
+              "dios": 0
+            },
+            "259:3": {
+              "rbytes": 51458285568,
+              "wbytes": 38533455872,
+              "rios": 12440928,
+              "wios": 1688434,
+              "dbytes": 0,
+              "dios": 0
+            },
+            "9:0": {
+              "rbytes": 35123200,
+              "wbytes": 0,
+              "rios": 308,
+              "wios": 0,
+              "dbytes": 0,
+              "dios": 0
+            },
+            "259:2": {
+              "rbytes": 18591744,
+              "wbytes": 0,
+              "rios": 172,
+              "wios": 0,
+              "dbytes": 0,
+              "dios": 0
+            },
+            "259:1": {
+              "rbytes": 16531456,
+              "wbytes": 0,
+              "rios": 136,
+              "wios": 0,
+              "dbytes": 0,
+              "dios": 0
+            }
+          },
+          "io_max": "259:0 rbps=402653184 wbps=1610612736 riops=max wiops=max\n259:3 rbps=134217728 wbps=50331648 riops=max wiops=max\n9:0 rbps=335544320 wbps=50331648 riops=max wiops=max\n259:2 rbps=335544320 wbps=50331648 riops=max wiops=max\n259:1 rbps=335544320 wbps=50331648 riops=max wiops=max",
+          "memory_pressure": "some avg10=0.00 avg60=0.00 avg300=0.21 total=11924720\nfull avg10=0.00 avg60=0.00 avg300=0.21 total=11917853",
+          "io_pressure": "some avg10=0.67 avg60=8.64 avg300=23.28 total=912237119\nfull avg10=0.66 avg60=8.58 avg300=22.41 total=870160795",
+          "cpu_pressure": "some avg10=0.05 avg60=0.72 avg300=0.94 total=21868659\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=6395893"
+        }
+      }
+    },
+    "notes": {
+      "file_hardonly_r32g_c8_1": "Canonical PASS at 32.00 GiB hard RAM cap (MemoryHigh=max, 0 swap, 0 OOM, 8 cores): 368.22 s archive publish (1.20x realtime) and 395.24 s conservative replay+drain (1.12x realtime), matching 48 GiB / 8c (395.51 s) and stock 25GB at 64 GiB (390.44 s) in half the RAM.",
+      "file_r32g_c8_1": "Canonically verified at 24.18 GiB peak total cgroup RAM under a 24 GiB MemoryHigh soft cap (200,151 memory.high events, 0 swap, 0 OOM): published all 2,048 archive roots in 424.25 s (1.04x realtime) and exited in 457.06 s (0.96x).",
+      "cpu_floor_at_32g_and_48g": "At 6 cores with 0 CPU throttling, 32 GiB hard-only took 480.91 s publish / 513.71 s exit (0.92x / 0.86x) and 48 GiB / 40 GiB soft took 450.71 s publish / 481.11 s exit (0.98x / 0.92x), bracketing the verified realtime CPU floor at 32-48 GiB between 6 and 8 cores.",
+      "disk25at64_r64g_c8_1": "Stock Agave --accounts-index-limit 25GB at 8c / 64 GiB passed in 384.80 s publish / 390.44 s exit (64 s slower than compact-file at 64 GiB), allocating 91.23 GB logical (58.32 GB Btrfs compressed) across 8,194 index files with 717 GB NVMe reads and 66.38M major page faults.",
+      "stock64_r64g_c8_1": "Stock Agave --accounts-index-limit unlimited at 8c / 64 GiB stalled inside accounts-index generation for 75 min at 60.68 GiB peak (60.48 GiB anon, 1,995,188 memory.high events, 97.7% full memory PSI, 99.4% kernel CPU), advancing only 1,002/419,522 slots (0.24%) with 0 banks frozen before Ubuntu unattended-upgrades/needrestart interrupted host services at 06:36:21 UTC."
+    }
   }
 }
