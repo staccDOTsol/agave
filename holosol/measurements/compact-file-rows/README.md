@@ -68,3 +68,10 @@ Use a dedicated index directory and pass its path with the native PID. The sampl
 ```sh
 python3 holosol/measurements/compact-file-rows/proc_rows.py "$native_pid" "$case_index_directory"
 ```
+
+
+## Verified file permissions
+
+Commit `74f4860f8c` checks the link count on opening the row file. Its native library suite passed 796 tests, with three default ignores. The native fixture and ENOSPC case passed separately. On the Btrfs recovery subvolume the native row test passed growth, trimming and reuse. A 16 KiB test inode had mode 0600, link count zero, 16,384 allocated bytes and no directory entry.
+
+The same real locator experiments then measured 10.821 heap B/key and 20,758 KiB of process anonymous RSS for the guarded 8,192-bin file mode. Process high-water RSS was 59,438 KiB. Warm median startup took 414.5 ms, and positive lookups took 159.65 ns/key. Cold lookups took 2,163.05 ns/key. The earlier hard-limit tests retain their original revision in the results. [Guarded measurements](guarded-measurements.json)
