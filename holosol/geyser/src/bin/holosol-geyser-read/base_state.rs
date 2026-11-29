@@ -1,4 +1,7 @@
 //! Reconstruct the frozen Bank from a startup stream whose notification order is arbitrary.
+#[cfg(feature = "audit-token-memberships")]
+mod token_memberships;
+
 use {
     super::{BASE, Error, visit},
     holosol::site::Site,
@@ -232,6 +235,8 @@ fn audit_with_run_size(
     let mut ordinal = 0usize;
     let mut capitalization = 0u64;
     let mut live = 0u64;
+    #[cfg(feature = "audit-token-memberships")]
+    let mut memberships = token_memberships::Memberships::default();
     let mut hash = Accumulator::new();
     visit(base, &manifest, |record| {
         let Record::Account {
@@ -250,6 +255,8 @@ fn audit_with_run_size(
         }
         if winners.contains(ordinal) && balance != 0 {
             live += 1;
+            #[cfg(feature = "audit-token-memberships")]
+            memberships.observe(owner, &data);
             capitalization = capitalization
                 .checked_add(balance)
                 .ok_or("capitalization overflow")?;
@@ -273,14 +280,19 @@ fn audit_with_run_size(
     if capitalization != expected_capitalization || checksum != expected_checksum.to_string() {
         return Err(format!("startup state differs from frozen Bank {bank_hash}: capitalization {capitalization} (expected {expected_capitalization}), AccountsLtHash {checksum} (expected {expected_checksum})").into());
     }
-    Ok(
-        json!({"slot":slot,"bank_hash":bank_hash.to_string(),"blockhash":blockhash.to_string(),
+    let result = json!({"slot":slot,"bank_hash":bank_hash.to_string(),"blockhash":blockhash.to_string(),
         "capitalization":capitalization,"accounts_lt_hash_checksum":checksum,"records":records,
         "distinct_pubkeys":winners.keys,"superseded_records":records-winners.keys,"live_accounts":live,
         "latest_zero_lamport_accounts":winners.keys-live,"pack_hash":pack.hash.to_string(),
         "logical_pack_bytes":pack.bytes,"sorted_runs":run_count,"scratch_row_bytes":records*52,
-        "winner_bitmap_bytes":winners.bits.len()*8}),
-    )
+        "winner_bitmap_bytes":winners.bits.len()*8});
+    #[cfg(feature = "audit-token-memberships")]
+    let result = {
+        let mut result = result;
+        result["token_index_memberships"] = memberships.report();
+        result
+    };
+    Ok(result)
 }
 
 #[cfg(test)]
@@ -332,15 +344,20 @@ mod tests {
         let dir = directory.path();
         let base = dir.join("startup.holo");
         let witness = dir.join("native.jsonl");
-        let [a, b, c, owner, bank, block] = [1, 2, 3, 4, 5, 6].map(|v| Site([v; 32]));
+        let [a, b, c, bank, block] = [1, 2, 3, 5, 6].map(|v| Site([v; 32]));
+        let owner: Site = "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"
+            .parse()
+            .unwrap();
+        let mut token_data = [7; 1200];
+        token_data[165] = 2;
         // Two version ties on slot are resolved by write version; the older slot appears last.
         let records: [(Site, u64, u64, u64, &[u8], bool); 7] = [
-            (a, 5, 0, 21, b"prior", false),
-            (b, 9, 9, 0, b"deleted", true),
-            (c, 2, 3, 7, &[7; 1200], true),
+            (a, 5, 0, 21, &token_data, false),
+            (b, 9, 9, 0, &token_data, true),
+            (c, 2, 3, 7, &token_data, true),
             (a, 8, 2, 13, b"current", false),
             (a, 8, 1, 99, b"earlier", true),
-            (b, 9, 2, 6, b"older", false),
+            (b, 9, 2, 6, &token_data, false),
             (a, 3, 9, 5, b"oldest", true),
         ];
         let mut pack = PackWriter::with_codec(dir, PackCodec::E8Lz4).unwrap();
@@ -370,11 +387,16 @@ mod tests {
         .unwrap();
         let mut expected = LtHash::default();
         expected.mix_in(&account_term(&a, 13, b"current", false, &owner));
-        expected.mix_in(&account_term(&c, 7, &[7; 1200], true, &owner));
+        expected.mix_in(&account_term(&c, 7, &token_data, true, &owner));
         let state = json!({"slot":10,"bank_hash":bank.to_string(),"blockhash":block.to_string(),
             "capitalization":20,"accounts_lt_hash_checksum":expected.checksum().to_string()});
         std::fs::write(&witness, state.to_string()).unwrap();
         let r = audit_with_run_size(&base, &witness, dir, 2).unwrap();
+        #[cfg(feature = "audit-token-memberships")]
+        assert_eq!(
+            r["token_index_memberships"]["token_2022"],
+            json!({"program_owned":2,"owner_memberships":1,"mint_memberships":1,"both":1})
+        );
         assert_eq!(
             (
                 r["live_accounts"].as_u64(),
