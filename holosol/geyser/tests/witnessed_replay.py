@@ -28,6 +28,8 @@ def checked_base(args, directory, slot, blockhash, observed):
 
 def run(args):
     index_options = ["--accounts-index-limit", args.compact_index] if args.compact_archive else []
+    if args.initial_accounts_count is not None:
+        index_options.extend(["--accounts-index-initial-accounts-count", str(args.initial_accounts_count)])
     plugin_options = {"archive_codec": "e8-lz4"} if args.compact_archive else {}
     with tempfile.TemporaryDirectory(prefix="holosol-native-replay-") as name:
         work = Path(name)
@@ -161,6 +163,8 @@ def run(args):
         if args.compact_archive:
             report.update(archive_codec="e8-lz4", native_index=args.compact_index, cold_base_records=cold_records,
                           cold_base_account=cold_account, warm_base_account=warm_account)
+        if args.initial_accounts_count is not None:
+            report["initial_accounts_count"] = args.initial_accounts_count
         print(json.dumps(report))
 
 
@@ -170,6 +174,8 @@ if __name__ == "__main__":
         parser.add_argument("--" + key, type=Path, required=True)
     parser.add_argument("--compact-index", choices=("compact", "compact-file"), default="compact",
                         help="primary index to exercise when --compact-archive is enabled")
+    parser.add_argument("--initial-accounts-count", type=int,
+                        help="pass an explicit initial account count to each cold and warm ledger replay")
     parser.add_argument("--compact-archive", action="store_true",
                         help="rebuild the compact native index and verify complete e8-lz4 startup bases")
     parser.add_argument("--port", type=int, default=29761)
