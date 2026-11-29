@@ -1,0 +1,58 @@
+{
+  "source_commit": "e05796edf7abe1bd13be40bddb01684eec2bc9fc",
+  "index_limit_option": "compact-file",
+  "version": "agave-ledger-tool 5.0.0-alpha.1 (src:e05796ed; feat:bd855ff0, client:Holosol)",
+  "binary_sha256": "37e12b6cfd5a76554f12835b4660a07826021bef0d541c92e693ca9d4a1136fa",
+  "host": "x86_64-unknown-linux-gnu",
+  "rustc": "1.99.1 (58cf8f9c3 2026-10-13)",
+  "rustflags": [
+    "-Ctarget-cpu=x86-64-v2"
+  ],
+  "build": "cargo build --locked --release --manifest-path ledger-tool/Cargo.toml --bin agave-ledger-tool -j2",
+  "native_test_executable_sha256": "31a93ceb79785d95b024b81e6dc70a09187918478baed6912cfc8e5f4e315402",
+  "validator_sha256": "718f1afe5adf3a28610dfd1b8df32704069e09b2ba4388efcbb5e0f753d7d454",
+  "geyser_sha256": "bf5c021b7caf95b70b4f05f543febfcb964ce3de46593ff19ef43fafaae73b1a",
+  "reader_sha256": "07a6fe05f59b9afcaeab72aed506d61726ebbf02525698c96f5e2372699d4f12",
+  "fixture_stdout_sha256": "5cccc8c605c1113e49672762f12f269a46fbc7caeadff3adc1bc35f258e7473e",
+  "fixture": {
+    "base": 100,
+    "tip": 137,
+    "byte_exact_overlap": 36,
+    "verified_previously_missing": [
+      133
+    ],
+    "verified_wire_bytes": 215,
+    "withheld_slot_changed_accounts": 9,
+    "warm_checkpoint_slot": 135,
+    "warm_with_and_without_capture_verified_slots": [
+      136,
+      137
+    ],
+    "warm_final_bank_hash": "zqgM4Q9mEfRpWq3j7ZiLNcFLUg5hN4op83HXFfGhcSj",
+    "archive_codec": "e8-lz4",
+    "native_index": "compact-file",
+    "cold_base_records": 350,
+    "cold_base_account": {
+      "data_base64": "AQID",
+      "executable": false,
+      "kind": "account",
+      "lamports": 25000000,
+      "owner": "11111111111111111111111111111111",
+      "pubkey": "3Ev3nG4fEZam1zRezKjMi7gHphyHboPvX5WXHF2NxBSR",
+      "rent_epoch": 0,
+      "source_slot": 0,
+      "write_version": 160
+    },
+    "warm_base_account": {
+      "data_base64": "AQID",
+      "executable": false,
+      "kind": "account",
+      "lamports": 26000000,
+      "owner": "11111111111111111111111111111111",
+      "pubkey": "3Ev3nG4fEZam1zRezKjMi7gHphyHboPvX5WXHF2NxBSR",
+      "rent_epoch": 18446744073709551615,
+      "source_slot": 133,
+      "write_version": 0
+    }
+  }
+}

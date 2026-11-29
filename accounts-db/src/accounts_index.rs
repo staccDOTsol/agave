@@ -129,9 +129,13 @@ pub enum UpsertReclaim {
 }
 pub trait IndexValue: 'static + IsZeroLamport + DiskIndexValue {}
 
+/// Fixed little-endian encoding for a native file-backed compact locator value.
+pub type CompactFileCodec<T> = (fn(T) -> [u8; 8], fn([u8; 8]) -> T);
+
 pub trait DiskIndexValue:
     'static + Clone + Debug + PartialEq + Copy + Default + Sync + Send
 {
+    const COMPACT_FILE_CODEC: Option<CompactFileCodec<Self>> = None;
 }
 
 /// specification of how much memory the in-mem portion of account index can hold
@@ -141,6 +145,8 @@ pub enum IndexLimit {
     InMemOnly,
     /// Exact resident rows for single-slot accounts, with a bounded mutable cache.
     Compact,
+    /// Reclaimable private file rows with the compact hash table kept in memory.
+    CompactFile,
     /// evict from in-mem when usage exceeds threshold in bytes
     Threshold(IndexLimitThreshold),
 }

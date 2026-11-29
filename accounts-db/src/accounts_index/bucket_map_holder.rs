@@ -54,6 +54,7 @@ pub const MINIMAL_THRESHOLD_NUM_BYTES: u64 = 25_000_000_000;
 pub struct BucketMapHolder<T: IndexValue, U: DiskIndexValue + From<T> + Into<T>> {
     pub disk: Option<BucketMap<(Slot, U)>>,
     pub(super) compact: bool,
+    pub(super) compact_drives: Option<Vec<Arc<std::path::PathBuf>>>,
 
     pub count_buckets_flushed: AtomicUsize,
 
@@ -291,14 +292,14 @@ impl<T: IndexValue, U: DiskIndexValue + From<T> + Into<T>> BucketMapHolder<T, U>
             .map(|drive| drive.join("accounts_index_restart"));
 
         let disk = match config.index_limit {
-            IndexLimit::InMemOnly | IndexLimit::Compact => None,
+            IndexLimit::InMemOnly | IndexLimit::Compact | IndexLimit::CompactFile => None,
             IndexLimit::Threshold(_) => Some(BucketMap::new(bucket_config)),
         };
 
         // Compute threshold_entries once here
         let threshold_entries_per_bin = match &config.index_limit {
             IndexLimit::InMemOnly => None,
-            IndexLimit::Compact => Some(ThresholdEntriesPerBin {
+            IndexLimit::Compact | IndexLimit::CompactFile => Some(ThresholdEntriesPerBin {
                 target_entries: 1_792,
                 high_water_mark: 1_536,
                 low_water_mark: 768,
@@ -341,7 +342,7 @@ impl<T: IndexValue, U: DiskIndexValue + From<T> + Into<T>> BucketMapHolder<T, U>
         // the memory threshold is not exceeded
         let should_write_through = match config.index_limit {
             IndexLimit::InMemOnly => false,
-            IndexLimit::Compact | IndexLimit::Threshold(_) => true,
+            IndexLimit::Compact | IndexLimit::CompactFile | IndexLimit::Threshold(_) => true,
         };
 
         // The age interval, `age_ms`, varies depending on `config.index_limit`
@@ -350,7 +351,7 @@ impl<T: IndexValue, U: DiskIndexValue + From<T> + Into<T>> BucketMapHolder<T, U>
                 // the disk index is disabled, thus this value doesn't actually matter
                 2_000
             }
-            IndexLimit::Compact | IndexLimit::Threshold(_) => {
+            IndexLimit::Compact | IndexLimit::CompactFile | IndexLimit::Threshold(_) => {
                 // In this case, we do not evict unless the memory threshold was exceeded.
                 // Thus it is necessary to check often enough so that we avoid growing
                 // the in-mem hashmaps unintentionally.
@@ -360,7 +361,24 @@ impl<T: IndexValue, U: DiskIndexValue + From<T> + Into<T>> BucketMapHolder<T, U>
 
         Self {
             disk,
-            compact: matches!(config.index_limit, IndexLimit::Compact),
+            compact: matches!(
+                config.index_limit,
+                IndexLimit::Compact | IndexLimit::CompactFile
+            ),
+            compact_drives: matches!(config.index_limit, IndexLimit::CompactFile).then(|| {
+                let drives = config
+                    .drives
+                    .clone()
+                    .unwrap_or_else(|| vec![std::env::temp_dir()]);
+                assert!(!drives.is_empty(), "compact-file needs an index directory");
+                drives
+                    .into_iter()
+                    .map(|path| {
+                        std::fs::create_dir_all(&path).expect("create compact index directory");
+                        Arc::new(path)
+                    })
+                    .collect()
+            }),
             ages_to_stay_in_cache,
             count_buckets_flushed: AtomicUsize::default(),
             // age = 0

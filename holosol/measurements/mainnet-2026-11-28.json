@@ -1194,7 +1194,12 @@
       "oom_kills": 0
     },
     "parent_linked_witness_sha256": "7473ab8d74ffbfe2b33970aab52d27eedb19331e603fbcb6d65dffd264fbab28",
-    "frozen_bank_fields_witness_sha256": "ca947bd4635578359c08ef072e778bd332dd880f4080d0b76f67363b1c2cbae9"
+    "frozen_bank_fields_witness_sha256": "ca947bd4635578359c08ef072e778bd332dd880f4080d0b76f67363b1c2cbae9",
+    "resident_ledger_tool": {
+      "binary_sha256": "5db3f100e0e3c6afc901c60eaa8a2b1bba35d0ea8f1f9a9b8aa4d5f2a4ba9e84",
+      "reported_build": "agave-ledger-tool 5.0.0-alpha.1 (src:f4e500da; feat:bd855ff0, client:Holosol)",
+      "row_offsets": "native usize (eight bytes on this build)"
+    }
   },
   "compact_full_bank_replay": {
     "from_bank": 475074379,
@@ -1566,6 +1571,11 @@
             }
           }
         }
+      },
+      "resident_ledger_tool": {
+        "binary_sha256": "5db3f100e0e3c6afc901c60eaa8a2b1bba35d0ea8f1f9a9b8aa4d5f2a4ba9e84",
+        "reported_build": "agave-ledger-tool 5.0.0-alpha.1 (src:f4e500da; feat:bd855ff0, client:Holosol)",
+        "row_offsets": "native usize (eight bytes on this build)"
       }
     },
     {
@@ -1660,7 +1670,12 @@
       "matched_chain_seconds": 441,
       "signed_transactions_per_second": 7337.805956908156,
       "archive_btrfs_extent_bytes": 0,
-      "steady_and_shutdown_mean_cgroup_cores": 1.8097337926288852
+      "steady_and_shutdown_mean_cgroup_cores": 1.8097337926288852,
+      "resident_ledger_tool": {
+        "binary_sha256": "5db3f100e0e3c6afc901c60eaa8a2b1bba35d0ea8f1f9a9b8aa4d5f2a4ba9e84",
+        "reported_build": "agave-ledger-tool 5.0.0-alpha.1 (src:f4e500da; feat:bd855ff0, client:Holosol)",
+        "row_offsets": "native usize (eight bytes on this build)"
+      }
     },
     {
       "trial": "bootstrap-read-r192g-c8-1",
@@ -1744,6 +1759,11 @@
         "last_root_bank_hash": "7LsQBfZxw8rwjsuXEewiVPMjRwfy3pjSy3crQw46hKHY",
         "last_root_blockhash": "HR1iLWmcUHrKmfjQhKSyGBYZhjHZkfF6VBGKrGHkCNZE",
         "last_root_lt_hash": "ANRn4PiGKQG29m4V4X497Ma1SgdeXpEB3gMB1uFFTp8g"
+      },
+      "resident_ledger_tool": {
+        "binary_sha256": "5db3f100e0e3c6afc901c60eaa8a2b1bba35d0ea8f1f9a9b8aa4d5f2a4ba9e84",
+        "reported_build": "agave-ledger-tool 5.0.0-alpha.1 (src:f4e500da; feat:bd855ff0, client:Holosol)",
+        "row_offsets": "native usize (eight bytes on this build)"
       }
     },
     {
@@ -2000,7 +2020,12 @@
       },
       "matched_chain_seconds": 441,
       "signed_transactions_per_second": 2764.1908440984025,
-      "archive_btrfs_extent_bytes": 6495466224
+      "archive_btrfs_extent_bytes": 6495466224,
+      "resident_ledger_tool": {
+        "binary_sha256": "5db3f100e0e3c6afc901c60eaa8a2b1bba35d0ea8f1f9a9b8aa4d5f2a4ba9e84",
+        "reported_build": "agave-ledger-tool 5.0.0-alpha.1 (src:f4e500da; feat:bd855ff0, client:Holosol)",
+        "row_offsets": "native usize (eight bytes on this build)"
+      }
     },
     {
       "trial": "file64-r64g-c8-1",
@@ -2031,9 +2056,255 @@
           "resident_pages": 0
         }
       ],
-      "status": "running",
+      "status": "pass",
       "candidate_source": "74f4860f8cceebd14dc72f6ca3c449591dde0c98",
-      "ledger_tool_sha256": "285e23e0a96d7081db54601dc37892c9ccb806416e874cbb4743ba557d3eeac7"
+      "ledger_tool_sha256": "285e23e0a96d7081db54601dc37892c9ccb806416e874cbb4743ba557d3eeac7",
+      "native_phase_report": {
+        "from_bank": 475076427,
+        "to_bank": 475078475,
+        "count": 2048,
+        "original_replay_fields_sha256": "d32bd0c3b1b0b6fe13ff3903cf8187b1b3cd53480b0ca34a098441ed8b526550",
+        "original_source_sha256": "ca947bd4635578359c08ef072e778bd332dd880f4080d0b76f67363b1c2cbae9",
+        "checked_per_bank": [
+          "frozen bank hash",
+          "blockhash",
+          "capitalization",
+          "signature count",
+          "AccountsLtHash checksum"
+        ],
+        "root_manifests": 2048,
+        "start_to_replay_s": 569.0827975273132,
+        "native_replay_plus_shutdown_s": 326.436322927475,
+        "first_freeze_to_last_freeze_s": 300.90860414505005,
+        "final_native_freeze_to_shutdown_s": 24.886652946472168
+      },
+      "native_counters": {
+        "cpu_seconds": 1815.800486,
+        "mean_cpu_cores": 2.027649739577405,
+        "accounted_memory_peak_since_unit_start": 60130807808,
+        "sampled_component_peaks_bytes": {
+          "anon": 23278596096,
+          "file": 52194926592,
+          "kernel": 1352536064,
+          "shmem": 1817841664,
+          "file_dirty": 2131218432,
+          "file_writeback": 48300032
+        },
+        "memory_event_deltas": {
+          "high": 9126,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0
+        },
+        "swap_peak_since_unit_start": 0,
+        "observed_process_VmHWM_peak_kib": 53816912
+      },
+      "verification": {
+        "archive_on": true,
+        "base": 475076427,
+        "halt": 475078475,
+        "roots": 2048,
+        "matched_2048_roots_conservative_seconds": 326.436322927475,
+        "meets_historical_rate": true,
+        "last_root_bank_hash": "7LsQBfZxw8rwjsuXEewiVPMjRwfy3pjSy3crQw46hKHY",
+        "last_root_blockhash": "HR1iLWmcUHrKmfjQhKSyGBYZhjHZkfF6VBGKrGHkCNZE",
+        "last_root_lt_hash": "ANRn4PiGKQG29m4V4X497Ma1SgdeXpEB3gMB1uFFTp8g"
+      },
+      "verified_native_details": {
+        "archive_root_files": 2048,
+        "transactions": 959969,
+        "changed_accounts": 3019509,
+        "warm_original_logical_bytes": 15634875397,
+        "warm_pretrial_digest": "98e2982e50093c1d964cd1c8e53b50667bafe1cc6b8e14f2bf89d802653cc193",
+        "warm_original_transactions": 959969,
+        "reference_wall_seconds": 441,
+        "last_root_bank_hash": "7LsQBfZxw8rwjsuXEewiVPMjRwfy3pjSy3crQw46hKHY",
+        "native_memory_events": {
+          "low": 0,
+          "high": 9126,
+          "max": 0,
+          "oom": 0,
+          "oom_kill": 0,
+          "oom_group_kill": 0
+        },
+        "bootstrap_to_replay_seconds": 569.0827975273132,
+        "matched_2048_roots_conservative_seconds": 326.436322927475,
+        "native_swap_peak": 0,
+        "kind": "file64",
+        "accounts_index": "compact-file",
+        "outcome_status": "pass",
+        "meets_historical_rate": true,
+        "archive_retained_bytes": 6446047984,
+        "native_phase_usage": {
+          "boot": {
+            "cpu_seconds": 1335.41701,
+            "mean_cpu_cores": 2.348179011606565,
+            "observed_process_VmHWM_peak_kib": 53816912,
+            "accounted_memory_peak_since_unit_start": 60130807808,
+            "sampled_component_peaks_bytes": {
+              "anon": 17214193664,
+              "file": 52194926592,
+              "kernel": 1220149248,
+              "shmem": 0,
+              "file_dirty": 2131218432,
+              "file_writeback": 1347584
+            },
+            "memory_event_deltas": {
+              "high": 5385,
+              "low": 0,
+              "max": 0,
+              "oom": 0,
+              "oom_group_kill": 0,
+              "oom_kill": 0
+            }
+          },
+          "steady_and_drain": {
+            "cpu_seconds": 480.383476,
+            "mean_cpu_cores": 1.4698871963779812,
+            "observed_process_VmHWM_peak_kib": 53816912,
+            "accounted_memory_peak_since_unit_start": 60130807808,
+            "sampled_component_peaks_bytes": {
+              "anon": 23278596096,
+              "file": 41690669056,
+              "kernel": 1352536064,
+              "shmem": 1817841664,
+              "file_dirty": 1363587072,
+              "file_writeback": 48300032
+            },
+            "memory_event_deltas": {
+              "high": 3741,
+              "low": 0,
+              "max": 0,
+              "oom": 0,
+              "oom_group_kill": 0,
+              "oom_kill": 0
+            }
+          },
+          "all_native": {
+            "cpu_seconds": 1815.800486,
+            "mean_cpu_cores": 2.027649739577405,
+            "observed_process_VmHWM_peak_kib": 53816912,
+            "accounted_memory_peak_since_unit_start": 60130807808,
+            "sampled_component_peaks_bytes": {
+              "anon": 23278596096,
+              "file": 52194926592,
+              "kernel": 1352536064,
+              "shmem": 1817841664,
+              "file_dirty": 2131218432,
+              "file_writeback": 48300032
+            },
+            "memory_event_deltas": {
+              "high": 9126,
+              "low": 0,
+              "max": 0,
+              "oom": 0,
+              "oom_group_kill": 0,
+              "oom_kill": 0
+            }
+          }
+        },
+        "boot_read_policy": {
+          "policy": "checkpoint-primary-1536-to-384-at-85-v1",
+          "state": "restored",
+          "storage_slots_at_raise": 704,
+          "storage_slots_at_restoration": 357284,
+          "total_storage_slots": 419522,
+          "restored_before_replay": true,
+          "peak_observed_live": {
+            "lag": 2,
+            "rpc_ms": 12.76370200139354,
+            "full_psi": 0.51
+          },
+          "reason": "native scan reached 85 percent"
+        }
+      },
+      "interval_demand": {
+        "method": "Complete in-phase intervals between native cgroup resource samples. CPU in core equivalents, primary NVMe I/O in MiB/s, memory pressure as percent of wall time when all non-idle tasks in the cgroup were stalled for memory. p95 is nearest rank across intervals.",
+        "checkpoint_boot": {
+          "live_health_samples": 57,
+          "samples": 280,
+          "coverage_s": 566.7156121980006,
+          "median_sample_interval_s": 2.0012522180004453,
+          "all_sampled_live_health_ok": true,
+          "live_finalized_slot_advance": 2664,
+          "measures": {
+            "cores": {
+              "time_weighted_mean": 2.3552774818097895,
+              "p95": 4.036682173240418,
+              "peak": 6.255922514471141
+            },
+            "primary_read_MiB_s": {
+              "time_weighted_mean": 935.5895611929122,
+              "p95": 1544.5358599053827,
+              "peak": 1560.0516567369561
+            },
+            "primary_write_MiB_s": {
+              "time_weighted_mean": 102.76575371793767,
+              "p95": 642.3780713244814,
+              "peak": 850.8441657497376
+            },
+            "full_mem_stall_pct": {
+              "time_weighted_mean": 0.6245324681056117,
+              "p95": 2.4161506144234868,
+              "peak": 8.219473829087342
+            }
+          }
+        },
+        "replay_through_shutdown": {
+          "live_health_samples": 32,
+          "samples": 159,
+          "coverage_s": 324.0869439070011,
+          "median_sample_interval_s": 2.001456074001908,
+          "all_sampled_live_health_ok": true,
+          "live_finalized_slot_advance": 1438,
+          "measures": {
+            "cores": {
+              "time_weighted_mean": 1.469713902256679,
+              "p95": 1.8999471505452623,
+              "peak": 2.2283138513819365
+            },
+            "primary_read_MiB_s": {
+              "time_weighted_mean": 21.5501343661167,
+              "p95": 59.23864156249055,
+              "peak": 102.905251836084
+            },
+            "primary_write_MiB_s": {
+              "time_weighted_mean": 49.11321922788557,
+              "p95": 192.81756804630558,
+              "peak": 251.0228417756842
+            },
+            "full_mem_stall_pct": {
+              "time_weighted_mean": 1.0106056604797544,
+              "p95": 2.1959539384594895,
+              "peak": 3.1083263150844798
+            }
+          }
+        }
+      },
+      "mapped_row_scratch": {
+        "method": "One stat per mapped inode in the job’s private index directory, matched to the Btrfs subvolume device and inode. Allocated bytes use st_blocks. These files exist for the lifetime of the index.",
+        "samples": [
+          {
+            "unix": 1795914765.7798874,
+            "distinct_unlinked_inodes": 8192,
+            "apparent_bytes": 68719476736,
+            "allocated_bytes_from_st_blocks": 68719476736,
+            "missing_due_to_race": 0
+          },
+          {
+            "unix": 1795914941.0046923,
+            "distinct_unlinked_inodes": 8192,
+            "apparent_bytes": 68719476736,
+            "allocated_bytes_from_st_blocks": 68719476736,
+            "missing_due_to_race": 0
+          }
+        ]
+      },
+      "matched_chain_seconds": 441,
+      "signed_transactions_per_second": 2940.754237736216,
+      "archive_btrfs_extent_bytes": 6446047984
     }
   ],
   "compact_checkpoint_bootstrap_sample": {

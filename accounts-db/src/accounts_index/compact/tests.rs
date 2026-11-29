@@ -41,10 +41,104 @@ fn packed_rows_survive_tail_moves_deletions_and_reinsertion() {
     assert_eq!(rows.keys(), keys);
 }
 
+#[cfg(target_pointer_width = "64")]
+#[test]
+fn a_bin_promotes_exactly_at_the_first_unrepresentable_offset() {
+    let mut bin = CompactBin::default();
+    let keys: Vec<_> = (0..(2 * CHUNK + 7)).map(|_| Pubkey::new_unique()).collect();
+    for (i, &key) in keys.iter().enumerate() {
+        assert_eq!(bin.insert(key, i, false), None);
+    }
+
+    // Exercise the real overflow branch without allocating four billion rows.
+    let last_narrow = u32::MAX as usize;
+    let first_wide = last_narrow + 1;
+    let hash = |i: usize| {
+        if i < keys.len() {
+            bin.hasher.hash_one(keys[i])
+        } else {
+            bin.hasher.hash_one(i)
+        }
+    };
+    bin.offsets.insert(last_narrow, hash(last_narrow), hash);
+    assert!(matches!(bin.offsets, RowOffsets::Narrow(_)));
+    bin.offsets.insert(first_wide, hash(first_wide), hash);
+    let RowOffsets::Wide(table) = &mut bin.offsets else {
+        panic!("overflow must promote the table");
+    };
+    for i in [last_narrow, first_wide] {
+        let entry = table.find_entry(hash(i), |&stored| stored == i).unwrap();
+        assert_eq!(entry.remove().0, i);
+    }
+    for (i, key) in keys.iter().enumerate() {
+        assert_eq!(bin.get(key), Some(i));
+    }
+    for key in keys.iter().step_by(2) {
+        bin.remove(key);
+        assert_eq!(bin.get(key), None);
+    }
+    for (i, &key) in keys.iter().enumerate() {
+        assert_eq!(bin.insert(key, 2 * i, true), (i % 2 == 1).then_some(i));
+        assert_eq!(bin.get(&key), Some(2 * i));
+    }
+    assert_eq!(bin.allocation().0, keys.len());
+}
+
+#[test]
+fn file_rows_reopen_after_growth_and_preserve_exact_flag_limits() {
+    let directory = tempfile::tempdir().unwrap();
+    let mut file = CompactBin::file(Arc::new(directory.path().to_path_buf()));
+    let mut resident = CompactBin::default();
+    let rows: Vec<_> = (0..3600)
+        .map(|i| {
+            let key = Pubkey::new_unique();
+            let store = if i % 2 == 0 { u32::MAX } else { i };
+            let offset = if i % 3 == 0 {
+                crate::account_info::MAX_OFFSET
+            } else {
+                i
+            };
+            let value = (
+                u64::MAX - u64::from(i),
+                AccountInfo::new(StorageLocation::AccountsFile(store, offset), i % 7 == 0),
+            );
+            (key, value)
+        })
+        .collect();
+    for &(key, value) in &rows {
+        assert_eq!(
+            file.insert(key, value, false),
+            resident.insert(key, value, false)
+        );
+    }
+    let full = file.mapped_bytes();
+    assert!(full >= rows.len() * 48);
+    #[cfg(target_os = "linux")]
+    file.drop_cached_pages();
+    assert_eq!(file.keys(), resident.keys());
+    for &(key, value) in &rows {
+        assert_eq!(file.get(&key), Some(value));
+    }
+    for &(key, _) in rows.iter().skip(3).rev() {
+        file.remove(&key);
+        resident.remove(&key);
+    }
+    assert!(file.mapped_bytes() < full / 4);
+    for &(key, value) in &rows[..3] {
+        assert_eq!(file.get(&key), Some(value));
+        file.remove(&key);
+    }
+    assert_eq!(file.mapped_bytes(), 0);
+    assert_eq!(std::fs::read_dir(directory.path()).unwrap().count(), 0);
+    assert_eq!(file.insert(rows[0].0, rows[0].1, false), None);
+    assert_eq!(file.get(&rows[0].0), Some(rows[0].1));
+}
+
 fn index(limit: IndexLimit, bins: usize) -> AccountsIndex<AccountInfo, AccountInfo> {
     AccountsIndex::new(
         &AccountsIndexConfig {
             bins: Some(bins),
+            drives: std::env::var_os("HOLOSOL_NATIVE_INDEX_DIRECTORY").map(|p| vec![p.into()]),
             num_flush_threads: NonZeroUsize::new(1),
             index_limit: limit,
             ..Default::default()
@@ -77,8 +171,12 @@ fn native_compact_restore_fork_reclaim_shrink_and_deletion_match_unlimited() {
         )
     };
     let mut results = Vec::new();
-    for limit in [IndexLimit::InMemOnly, IndexLimit::Compact] {
-        let compact = matches!(limit, IndexLimit::Compact);
+    for limit in [
+        IndexLimit::InMemOnly,
+        IndexLimit::Compact,
+        IndexLimit::CompactFile,
+    ] {
+        let compact = matches!(limit, IndexLimit::Compact | IndexLimit::CompactFile);
         let idx = index(limit, 2);
         idx.set_startup(Startup::Startup);
         for (slot, count) in [(100, keys.len()), (101, 128)] {
@@ -133,6 +231,7 @@ fn native_compact_restore_fork_reclaim_shrink_and_deletion_match_unlimited() {
         results.push((duplicates, history));
     }
     assert_eq!(results[0], results[1]);
+    assert_eq!(results[0], results[2]);
 }
 
 fn fixture_batches(
@@ -163,9 +262,15 @@ fn native_locator_sample() {
     let limit = match env::var("HOLOSOL_NATIVE_INDEX_MODE").unwrap().as_str() {
         "unlimited" => IndexLimit::InMemOnly,
         "compact" => IndexLimit::Compact,
+        "compact-file" => IndexLimit::CompactFile,
+        "25GB" => IndexLimit::Threshold(crate::accounts_index::IndexLimitThreshold {
+            num_bytes: 25_000_000_000,
+            num_entries_overhead: crate::accounts_index::DEFAULT_NUM_ENTRIES_OVERHEAD,
+            num_entries_to_evict: crate::accounts_index::DEFAULT_NUM_ENTRIES_TO_EVICT,
+        }),
         _ => panic!("set HOLOSOL_NATIVE_INDEX_MODE to unlimited or compact"),
     };
-    let compact = matches!(limit, IndexLimit::Compact);
+    let compact = matches!(limit, IndexLimit::Compact | IndexLimit::CompactFile);
     let bins = env::var("HOLOSOL_NATIVE_INDEX_BINS").map_or(2, |s| s.parse().unwrap());
     let mut idx = index(limit, bins);
     // Use the same partition for both modes. Production chooses a random
@@ -183,6 +288,53 @@ fn native_locator_sample() {
     idx.set_startup(Startup::Normal);
     idx.populate_and_retrieve_duplicate_keys_from_startup(|v| assert!(v.is_empty()));
     let startup_ms = start.elapsed().as_millis();
+    let mapped: usize = idx
+        .account_maps
+        .iter()
+        .map(|b| b.mapped_compact_bytes())
+        .sum();
+    #[cfg(unix)]
+    println!(
+        "file_physical_bytes={}",
+        idx.account_maps
+            .iter()
+            .map(|b| b.compact_file_disk_bytes())
+            .sum::<u64>()
+    );
+    println!(
+        "compact_bin_fixed_bytes={} file_row_box_bytes={}",
+        size_of::<CompactBin<(Slot, AccountInfo)>>(),
+        size_of::<FileRows<(Slot, AccountInfo)>>()
+    );
+    println!("file_mapped_bytes={mapped}");
+    #[cfg(target_os = "linux")]
+    if env::var_os("HOLOSOL_NATIVE_INDEX_MEMORY_PROBE").is_some() {
+        memory_probe("built");
+        if env::var_os("HOLOSOL_NATIVE_INDEX_COLD_READ").is_some() {
+            for bin in &idx.account_maps {
+                bin.drop_cached_file_pages();
+            }
+            memory_probe("evicted");
+        }
+    }
+    #[cfg(unix)]
+    if let Some(directory) = std::env::var_os("HOLOSOL_NATIVE_INDEX_DIRECTORY") {
+        use std::os::unix::fs::MetadataExt;
+        let mut named_count = 0;
+        let mut named_apparent = 0;
+        let mut named_physical = 0;
+        for entry in std::fs::read_dir(directory).unwrap() {
+            let meta = entry.unwrap().metadata().unwrap();
+            if meta.is_file() {
+                named_count += 1;
+                named_apparent += meta.len();
+                named_physical += meta.blocks() * 512;
+            }
+        }
+        println!(
+            "named_files={named_count} named_apparent_bytes={named_apparent} named_physical_bytes={named_physical}"
+        );
+    }
     let allocation: usize = idx
         .account_maps
         .iter()
@@ -206,6 +358,10 @@ fn native_locator_sample() {
         }
     }
     let lookup_ns = start.elapsed().as_nanos();
+    #[cfg(target_os = "linux")]
+    if env::var_os("HOLOSOL_NATIVE_INDEX_MEMORY_PROBE").is_some() {
+        memory_probe("read");
+    }
     if let Some(trace_path) = env::var_os("HOLOSOL_NATIVE_INDEX_TRACE") {
         let trace = std::fs::read(trace_path).unwrap();
         assert!(trace.len().is_multiple_of(32));
@@ -272,4 +428,30 @@ fn native_locator_sample() {
         allocation as f64 / count as f64,
         lookup_ns as f64 / count as f64
     );
+}
+
+#[cfg(target_os = "linux")]
+fn memory_probe(stage: &str) {
+    let smaps = std::fs::read_to_string("/proc/self/smaps_rollup").unwrap();
+    let io = std::fs::read_to_string("/proc/self/io").unwrap();
+    let status = std::fs::read_to_string("/proc/self/status").unwrap();
+    for line in smaps.lines().chain(io.lines()).chain(status.lines()) {
+        let Some((name, rest)) = line.split_once(':') else {
+            continue;
+        };
+        if matches!(
+            name,
+            "Pss_Anon"
+                | "Pss_File"
+                | "Rss"
+                | "read_bytes"
+                | "write_bytes"
+                | "VmHWM"
+                | "RssAnon"
+                | "RssFile"
+        ) {
+            let amount = rest.split_whitespace().next().unwrap();
+            println!("probe={stage} {name}={amount}");
+        }
+    }
 }
