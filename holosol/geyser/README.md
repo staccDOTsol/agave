@@ -75,6 +75,24 @@ python3 holosol/geyser/tests/snapshot.py \
   --reader holosol/geyser/target/release/holosol-geyser-read
 ```
 
+## Measuring Geyser callbacks
+
+The release example loads the plugin through Agave’s Geyser host. Give two library builds the same saved trace to compare how long they spend handling account updates and publishing each root. The trace contains signed mainnet transaction bytes, fees, execution outcomes and loaded addresses. RPC supplies account sizes at the recorded observation slots. The example fills those accounts with deterministic bytes and derives callback counts from transaction write sets. Full Bank replay measurements, including the original account bytes, are in the [hardware trials](../README.md#full-bank-hardware-trials).
+
+From the repository root on Linux, set `RPC_URL` to an RPC that retains the selected finalized blocks and `FIRST_SLOT` to the start of the sample.
+
+```sh
+python3 holosol/geyser/tests/sample_archive.py --rpc "$RPC_URL" \
+  --first-slot "$FIRST_SLOT" --slots 16 --out callbacks.json
+cargo build --manifest-path holosol/geyser/Cargo.toml --release --locked \
+  --lib --example archive_callbacks
+release=holosol/geyser/target/release
+"$release/examples/archive_callbacks" "$release/libholosol_geyser.so" \
+  callbacks.json --e8-lz4
+```
+
+On macOS the library is `libholosol_geyser.dylib`. Each output line gives the slot, elapsed milliseconds, callback counts, pack size and a BLAKE3 digest of the decoded root manifest. Matching digests across builds also checks the manifest’s commitment to the logical pack bytes. To time transactions alone, append `--tx-only`.
+
 ## Sealing finalized history
 
 `holosol-geyser-read compact SOURCE VOLUME_DIRECTORY SLOT ...` writes a self-contained volume of one to 64 rooted banks. Supply their slots in parent order. Skipped Solana slots are valid when the recorded parent slot and blockhash agree. Each volume starts with an empty account dictionary, so recovery needs only its descriptor and data pack. [Volume codec and tests](src/archive/delta.rs)

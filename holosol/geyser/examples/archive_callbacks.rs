@@ -49,11 +49,18 @@ struct LookupKeys {
 fn main() {
     let args: Vec<_> = env::args_os().skip(1).collect();
     assert!(
-        (2..=3).contains(&args.len()),
-        "usage: archive_callbacks LIBRARY TRACE.json [--tx-only]"
+        args.len() >= 2,
+        "usage: archive_callbacks LIBRARY TRACE.json [--tx-only] [--e8-lz4]"
     );
-    let accounts_on = args.len() == 2;
-    assert!(accounts_on || args[2] == "--tx-only");
+    let mut accounts_on = true;
+    let mut codec = "e8";
+    for option in &args[2..] {
+        match option.to_str() {
+            Some("--tx-only") => accounts_on = false,
+            Some("--e8-lz4") => codec = "e8-lz4",
+            _ => panic!("unknown archive_callbacks option {option:?}"),
+        }
+    }
     let lib = fs::canonicalize(&args[0]).unwrap();
     let tape: Tape = serde_json::from_reader(fs::File::open(&args[1]).unwrap()).unwrap();
     let dir = tempfile::tempdir().unwrap();
@@ -61,7 +68,7 @@ fn main() {
     let config = dir.path().join("config.json");
     fs::write(
         &config,
-        json!({"libpath":lib, "output_dir": output}).to_string(),
+        json!({"libpath": lib, "output_dir": output, "archive_codec": codec}).to_string(),
     )
     .unwrap();
     // SAFETY: use the library built from this checkout with the same toolchain and interface.
@@ -228,7 +235,8 @@ fn main() {
             json!({"slot":slot,"transactions":transactions.len(),"wire_bytes":wire_bytes,
             "changed_keys":unique,"account_bytes":account_bytes,"account_callbacks":notifications,
             "spooled_accounts_bytes":spooled_account_bytes,"pack_input":summary["pack_bytes"],
-            "archive_bytes":physical,"account_ms":account_ms,"root_ms":root_ms,"total_ms":total_ms})
+            "archive_bytes":physical,"manifest_hash":blake3::hash(&raw).to_hex().as_str(),
+            "account_ms":account_ms,"root_ms":root_ms,"total_ms":total_ms})
         );
         // A separate directory per run and unlinking only published test data bound disk use.
         for path in files {
