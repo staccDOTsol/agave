@@ -1503,7 +1503,70 @@
       "matched_chain_seconds": 441,
       "signed_transactions_per_second": 3642.411279680711,
       "archive_btrfs_extent_bytes": 6446047984,
-      "steady_and_shutdown_mean_cgroup_cores": 1.6045993117504063
+      "steady_and_shutdown_mean_cgroup_cores": 1.6045993117504063,
+      "interval_demand": {
+        "method": "Complete in-phase intervals between native cgroup resource samples. CPU in core equivalents, primary NVMe I/O in MiB/s, memory pressure as percent of wall time when all non-idle tasks in the cgroup were stalled for memory. p95 is nearest rank across intervals.",
+        "checkpoint_boot": {
+          "live_health_samples": 129,
+          "samples": 643,
+          "coverage_s": 1310.0126265340004,
+          "median_sample_interval_s": 2.0012611349993676,
+          "all_sampled_live_health_ok": true,
+          "live_finalized_slot_advance": 6128,
+          "measures": {
+            "cores": {
+              "time_weighted_mean": 0.8038603817019534,
+              "p95": 0.8406737326709373,
+              "peak": 5.6430053231757
+            },
+            "primary_read_MiB_s": {
+              "time_weighted_mean": 383.0659016596323,
+              "p95": 384.1784471280926,
+              "peak": 403.07020942534615
+            },
+            "primary_write_MiB_s": {
+              "time_weighted_mean": 0.23848171855150552,
+              "p95": 0.003903843846330845,
+              "peak": 155.43239217228572
+            },
+            "full_mem_stall_pct": {
+              "time_weighted_mean": 0.0026189823903280934,
+              "p95": 0.0,
+              "peak": 1.559078008773226
+            }
+          }
+        },
+        "replay_through_shutdown": {
+          "live_health_samples": 26,
+          "samples": 126,
+          "coverage_s": 260.9475837709979,
+          "median_sample_interval_s": 2.0015497610002058,
+          "all_sampled_live_health_ok": true,
+          "live_finalized_slot_advance": 1205,
+          "measures": {
+            "cores": {
+              "time_weighted_mean": 1.6072713337252762,
+              "p95": 1.7907502235724755,
+              "peak": 2.612081667180188
+            },
+            "primary_read_MiB_s": {
+              "time_weighted_mean": 13.866350370867675,
+              "p95": 28.2802846894903,
+              "peak": 79.87021739011169
+            },
+            "primary_write_MiB_s": {
+              "time_weighted_mean": 29.271249069902016,
+              "p95": 42.73177690317995,
+              "peak": 52.90573927155445
+            },
+            "full_mem_stall_pct": {
+              "time_weighted_mean": 0.0,
+              "p95": 0.0,
+              "peak": 0.0
+            }
+          }
+        }
+      }
     },
     {
       "trial": "off-r192g-c8-1",
