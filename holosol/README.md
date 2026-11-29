@@ -88,11 +88,22 @@ The startup pack’s application-visible file length was 795.74 GB. Btrfs extent
 | --- | --- | --- | --- |
 | Stock full and incremental snapshots at 475,074,379 | Resident compact index, full account base and successor archive | 8 cores / 192 GiB | **Verified.** Restored in 59 min 22 s. Replayed 2,048 successors in 292 s against 439 s on chain. |
 | Native checkpoint at 475,076,427 | Resident compact index, successor archive | 8 cores / 192 GiB | **Verified.** Index rebuild and startup took 21 min 53 s. Replayed 959,969 signed transactions in **263.55 s** against 441 s on chain. |
-| Same native checkpoint | Resident compact index, archive off | 8 cores / 192 GiB | **Running.** Started 23:58 UTC on 28 November with the same page-cache sampling, device limits and witness. |
+| Same native checkpoint | Resident compact index, archive off | 8 cores / 192 GiB | **Verified.** Index rebuild and startup took 21 min 52 s. The same 959,969 signed transactions took **130.83 s** through shutdown. |
 
 Each checkpoint trial opens its own writable copy of the same retained state. For the first run, Linux reported **zero resident pages among 3,072 sampled**, spread evenly across the three account file formats. A checkpoint avoids unpacking the network snapshots. Agave still rebuilds its account index from the retained files. The archive-on/off pair uses the same 959,969 signed transactions, CPU placement, storage limits and RAM cap. A hardware tier passes when the native Banks and archives verify and replay through shutdown fits within the observed chain time. [Per-trial limits and counters](measurements/mainnet-2026-11-28.json)
 
 The archive-on checkpoint run averaged **3,642 signed transactions/s**, **7.77 finalized blocks/s** and **1.60 CPU cores** during replay through native shutdown. Peak process RSS was **88.35 GiB** over the complete run. The cgroup peaked at **126.09 GiB**, including file cache, with zero swap. The 2,048 archived roots occupied **6.45 GB** of Btrfs data extents. All archive manifests and decoded packs matched the original workload through Bank 475,078,475. The longest observed freeze-to-manifest delay was **416 ms**. [Verified run, limits and independent witness](measurements/mainnet-2026-11-28.json)
+
+| Same 2,048 checkpoint successors | Archive off | Archive on |
+| --- | ---: | ---: |
+| Replay through process exit | 130.83 s | 263.55 s |
+| Signed transactions/s | 7,338 | 3,642 |
+| CPU used during replay and shutdown | 237.82 CPU-s | 423.78 CPU-s |
+| Whole-run peak process RSS | 92.20 GiB | 88.35 GiB |
+| Whole-run peak cgroup, including file cache | 111.59 GiB | 126.09 GiB |
+| New archive file extents | 0 GB | 6.45 GB |
+
+Archive capture added **132.73 seconds** of wall time and **185.97 CPU-seconds** for the same rooted history. The primary NVMe received an additional **7.95 GB** of writes during replay. The archive-on run still finished **177.45 seconds** inside the chain’s 441-second window. These are single observations for each condition. The peak RSS and total memory charged to the cgroup moved in opposite directions. [Matched trial evidence](measurements/mainnet-2026-11-28.json)
 
 During a **301.70-second** interval of checkpoint index reconstruction, the job read **121.48 GB** from the primary NVMe at **383.99 MiB/s** under a **384 MiB/s** read cap. It added **956,000 compact entries/s** on average while using **0.77 CPU core**. The physical drive reported **8.38% busy time**. A separate startup trial can isolate how much time the read cap adds while the matched archive-on/off pair keeps identical limits. [Cgroup, device and hardware-counter samples](measurements/mainnet-2026-11-28.json)
 

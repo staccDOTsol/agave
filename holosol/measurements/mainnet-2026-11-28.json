@@ -1534,6 +1534,100 @@
           "resident_pages": 0
         }
       ],
+      "status": "pass",
+      "native_phase_report": {
+        "from_bank": 475076427,
+        "to_bank": 475078475,
+        "count": 2048,
+        "original_replay_fields_sha256": "d32bd0c3b1b0b6fe13ff3903cf8187b1b3cd53480b0ca34a098441ed8b526550",
+        "original_source_sha256": "ca947bd4635578359c08ef072e778bd332dd880f4080d0b76f67363b1c2cbae9",
+        "checked_per_bank": [
+          "frozen bank hash",
+          "blockhash",
+          "capitalization",
+          "signature count",
+          "AccountsLtHash checksum"
+        ],
+        "root_manifests": 0,
+        "start_to_replay_s": 1312.2436728477478,
+        "native_replay_plus_shutdown_s": 130.82507300376892,
+        "first_freeze_to_last_freeze_s": 114.58732795715332,
+        "final_native_freeze_to_shutdown_s": 15.667216062545776
+      },
+      "native_counters": {
+        "cpu_seconds": 1282.673926,
+        "mean_cpu_cores": 0.8888511855028518,
+        "accounted_memory_peak_since_unit_start": 119822848000,
+        "sampled_component_peaks_bytes": {
+          "anon": 97265971200,
+          "file": 21166174208,
+          "kernel": 1143369728,
+          "shmem": 1813938176,
+          "file_dirty": 297738240,
+          "file_writeback": 4096
+        },
+        "memory_event_deltas": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0
+        },
+        "swap_peak_since_unit_start": 0,
+        "observed_process_VmHWM_peak_kib": 96678912
+      },
+      "verification": {
+        "archive_on": false,
+        "base": 475076427,
+        "halt": 475078475,
+        "roots": 2048,
+        "matched_2048_roots_conservative_seconds": 130.82507300376892,
+        "meets_historical_rate": true,
+        "last_root_bank_hash": "7LsQBfZxw8rwjsuXEewiVPMjRwfy3pjSy3crQw46hKHY",
+        "last_root_blockhash": "HR1iLWmcUHrKmfjQhKSyGBYZhjHZkfF6VBGKrGHkCNZE",
+        "last_root_lt_hash": "ANRn4PiGKQG29m4V4X497Ma1SgdeXpEB3gMB1uFFTp8g"
+      },
+      "workload": {
+        "changed_accounts": 3019509,
+        "transactions": 959969,
+        "failed_transactions": 468516,
+        "pack_bytes": 15634875397
+      },
+      "matched_chain_seconds": 441,
+      "signed_transactions_per_second": 7337.805956908156,
+      "archive_btrfs_extent_bytes": 0,
+      "steady_and_shutdown_mean_cgroup_cores": 1.8097337926288852
+    },
+    {
+      "trial": "bootstrap-read-r192g-c8-1",
+      "started_utc": "2026-11-29T00:23:17.473615+00:00",
+      "mode": "bootstrap-read",
+      "accounts_index": "compact",
+      "cpu_quota": "800000 100000",
+      "cpu_set": "0-7",
+      "memory_high": 197568495616,
+      "memory_max": 206158430208,
+      "swap_max": 0,
+      "archive_codec": "e8-lz4",
+      "capture_snapshot_accounts": false,
+      "input_residency": [
+        {
+          "storage_format": "appendvec",
+          "sampled_pages": 1024,
+          "resident_pages": 0
+        },
+        {
+          "storage_format": "data",
+          "sampled_pages": 1024,
+          "resident_pages": 0
+        },
+        {
+          "storage_format": "meta",
+          "sampled_pages": 1024,
+          "resident_pages": 0
+        }
+      ],
       "status": "running"
     }
   ],
@@ -1569,5 +1663,38 @@
       "method": "Unscaled user and kernel hardware counters restricted to the replay cgroup and assigned CPU IDs. Uses only fully enclosed 2-second PMU samples."
     },
     "method": "First resource sample at least 20 seconds after native checkpoint index progress through the first sample at least 300 seconds later. Native index counters are sampled at their own timestamps. Physical device busy includes other host I/O."
+  },
+  "matched_checkpoint_archive_overhead": {
+    "first_bank": 475076427,
+    "last_bank": 475078475,
+    "successors": 2048,
+    "transactions": 959969,
+    "reference_mainnet_seconds": 441,
+    "scope": "One native run per condition from distinct writable checkpoint copies. Same original Bank witness, effective limits and storage. Cgroup peak includes file cache. Whole-run peak RSS is sampled per-process Linux VmHWM. Successor CPU is sampled cgroup CPU time through shutdown.",
+    "conditions": [
+      {
+        "archive": false,
+        "replay_to_exit_s": 130.82507300376892,
+        "boot_s": 1312.2436728477478,
+        "cpu_seconds_replay_and_shutdown": 237.815411,
+        "peak_process_RSS_KiB": 96678912,
+        "peak_cgroup_bytes": 119822848000,
+        "archive_file_extent_bytes": 0
+      },
+      {
+        "archive": true,
+        "replay_to_exit_s": 263.55315923690796,
+        "boot_s": 1312.5351734161377,
+        "cpu_seconds_replay_and_shutdown": 423.781863,
+        "peak_process_RSS_KiB": 92642848,
+        "peak_cgroup_bytes": 135385677824,
+        "archive_file_extent_bytes": 6446047984
+      }
+    ],
+    "extra_wall_s": 132.72808623313904,
+    "extra_cpu_s": 185.96645199999998,
+    "additional_cgroup_peak_bytes": 15562829824,
+    "additional_primary_write_bytes": 7948922880,
+    "additional_secondary_write_bytes": 80773120
   }
 }
