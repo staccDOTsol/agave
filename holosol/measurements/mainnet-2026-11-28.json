@@ -5772,7 +5772,14 @@
           "max_physical_nvme2n1_busy_percent": 44.268018236303185
         }
       ],
-      "selected_extraction_MiB_s": 768
+      "selected_extraction_MiB_s": 768,
+      "controller_rollback": {
+        "utc": "2026-11-29T03:13:58.871388+00:00",
+        "restored_launch_write_limit_MiB_s": 128,
+        "observed_concurrent_offline_storage_slots_per_s": 23.8,
+        "initial_concurrent_offline_storage_slots_per_s": 69.5,
+        "cause_of_slowdown": "Unresolved. The concurrent cold index was also resizing its file-backed row-offset tables."
+      }
     }
   },
   "full_base_latest_record_census": {
