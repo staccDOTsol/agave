@@ -15,6 +15,8 @@ The vote account was created on mainnet in slot 475,057,564 with 0% staking-rewa
 
 Under mainnet's Alpenglow rules, operators can distinguish three milestones. Matching an independent finalized slot with healthy RPC shows that the node has caught up. At an epoch boundary the Bank selects vote accounts with a registered BLS key, positive effective stake and enough available lamports to cover the ticket above rent. It burns the ticket from the selected vote account for the following epoch. A leader slot then depends on the stake-weighted schedule. For example, stake first becoming effective at the start of epoch 1101 can enter the snapshot for epoch 1102. Even a funded, admitted validator can receive zero slots in a given schedule. [Admission filter](../vote/src/vote_account.rs) · [Epoch transition](../runtime/src/bank.rs) · [Validator Admission Ticket](https://solana.com/upgrades/bls-pubkey-vat)
 
+At **00:53 UTC on 29 November**, the live Holosol node reported healthy RPC at finalized slot **475,162,537**. Mainnet reported **0 activated SOL** on its vote account in epoch **1099**, zero vote credits and no leader assignment for that epoch. The live measurements below cover following and archiving the chain. [Dated RPC readings](measurements/mainnet-2026-11-28.json)
+
 ### First mainnet archive
 
 On 28 November 2026, Holosol restored the mainnet bank at slot **475,056,179** on a 24-core Threadripper PRO 7965WX with 512 GB ECC memory and local NVMe storage. Geyser wrote **1,243,311,224 startup account records**. The raw record stream was 491,681,315,744 bytes. The resulting E8 file had a logical length of 2,121,335,989,920 bytes before filesystem compression. The base manifest records the bank’s blockhash, which matched finalized public RPC. [Snapshot block](https://explorer.solana.com/block/475056179)
@@ -115,7 +117,7 @@ A separate eight-core checkpoint rebuild sampled three primary NVMe read caps. R
 | 768 MiB/s | 18 s | 770 MiB/s | 649 | 1.55 | 16.0% |
 | 1,536 MiB/s | 18 s | 1,141 MiB/s | 952 | 4.30 | 24.7% |
 
-The offline job returned to its original 384 MiB/s read cap at 358,320 of 419,522 storage slots. From native launch to replay it took **19 min 35 s**, compared with **21 min 53 s** for the fixed-cap archive-on run. Only part of the scan ran under the higher caps. The diagnostic run then replayed and verified all **2,048 successor Banks and archives in 266.04 s** through shutdown. It kept the original write limits throughout. The live validator stayed within two slots of its sampled tip across all three windows. [Per-window CPU, I/O, live RPC and restoration measurements](measurements/mainnet-2026-11-28.json)
+The offline job returned to its original 384 MiB/s read cap at 358,320 of 419,522 storage slots. From native launch to replay it took **19 min 35 s**, compared with **21 min 53 s** for the fixed-cap archive-on run. Only part of the scan ran under the higher caps. The diagnostic run replayed the **2,048 successor Banks in 266.04 s** through shutdown. Independent checks verified every Bank and archive. It kept the original write limits throughout. The live validator stayed within two slots of its sampled tip across all three windows. [Per-window CPU, I/O, live RPC and restoration measurements](measurements/mainnet-2026-11-28.json)
 
 ### Archive encoding comparisons
 

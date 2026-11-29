@@ -1881,5 +1881,28 @@
       "same_workload_as": "warm-r192g-c8-1",
       "profile_note": "Two 40-second, 37-Hz instruction-pointer profiles sampled the diagnostic replay cgroup on its assigned CPUs after the original I/O limits were restored. The original matched archive-on/off pair had no instruction-pointer sampling."
     }
+  },
+  "live_consensus_status": {
+    "timestamp": "2026-11-29T00:53:35.875950+00:00",
+    "commitment": "finalized",
+    "slot": 475162537,
+    "epoch": 1099,
+    "rpc_health": "ok",
+    "validator_identity": "EimgziyPcdpPeQArPdAf1FBLh8G4Mtw8payWdEaXn7cv",
+    "vote_account": "MJnfCZPZFDjKVMDSiNAug4gdeURDM1CpJQtFyL23NL9",
+    "vote_account_category": "delinquent",
+    "activated_lamports_reported_by_getVoteAccounts": 0,
+    "last_vote_slot": 0,
+    "epoch_credits": [],
+    "leader_schedule": {
+      "error": "Node EimgziyPcdpPeQArPdAf1FBLh8G4Mtw8payWdEaXn7cv was not in the leader schedule for specified epoch"
+    },
+    "source_methods": [
+      "getIdentity",
+      "getHealth",
+      "getEpochInfo",
+      "getVoteAccounts",
+      "getLeaderSchedule"
+    ]
   }
 }
