@@ -91,6 +91,7 @@ The startup pack’s application-visible file length was 795.74 GB. Btrfs extent
 | Stock full and incremental snapshots at 475,074,379 | Resident compact index, full account base and successor archive | 8 cores / 192 GiB | **Verified.** Restored in 59 min 22 s. Replayed 2,048 successors in 292 s against 439 s on chain. |
 | Native checkpoint at 475,076,427 | Resident compact index, successor archive | 8 cores / 192 GiB | **Verified.** Index rebuild and startup took 21 min 53 s. Replayed 959,969 signed transactions in **263.55 s** against 441 s on chain. |
 | Same native checkpoint | Resident compact index, archive off | 8 cores / 192 GiB | **Verified.** Index rebuild and startup took 21 min 52 s. The same 959,969 signed transactions took **130.83 s** through shutdown. |
+| Native checkpoint at 475,076,427 | Resident compact index, successor archive | **8 cores / 96 GiB** | **Verified.** Rebuilt in 8 min 07 s. Replayed and archived the same 959,969 signed transactions in **347.29 s**, against 441 s on chain. |
 
 Each checkpoint trial opens its own writable copy of the same retained state. For the first run, Linux reported **zero resident pages among 3,072 sampled**, spread evenly across the three account file formats. A checkpoint avoids unpacking the network snapshots. Agave still rebuilds its account index from the retained files. The archive-on/off pair uses the same 959,969 signed transactions, CPU placement, storage limits and RAM cap. A hardware tier passes when the native Banks and archives verify and replay through shutdown fits within the observed chain time. [Per-trial limits and counters](measurements/mainnet-2026-11-28.json)
 
@@ -118,6 +119,8 @@ A separate eight-core checkpoint rebuild sampled three primary NVMe read caps. R
 | 1,536 MiB/s | 18 s | 1,141 MiB/s | 952 | 4.30 | 24.7% |
 
 The offline job returned to its original 384 MiB/s read cap at 358,320 of 419,522 storage slots. From native launch to replay it took **19 min 35 s**, compared with **21 min 53 s** for the fixed-cap archive-on run. Only part of the scan ran under the higher caps. The diagnostic run replayed the **2,048 successor Banks in 266.04 s** through shutdown. Independent checks verified every Bank and archive. It kept the original write limits throughout. The live validator stayed within two slots of its sampled tip across all three windows. [Per-window CPU, I/O, live RPC and restoration measurements](measurements/mainnet-2026-11-28.json)
+
+On the **96 GiB** trial, Linux enforced an **88 GiB soft memory limit**, a **96 GiB hard limit** and zero swap. Startup scanned the full checkpoint index in a fresh clone. The read limit returned to 384 MiB/s before replay. The 2,048 successors used **1.40 cores on average** through shutdown and finished **93.71 s** ahead of their recorded chain time. Process RSS peaked at **87.17 GiB**, and the cgroup peaked at **88.39 GiB** including file cache. Native cgroup CPU demand reached **1.70 cores at p95** across approximately two-second replay samples. Independent checks verified all Bank witnesses and decoded successor packs. The original startup archive was already present for this run. A full stock-snapshot startup with complete base capture has been verified at 192 GiB. [96 GiB results and pressure counters](measurements/mainnet-2026-11-28.json)
 
 ### Archive encoding comparisons
 

@@ -1682,6 +1682,262 @@
         "last_root_blockhash": "HR1iLWmcUHrKmfjQhKSyGBYZhjHZkfF6VBGKrGHkCNZE",
         "last_root_lt_hash": "ANRn4PiGKQG29m4V4X497Ma1SgdeXpEB3gMB1uFFTp8g"
       }
+    },
+    {
+      "trial": "warm-r96g-c8-1",
+      "started_utc": "2026-11-29T00:48:40.697963+00:00",
+      "mode": "warm",
+      "accounts_index": "compact",
+      "cpu_quota": "800000 100000",
+      "cpu_set": "0-7",
+      "memory_high": 94489280512,
+      "memory_max": 103079215104,
+      "swap_max": 0,
+      "archive_codec": "e8-lz4",
+      "capture_snapshot_accounts": false,
+      "input_residency": [
+        {
+          "storage_format": "appendvec",
+          "sampled_pages": 1024,
+          "resident_pages": 0
+        },
+        {
+          "storage_format": "data",
+          "sampled_pages": 1024,
+          "resident_pages": 0
+        },
+        {
+          "storage_format": "meta",
+          "sampled_pages": 1024,
+          "resident_pages": 0
+        }
+      ],
+      "status": "pass",
+      "native_phase_report": {
+        "from_bank": 475076427,
+        "to_bank": 475078475,
+        "count": 2048,
+        "original_replay_fields_sha256": "d32bd0c3b1b0b6fe13ff3903cf8187b1b3cd53480b0ca34a098441ed8b526550",
+        "original_source_sha256": "ca947bd4635578359c08ef072e778bd332dd880f4080d0b76f67363b1c2cbae9",
+        "checked_per_bank": [
+          "frozen bank hash",
+          "blockhash",
+          "capitalization",
+          "signature count",
+          "AccountsLtHash checksum"
+        ],
+        "root_manifests": 2048,
+        "start_to_replay_s": 487.037549495697,
+        "native_replay_plus_shutdown_s": 347.28752613067627,
+        "first_freeze_to_last_freeze_s": 330.90131092071533,
+        "final_native_freeze_to_shutdown_s": 15.767444133758545
+      },
+      "native_counters": {
+        "cpu_seconds": 1522.938571,
+        "mean_cpu_cores": 1.8253401927176638,
+        "accounted_memory_peak_since_unit_start": 94904217600,
+        "sampled_component_peaks_bytes": {
+          "anon": 92078178304,
+          "file": 11876347904,
+          "kernel": 1133613056,
+          "shmem": 1845071872,
+          "file_dirty": 73613312,
+          "file_writeback": 1142784
+        },
+        "memory_event_deltas": {
+          "high": 191407,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0
+        },
+        "swap_peak_since_unit_start": 0,
+        "observed_process_VmHWM_peak_kib": 91408284
+      },
+      "verification": {
+        "archive_on": true,
+        "base": 475076427,
+        "halt": 475078475,
+        "roots": 2048,
+        "matched_2048_roots_conservative_seconds": 347.28752613067627,
+        "meets_historical_rate": true,
+        "last_root_bank_hash": "7LsQBfZxw8rwjsuXEewiVPMjRwfy3pjSy3crQw46hKHY",
+        "last_root_blockhash": "HR1iLWmcUHrKmfjQhKSyGBYZhjHZkfF6VBGKrGHkCNZE",
+        "last_root_lt_hash": "ANRn4PiGKQG29m4V4X497Ma1SgdeXpEB3gMB1uFFTp8g"
+      },
+      "verified_native_details": {
+        "archive_root_files": 2048,
+        "transactions": 959969,
+        "changed_accounts": 3019509,
+        "warm_original_logical_bytes": 15634875397,
+        "warm_pretrial_digest": "98e2982e50093c1d964cd1c8e53b50667bafe1cc6b8e14f2bf89d802653cc193",
+        "warm_original_transactions": 959969,
+        "reference_wall_seconds": 441,
+        "last_root_bank_hash": "7LsQBfZxw8rwjsuXEewiVPMjRwfy3pjSy3crQw46hKHY",
+        "native_memory_events": {
+          "low": 0,
+          "high": 191407,
+          "max": 0,
+          "oom": 0,
+          "oom_kill": 0,
+          "oom_group_kill": 0
+        },
+        "bootstrap_to_replay_seconds": 487.037549495697,
+        "matched_2048_roots_conservative_seconds": 347.28752613067627,
+        "native_swap_peak": 0,
+        "kind": "warm",
+        "accounts_index": "compact",
+        "archive_retained_bytes": 6495466224,
+        "native_phase_usage": {
+          "boot": {
+            "cpu_seconds": 1037.567798,
+            "mean_cpu_cores": 2.1330617789838073,
+            "observed_process_VmHWM_peak_kib": 81016484,
+            "accounted_memory_peak_since_unit_start": 94490300416,
+            "sampled_component_peaks_bytes": {
+              "anon": 86185316352,
+              "file": 11876347904,
+              "kernel": 1058525184,
+              "shmem": 0,
+              "file_dirty": 217088,
+              "file_writeback": 4096
+            },
+            "memory_event_deltas": {
+              "high": 2780,
+              "low": 0,
+              "max": 0,
+              "oom": 0,
+              "oom_group_kill": 0,
+              "oom_kill": 0
+            }
+          },
+          "steady_and_drain": {
+            "cpu_seconds": 485.370773,
+            "mean_cpu_cores": 1.3951062457871233,
+            "observed_process_VmHWM_peak_kib": 91408284,
+            "accounted_memory_peak_since_unit_start": 94904217600,
+            "sampled_component_peaks_bytes": {
+              "anon": 92078178304,
+              "file": 7214071808,
+              "kernel": 1133613056,
+              "shmem": 1845071872,
+              "file_dirty": 73613312,
+              "file_writeback": 1142784
+            },
+            "memory_event_deltas": {
+              "high": 188627,
+              "low": 0,
+              "max": 0,
+              "oom": 0,
+              "oom_group_kill": 0,
+              "oom_kill": 0
+            }
+          },
+          "all_native": {
+            "cpu_seconds": 1522.938571,
+            "mean_cpu_cores": 1.8253401927176638,
+            "observed_process_VmHWM_peak_kib": 91408284,
+            "accounted_memory_peak_since_unit_start": 94904217600,
+            "sampled_component_peaks_bytes": {
+              "anon": 92078178304,
+              "file": 11876347904,
+              "kernel": 1133613056,
+              "shmem": 1845071872,
+              "file_dirty": 73613312,
+              "file_writeback": 1142784
+            },
+            "memory_event_deltas": {
+              "high": 191407,
+              "low": 0,
+              "max": 0,
+              "oom": 0,
+              "oom_group_kill": 0,
+              "oom_kill": 0
+            }
+          }
+        },
+        "boot_read_policy": {
+          "policy": "checkpoint-primary-1536-to-384-at-85-v1",
+          "state": "restored",
+          "storage_slots_at_raise": 691,
+          "storage_slots_at_restoration": 358211,
+          "total_storage_slots": 419522,
+          "restored_before_replay": true,
+          "peak_observed_live": {
+            "lag": 2,
+            "rpc_ms": 12.775918999977876,
+            "full_psi": 0.51
+          },
+          "reason": "native scan reached 85 percent"
+        }
+      },
+      "interval_demand": {
+        "method": "Complete in-phase intervals between native cgroup resource samples. CPU in core equivalents, primary NVMe I/O in MiB/s, memory pressure as percent of wall time when all non-idle tasks in the cgroup were stalled for memory. p95 is nearest rank across intervals.",
+        "checkpoint_boot": {
+          "live_health_samples": 48,
+          "samples": 236,
+          "coverage_s": 484.4485767119986,
+          "median_sample_interval_s": 2.001287418002903,
+          "all_sampled_live_health_ok": true,
+          "live_finalized_slot_advance": 2248,
+          "measures": {
+            "cores": {
+              "time_weighted_mean": 2.140441080532785,
+              "p95": 3.2139965715990386,
+              "peak": 6.454271702098076
+            },
+            "primary_read_MiB_s": {
+              "time_weighted_mean": 1035.8097569524177,
+              "p95": 1544.7546789432586,
+              "peak": 1561.7229538100808
+            },
+            "primary_write_MiB_s": {
+              "time_weighted_mean": 0.6442327860022591,
+              "p95": 0.003903833948394108,
+              "peak": 155.6476656571476
+            },
+            "full_mem_stall_pct": {
+              "time_weighted_mean": 0.06370996114691561,
+              "p95": 0.0,
+              "peak": 5.356068799746527
+            }
+          }
+        },
+        "replay_through_shutdown": {
+          "live_health_samples": 33,
+          "samples": 167,
+          "coverage_s": 345.1894586589988,
+          "median_sample_interval_s": 2.001524364000943,
+          "all_sampled_live_health_ok": true,
+          "live_finalized_slot_advance": 1563,
+          "measures": {
+            "cores": {
+              "time_weighted_mean": 1.395220482314241,
+              "p95": 1.700822419478641,
+              "peak": 2.487315638936584
+            },
+            "primary_read_MiB_s": {
+              "time_weighted_mean": 70.52936170785736,
+              "p95": 251.54232218013502,
+              "peak": 330.529507905921
+            },
+            "primary_write_MiB_s": {
+              "time_weighted_mean": 27.886225979771986,
+              "p95": 47.90522293217249,
+              "peak": 62.514238952403026
+            },
+            "full_mem_stall_pct": {
+              "time_weighted_mean": 2.93576114385665,
+              "p95": 11.4820717954046,
+              "peak": 15.035056125621635
+            }
+          }
+        }
+      },
+      "matched_chain_seconds": 441,
+      "signed_transactions_per_second": 2764.1908440984025,
+      "archive_btrfs_extent_bytes": 6495466224
     }
   ],
   "compact_checkpoint_bootstrap_sample": {
@@ -1879,7 +2135,122 @@
       "verified_successors": 2048,
       "archive": "e8-lz4",
       "same_workload_as": "warm-r192g-c8-1",
-      "profile_note": "Two 40-second, 37-Hz instruction-pointer profiles sampled the diagnostic replay cgroup on its assigned CPUs after the original I/O limits were restored. The original matched archive-on/off pair had no instruction-pointer sampling."
+      "profile_note": "Two 40-second, 37-Hz instruction-pointer profiles sampled the diagnostic replay cgroup on its assigned CPUs after the original I/O limits were restored. The original matched archive-on/off pair had no instruction-pointer sampling.",
+      "successor_cpu_profiles": {
+        "user": {
+          "capture_window_s": 40,
+          "sampling_frequency_Hz": 37,
+          "event": "cycles:u",
+          "record_cgroup": "offline native diagnostic replay only",
+          "sample_count": 2359,
+          "lost_samples": 0,
+          "shared_objects": [
+            {
+              "percent": 59.02,
+              "samples": 1411,
+              "object": "agave-ledger-tool"
+            },
+            {
+              "percent": 20.31,
+              "samples": 476,
+              "object": "libholosol_geyser.so"
+            },
+            {
+              "percent": 10.24,
+              "samples": 233,
+              "object": "libc.so.6"
+            },
+            {
+              "percent": 8.14,
+              "samples": 185,
+              "object": "[JIT] tid 498554"
+            },
+            {
+              "percent": 1.27,
+              "samples": 30,
+              "object": "[vdso]"
+            },
+            {
+              "percent": 1.03,
+              "samples": 24,
+              "object": "[unknown]"
+            }
+          ],
+          "top_archive_functions": [
+            {
+              "percent": 5.19,
+              "samples": 124,
+              "dso": "libholosol_geyser.so",
+              "symbol": "_blake3_compress_in_place_avx512"
+            },
+            {
+              "percent": 4.74,
+              "samples": 109,
+              "dso": "libholosol_geyser.so",
+              "symbol": "_blake3_hash_many_avx512"
+            },
+            {
+              "percent": 3.49,
+              "samples": 80,
+              "dso": "libholosol_geyser.so",
+              "symbol": "_blake3_xof_many_avx512"
+            },
+            {
+              "percent": 2.15,
+              "samples": 51,
+              "dso": "libholosol_geyser.so",
+              "symbol": "LZ4_compress_fast_extState"
+            },
+            {
+              "percent": 1.83,
+              "samples": 44,
+              "dso": "libholosol_geyser.so",
+              "symbol": "holosol::file::append_ring"
+            }
+          ]
+        },
+        "kernel": {
+          "capture_window_s": 40,
+          "sampling_frequency_Hz": 37,
+          "event": "cycles:k",
+          "record_cgroup": "offline native diagnostic replay only",
+          "sample_count": 2182,
+          "lost_samples": 0,
+          "shared_objects": [],
+          "top_kernel_sample_symbols": [
+            {
+              "percent": 2.63,
+              "samples": 52,
+              "dso": "[kernel.kallsyms]",
+              "symbol": "clear_page_erms"
+            },
+            {
+              "percent": 2.39,
+              "samples": 55,
+              "dso": "[kernel.kallsyms]",
+              "symbol": "_raw_spin_lock"
+            },
+            {
+              "percent": 1.72,
+              "samples": 33,
+              "dso": "[kernel.kallsyms]",
+              "symbol": "copy_page_from_iter_atomic"
+            },
+            {
+              "percent": 1.67,
+              "samples": 39,
+              "dso": "[kernel.kallsyms]",
+              "symbol": "__fdget_pos"
+            },
+            {
+              "percent": 1.38,
+              "samples": 29,
+              "dso": "[kernel.kallsyms]",
+              "symbol": "_copy_to_iter"
+            }
+          ]
+        }
+      }
     }
   },
   "live_consensus_status": {

@@ -4,13 +4,14 @@ This fork builds a Solana validator with a relational E8 archive and cumulative 
 
 ## Mainnet measurements
 
-**Compact-index full Bank replay · 2,895 signed transactions/s · 1.50× mainnet pace**
+**Eight cores and 96 GiB replayed 2,048 mainnet Banks with the compact index and archive on.** The run processed **959,969 signed transactions in 347.29 s** of replay through shutdown against **441 s** on chain, or **2,764 transactions/s** at **1.27× mainnet pace**.
 
-| CPU and RAM limit | Peak process RSS | Restored Bank | 2,048 successor blocks |
-| --- | ---: | ---: | ---: |
-| **8 cores · 192 GiB · zero swap** | **87.95 GiB** | **59 min 22 s** | **292 s** for **439 s** of chain time |
+| Mainnet starting state | Hard CPU / RAM limit | Startup | 2,048 successor Banks | Whole-run peak process RSS |
+| --- | --- | ---: | ---: | ---: |
+| Stock snapshots, capture all startup accounts | 8 cores / 192 GiB | 59 min 22 s to restored Bank | 291.92 s / 439 s on chain | 87.95 GiB |
+| Native checkpoint, retain existing account base | **8 cores / 96 GiB** | **8 min 07 s** | **347.29 s / 441 s on chain** | **87.17 GiB** |
 
-Holosol restored mainnet Bank **475,074,379**, archived **1.244 billion startup records**, and replayed **845,229 signed transactions** through Bank **475,076,427**. All 2,048 Bank hashes and archive manifests matched the originals. Replay timing includes archive writes, checkpoint creation and shutdown. The compact index occupied **73.70 GiB** and rules out a **64 GiB zero-swap** box for this build. A second archive-on run from a checkpoint processed **959,969 signed transactions in 263.55 s** against **441 s** on mainnet, or **3,642 transactions/s**. All 2,048 successor Banks and archives verified. This was an offline replay on a host also running the live validator. [Hardware trials](holosol/README.md#full-bank-hardware-trials) · [Full measurements](holosol/measurements/mainnet-2026-11-28.json) · [Replay commands](holosol/geyser/README.md#recovering-archived-roots-from-a-retained-ledger)
+Both offline runs used zero swap on the Frankfurt host. The stock restore archived **1.244 billion records**. The 96 GiB run rebuilt the full resident index from checkpoint files and archived every successor. Independent checks matched every Bank and archive manifest to the original history. Peak memory charged to the 96 GiB cgroup, including file cache, was **88.39 GiB**. The original snapshots, checkpoint AccountsDB, startup archive and first 2,048 archived successors together used **1.017 TB** before the native ledger, operating system and free space. The live validator runs on a 512 GiB host. [Hardware trials](holosol/README.md#full-bank-hardware-trials) · [Measured counters](holosol/measurements/mainnet-2026-11-28.json) · [Replay commands](holosol/geyser/README.md#recovering-archived-roots-from-a-retained-ledger)
 
 **Checkpoint startup I/O.** During a native index rebuild, raising the primary read cap from 384 to 1,536 MiB/s increased the observed scan from **330 to 952 storage slots/s**. The faster 18-second window read **1,141 MiB/s** and used **4.30 CPU cores**. With the higher caps applied to part of the scan, complete checkpoint startup took **19 min 35 s**, down from **21 min 53 s**. [Checkpoint read measurements](holosol/README.md#full-bank-hardware-trials)
 
