@@ -6111,6 +6111,14 @@
       },
       "follower_swap_peak_bytes": 0,
       "scope": "Stopped by the shared-production lag guard during snapshot extraction. Resource attribution across the concurrent workloads remains open."
+    },
+    "second_attempt_restore": {
+      "load_utc": "2026-11-29T04:02:26.296605129Z",
+      "verified_existing_full": "snapshot-475187621-F4uduhr3LFwR1zmd8g8gQZj3goPV9K7rjrhdnXaoLCGf.tar.zst",
+      "trusted_new_incremental": "incremental-snapshot-475187621-475215633-9FsiMgorUnzPkZrZvkhLZ2d1CdLzGUkVdKqa8neTEBLF.tar.zst",
+      "new_incremental_bytes": 336929781,
+      "initial_native_storage_slots_rebuilt": 1472,
+      "initial_progress_utc": "2026-11-29T04:02:54.961361699Z"
     }
   },
   "full_base_latest_record_census": {
@@ -6452,5 +6460,89 @@
       "fixture_original_account_locations_checked": 300000,
       "executable_sha256": "f815a92fd5d245ac086390f3f0569501f95894fe63497d181b3ae05a0e0a82af"
     }
+  },
+  "sealed_vs_plain_same_roots": {
+    "scope": "Two disjoint 64-root intervals. Fsynced files on one Btrfs mount with compress=zstd:1. Count physical data extents. Plain is one full account/transaction stream per root with its two original manifests. The sealed volume retains reversible deltas, embedded manifests and repairable E8-LZ4 pages, plus its descriptor. The sealed pack was independently reencoded byte for byte.",
+    "measurements": [
+      {
+        "checked_utc": "2026-11-28T21:21:15.536262+00:00",
+        "range": [
+          475089180,
+          475089243
+        ],
+        "root_count": 64,
+        "transactions": 19864,
+        "account_changes": 87645,
+        "verified_cold_logical_blake3": "3pMqq2HKR1HvfP3qNMgXMJzrr3RXkEcxDXUAsWLdhniE",
+        "native_logical_bytes": 431859223,
+        "disk_bytes": {
+          "plain-concat": 134025216,
+          "plain-per-slot": 78360576,
+          "plain-same-framing": 141479936,
+          "xor-without-e8": 115941376,
+          "native-e8lz4-same-framing-no-xor": 155967488,
+          "native-e8lz4-xor-reencoded": 63717376,
+          "sealed-with-descriptor": 63648317,
+          "sealed-data-alone": 63647744,
+          "original-with-manifests": 207236690,
+          "original-packs-only": 207069184,
+          "original-manifests-only": 167506,
+          "plain-concat-plus-original-manifests": 134192722,
+          "plain-per-slot-plus-original-manifests": 78528082
+        },
+        "relative": {
+          "plain-concat_relative_to_plain-per-slot": 0.7103653755684491,
+          "plain-same-framing_relative_to_plain-concat": 0.05562177195073503,
+          "xor-without-e8_relative_to_plain-same-framing": -0.18051011841000553,
+          "sealed-with-descriptor_relative_to_xor-without-e8": -0.45103017407694035,
+          "sealed-with-descriptor_relative_to_plain-per-slot-plus-original-manifests": -0.18948336214298467,
+          "sealed-with-descriptor_relative_to_plain-concat-plus-original-manifests": -0.5256947168863599,
+          "sealed-with-descriptor_relative_to_original-with-manifests": -0.692871387783698,
+          "sealed-data-alone_relative_to_native-e8lz4-same-framing-no-xor": -0.5919165922579968,
+          "native-e8lz4-xor-reencoded_relative_to_native-e8lz4-same-framing-no-xor": -0.5914701402384579
+        }
+      },
+      {
+        "checked_utc": "2026-11-28T21:21:15.682634+00:00",
+        "range": [
+          475099648,
+          475099711
+        ],
+        "root_count": 64,
+        "transactions": 19515,
+        "account_changes": 85258,
+        "verified_cold_logical_blake3": "DxAWM9RaCX9aV4Ze6fU6upiTKYBbWhvXxbUdWMdkQGC9",
+        "native_logical_bytes": 449610481,
+        "disk_bytes": {
+          "plain-concat": 145031168,
+          "plain-per-slot": 97873920,
+          "plain-same-framing": 140177408,
+          "xor-without-e8": 94257152,
+          "native-e8lz4-same-framing-no-xor": 171577344,
+          "native-e8lz4-xor-reencoded": 74358784,
+          "sealed-with-descriptor": 74207803,
+          "sealed-data-alone": 74207232,
+          "original-with-manifests": 225349349,
+          "original-packs-only": 225181696,
+          "original-manifests-only": 167653,
+          "plain-concat-plus-original-manifests": 145198821,
+          "plain-per-slot-plus-original-manifests": 98041573
+        },
+        "relative": {
+          "plain-concat_relative_to_plain-per-slot": 0.4818162795563925,
+          "plain-same-framing_relative_to_plain-concat": -0.03346701310438316,
+          "xor-without-e8_relative_to_plain-same-framing": -0.32758671069164014,
+          "sealed-with-descriptor_relative_to_xor-without-e8": -0.2127090472667793,
+          "sealed-with-descriptor_relative_to_plain-per-slot-plus-original-manifests": -0.24309860879119105,
+          "sealed-with-descriptor_relative_to_plain-concat-plus-original-manifests": -0.4889228267218506,
+          "sealed-with-descriptor_relative_to_original-with-manifests": -0.670698835699765,
+          "sealed-data-alone_relative_to_native-e8lz4-same-framing-no-xor": -0.5674998209553821,
+          "native-e8lz4-xor-reencoded_relative_to_native-e8lz4-same-framing-no-xor": -0.5666165341736494
+        }
+      }
+    ],
+    "total_plain_bytes": 176569655,
+    "total_sealed_bytes": 137856120,
+    "saved_fraction": 0.21925361410486988
   }
 }
