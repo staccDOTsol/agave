@@ -2081,6 +2081,57 @@
             "write_IOPS": 931.5151274125611
           }
         }
+      },
+      "primary_nvme_interval_operations": {
+        "device": "nvme3n1",
+        "source_resource_samples_sha256": "22c12d42a155a2f90b8e4d46e1cfc06185ecea542c9afe5fd949a884f556230e",
+        "method": "First differences of the replay cgroup io.stat rios and wios on the primary NVMe, divided by monotonic elapsed seconds. Uses only complete intervals within the native phase. p95 is nearest rank over intervals. Total IOPS combines reads and writes in the same interval. KiB per operation divides total bytes by total operations over the sampled phase.",
+        "phases": {
+          "checkpoint_boot": {
+            "in_phase_intervals": 236,
+            "sampled_seconds": 484.4485767119986,
+            "median_sample_seconds": 2.001287499000682,
+            "read_IOPS": {
+              "median": 13111.727328201865,
+              "p95": 13371.39271414796,
+              "peak": 47092.810894775146
+            },
+            "read_KiB_per_operation": 111.74338844682596,
+            "write_IOPS": {
+              "median": 0.0,
+              "p95": 0.9993814907888916,
+              "peak": 1436.8701402381125
+            },
+            "write_KiB_per_operation": 106.88561872909699,
+            "simultaneous_total_IOPS": {
+              "median": 13111.9771726979,
+              "p95": 13371.892392500507,
+              "peak": 47092.810894775146
+            }
+          },
+          "replay_through_shutdown": {
+            "in_phase_intervals": 167,
+            "sampled_seconds": 345.1894586589988,
+            "median_sample_seconds": 2.001524364000943,
+            "read_IOPS": {
+              "median": 2160.134633834408,
+              "p95": 13341.850234846705,
+              "peak": 15898.591782294636
+            },
+            "read_KiB_per_operation": 16.0392967755799,
+            "write_IOPS": {
+              "median": 836.4057479348661,
+              "p95": 1680.6654541510043,
+              "peak": 3582.845978180095
+            },
+            "write_KiB_per_operation": 30.471823692890773,
+            "simultaneous_total_IOPS": {
+              "median": 3102.7583207172306,
+              "p95": 14071.049551392063,
+              "peak": 16619.50646481518
+            }
+          }
+        }
       }
     },
     {
@@ -2388,6 +2439,57 @@
             "write_MiB_s": 48.78751077679732,
             "read_IOPS": 3874.02034621812,
             "write_IOPS": 5546.597773938199
+          }
+        }
+      },
+      "primary_nvme_interval_operations": {
+        "device": "nvme3n1",
+        "source_resource_samples_sha256": "5464dbb0f355b2b5aa1b7b1f5b99ec107d6e87d00663429422e1273d27310aa7",
+        "method": "First differences of the replay cgroup io.stat rios and wios on the primary NVMe, divided by monotonic elapsed seconds. Uses only complete intervals within the native phase. p95 is nearest rank over intervals. Total IOPS combines reads and writes in the same interval. KiB per operation divides total bytes by total operations over the sampled phase.",
+        "phases": {
+          "checkpoint_boot": {
+            "in_phase_intervals": 280,
+            "sampled_seconds": 566.7156121980006,
+            "median_sample_seconds": 2.0012523045006674,
+            "read_IOPS": {
+              "median": 16128.937673329701,
+              "p95": 56606.84313761117,
+              "peak": 67742.91882055016
+            },
+            "read_KiB_per_operation": 45.8316857517246,
+            "write_IOPS": {
+              "median": 0.0,
+              "p95": 9376.902687772026,
+              "peak": 18802.71961859503
+            },
+            "write_KiB_per_operation": 59.12103830391327,
+            "simultaneous_total_IOPS": {
+              "median": 17606.517531349222,
+              "p95": 58499.48650225737,
+              "peak": 74718.22589914044
+            }
+          },
+          "replay_through_shutdown": {
+            "in_phase_intervals": 159,
+            "sampled_seconds": 324.0869439070011,
+            "median_sample_seconds": 2.001456074001908,
+            "read_IOPS": {
+              "median": 2785.4522218751936,
+              "p95": 9299.555649729498,
+              "peak": 24844.949667396224
+            },
+            "read_KiB_per_operation": 5.691492528048666,
+            "write_IOPS": {
+              "median": 817.5126285462385,
+              "p95": 35311.15693548405,
+              "peak": 57254.21676431137
+            },
+            "write_KiB_per_operation": 8.994708235539532,
+            "simultaneous_total_IOPS": {
+              "median": 4327.693661254248,
+              "p95": 40003.789000601784,
+              "peak": 78182.83762875275
+            }
           }
         }
       }

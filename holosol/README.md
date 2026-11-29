@@ -153,6 +153,15 @@ The file-backed index changed the demand on the primary NVMe. During startup it 
 
 Linux cgroup device counters attribute these operations to the offline job. The sample nearest the start of descendant replay splits the phases, within 0.62 s for each run. Each throughput figure divides the full phase's byte count by its sampled duration. [Device counters, operation counts and elapsed times](measurements/mainnet-2026-11-28.json)
 
+The 64 GiB file-backed run issued smaller operations than the 96 GiB resident run during replay. At 64 GiB the average read was **5.7 KiB** and the average write **9.0 KiB**, versus **16.0 KiB** and **30.5 KiB** at 96 GiB. The following rates count reads and writes together in each complete, roughly two-second sample on the primary NVMe.
+
+| Configuration | Startup p95 IOPS | Startup peak IOPS | Replay and shutdown p95 IOPS | Replay and shutdown peak IOPS |
+| --- | ---: | ---: | ---: | ---: |
+| 96 GiB resident | 13,372 | 47,093 | 14,071 | 16,620 |
+| 64 GiB file-backed | 58,499 | 74,718 | 40,004 | 78,183 |
+
+These are demands the device served on the measured runs. A drive's advertised IOPS alone cannot predict replay speed for this mixture of read sizes, write sizes and filesystem syncs. [Interval counts, request sizes and separate read and write rates](measurements/mainnet-2026-11-28.json)
+
 Average throughput hides short periods of slower replay. For each group of 128 Banks, an observer recorded when **every archive manifest through the end of that group** had appeared. The 64 GiB file-backed run finished its slowest group in **23.47 s** against **28 s** on chain. The 96 GiB resident run took **36.57 s** for its slowest group against **28 s** on chain, then recovered over the full workload.
 
 | Eight-core checkpoint trial | Groups within their 128-Bank chain time | Time until all 2,048 manifests appeared | Time from there to native exit |
