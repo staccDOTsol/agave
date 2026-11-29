@@ -60,3 +60,11 @@ python3 holosol/geyser/tests/witnessed_replay.py --compact-archive --compact-ind
 ```
 
 The isolated native Bank fixture emitted 350 exact startup rows at slot 100, compared 36 original rooted archives byte for byte and recovered the withheld 215-byte signed transaction at slot 133. Capture enabled and disabled reached the same slot-137 Bank hash from checkpoint 135. The test uses loopback genesis and genuine signed transactions on that private chain. The mainnet fixture above uses real native account locations. [Native binary and witness report](native-smoke.json)
+
+## Sampling a running Linux process
+
+Use a dedicated index directory and pass its path with the native PID. The sampler reports total open descriptors, row mapping count, unique row inodes, mapped capacity, VmPTE, RssFile, RssAnon, and cgroup anonymous/file/kernel accounting. Routine samples only inspect process metadata. For an occasional physical cross-check, add `--physical --verify-fds` to stat one mapping per inode and compare its identity against each matching open descriptor. A resize or exit during sampling can produce a transient mismatch. Report peaks as observed over the sampling interval.
+
+```sh
+python3 holosol/measurements/compact-file-rows/proc_rows.py "$native_pid" "$case_index_directory"
+```
