@@ -5811,6 +5811,53 @@
         "initial_concurrent_offline_storage_slots_per_s": 69.5,
         "cause_of_slowdown": "Unresolved. The concurrent cold index was also resizing its file-backed row-offset tables."
       }
+    },
+    "first_attempt_stop": {
+      "end_utc": "2026-11-29T03:40:21.550411+00:00",
+      "guard_status": "production-or-budget-guard-stop",
+      "production_reference": [
+        {
+          "utc": "2026-11-29T03:39:47.199787+00:00",
+          "public_finalized": 475209293,
+          "production_finalized": 475209244,
+          "lag_slots": 49,
+          "production_health": "ok"
+        },
+        {
+          "utc": "2026-11-29T03:40:03.541106+00:00",
+          "public_finalized": 475209373,
+          "production_finalized": 475209259,
+          "lag_slots": 114,
+          "production_health": "ok"
+        },
+        {
+          "utc": "2026-11-29T03:40:18.724999+00:00",
+          "public_finalized": 475209446,
+          "production_finalized": 475209259,
+          "lag_slots": 187,
+          "production_health": {
+            "code": -32005,
+            "message": "Node is behind by 187 slots",
+            "data": {
+              "numSlotsBehind": 187
+            }
+          }
+        }
+      ],
+      "follower_last_reported_rebuilt_storage_slots": 381554,
+      "follower_measured_query_count": 0,
+      "follower_measured_tip_intervals": 0,
+      "follower_last_memory_peak_bytes": 33826758656,
+      "follower_last_memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0
+      },
+      "follower_swap_peak_bytes": 0,
+      "scope": "Stopped by the shared-production lag guard during snapshot extraction. Resource attribution across the concurrent workloads remains open."
     }
   },
   "full_base_latest_record_census": {
