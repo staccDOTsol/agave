@@ -5484,6 +5484,16 @@
       "ignored": 3,
       "open_file_limit": 1000000,
       "test_binary_sha256": "e5d6a6e7736845d23228a350f7519c5afbf669f6d6ebfb5b88cad0155c175584"
+    },
+    "combined_native_validation": {
+      "source": "2645b10995",
+      "scope": "Integrated shared secondary indexes, saved-count initialization and sequential growth of file-backed primary rows. Linux release, debug assertions enabled for solana-accounts-db.",
+      "package_tests_passed": 800,
+      "package_tests_failed": 0,
+      "package_tests_ignored": 4,
+      "explicit_native_locator_fixture_passed": true,
+      "fixture_original_account_locations_checked": 300000,
+      "executable_sha256": "f815a92fd5d245ac086390f3f0569501f95894fe63497d181b3ae05a0e0a82af"
     }
   }
 }

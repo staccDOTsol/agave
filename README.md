@@ -14,6 +14,8 @@ This fork builds a Solana validator with a relational E8 archive and cumulative 
 
 **Historical RPC on eight cores / 64 GiB is under test.** A separate nonvoting mainnet node began restoring slot **475,197,425** at **02:57 UTC on 29 November**, with transaction-history recording and one archive writer. Its sustained tip lag and historical query rate are pending. It runs without secondary account indexes. [RPC trial configuration](holosol/README.md#archive-capture-and-historical-rpc)
 
+**Archive reader.** With four original mainnet root packs cached, **2,944 signed-transaction lookups** took **21.11 ms median / 24.40 ms p95** on one core. Each new reader process verified the entire pack and peaked at **4.125 MiB RSS**. [Native file lookup measurements](holosol/measurements/native-wire-lookup/README.md)
+
 **Optional RPC indexes.** Sharing keys reduced the measured heap across all three indexes by **18.0%** on 15,661 real accounts. The full-snapshot program-ID index alone now has a **101.44 GiB** lower bound before Bank memory or either token index. Anza recommends 16 cores / 32 threads and 512 GB RAM with all account indexes. [Index measurements and hardware guidance](holosol/README.md#ram-for-an-all-index-rpc)
 
 The separate **64 GiB cold start** finished extracting both stock snapshots on 29 November at 01:58 UTC. The 126.70 GB full snapshot took **20 min 42 s** and the 418.82 MB incremental took **13.5 s**. Account-index construction and full startup archive capture followed. [Cold-start phase measurements](holosol/README.md#full-bank-hardware-trials)
