@@ -128,9 +128,17 @@ pub(super) struct CompactBin<V> {
 
 impl<V: Copy> Default for CompactBin<V> {
     fn default() -> Self {
+        Self::with_initial_capacity(0)
+    }
+}
+
+impl<V: Copy> CompactBin<V> {
+    pub(super) fn with_initial_capacity(accounts: usize) -> Self {
+        // A new bin uses narrow offsets until an actual row needs a wide one.
+        let capacity = accounts.min((u32::MAX as usize).saturating_add(1));
         Self {
             rows: Rows::Resident(Vec::new()),
-            offsets: RowOffsets::Narrow(HashTable::new()),
+            offsets: RowOffsets::Narrow(HashTable::with_capacity(capacity)),
             hasher: RandomState::default(),
         }
     }
@@ -239,7 +247,7 @@ use {
 };
 
 impl<V: DiskIndexValue> CompactBin<(Slot, V)> {
-    pub(super) fn file(directory: Arc<PathBuf>) -> Self {
+    pub(super) fn file(directory: Arc<PathBuf>, initial_capacity: usize) -> Self {
         assert!(
             V::COMPACT_FILE_CODEC.is_some(),
             "unsupported compact-file locator type"
@@ -260,7 +268,7 @@ impl<V: DiskIndexValue> CompactBin<(Slot, V)> {
                     )
                 },
             ))),
-            ..Self::default()
+            ..Self::with_initial_capacity(initial_capacity)
         }
     }
 
