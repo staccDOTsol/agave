@@ -697,6 +697,8 @@ pub struct AccountsDb {
 
     write_cache_limit_bytes: Option<u64>,
 
+    is_compact_file: bool,
+
     read_only_accounts_cache: ReadOnlyAccountsCache,
 
     /// distribute the accounts across storage lists
@@ -821,6 +823,10 @@ impl AccountsDb {
     const COMPACT_FILE_MAX_READ_ONLY_CACHE_DATA_SIZE_LO: usize = 256 * 1024 * 1024;
     const COMPACT_FILE_MAX_READ_ONLY_CACHE_DATA_SIZE_HI: usize = 512 * 1024 * 1024;
     const COMPACT_FILE_WRITE_CACHE_LIMIT_BYTES_DEFAULT: u64 = 512 * 1024 * 1024;
+    // Cap per-pass clean_accounts work under compact-file so post-startup
+    // zero-lamport backlogs interleave with flush_accounts_cache every few seconds
+    // instead of blocking the single-threaded AccountsBackgroundService for minutes.
+    const COMPACT_FILE_CLEAN_MAX_KEYS: usize = 200_000;
 
     // See AccountsDbConfig::read_cache_evict_sample_size.
     #[cfg_attr(feature = "dev-context-only-utils", qualifiers(pub))]
@@ -914,6 +920,7 @@ impl AccountsDb {
             write_cache_limit_bytes: accounts_db_config.write_cache_limit_bytes.or_else(|| {
                 compact_file.then_some(Self::COMPACT_FILE_WRITE_CACHE_LIMIT_BYTES_DEFAULT)
             }),
+            is_compact_file: compact_file,
             partitioned_epoch_rewards_config: accounts_db_config.partitioned_epoch_rewards_config,
             verify_index: accounts_db_config.verify_index,
             scan_filter_for_shrinking: accounts_db_config.scan_filter_for_shrinking,
@@ -1282,11 +1289,48 @@ impl AccountsDb {
         }
     }
 
+    /// Returns true if any uncleaned slot `<= max_slot_inclusive` remains.
+    pub fn has_uncleaned_slots_up_to(&self, max_slot_inclusive: Slot) -> bool {
+        self.uncleaned_pubkeys
+            .iter()
+            .any(|entry| *entry.key() <= max_slot_inclusive)
+    }
+
+    fn capped_clean_root(&self, max_clean_root_inclusive: Slot) -> Slot {
+        if !self.is_compact_file {
+            return max_clean_root_inclusive;
+        }
+        let mut slots: Vec<(Slot, usize)> = self
+            .uncleaned_pubkeys
+            .iter()
+            .filter_map(|entry| {
+                let slot = *entry.key();
+                (slot <= max_clean_root_inclusive).then_some((slot, entry.value().len()))
+            })
+            .collect();
+        let total_keys: usize = slots.iter().map(|(_, n)| *n).sum();
+        if total_keys <= Self::COMPACT_FILE_CLEAN_MAX_KEYS {
+            return max_clean_root_inclusive;
+        }
+        slots.sort_unstable_by_key(|(slot, _)| *slot);
+        let mut accum = 0usize;
+        let mut last_slot = max_clean_root_inclusive;
+        for (slot, count) in slots {
+            if accum > 0 && accum.saturating_add(count) > Self::COMPACT_FILE_CLEAN_MAX_KEYS {
+                break;
+            }
+            accum = accum.saturating_add(count);
+            last_slot = slot;
+        }
+        last_slot
+    }
+
     /// Construct a list of candidates for cleaning from:
     /// - uncleaned_pubkeys -- the delta set of updated pubkeys in rooted slots from the last clean
     fn construct_candidate_clean_keys(
         &self,
         max_clean_root_inclusive: Slot,
+        allow_snapshot_sweep: bool,
         timings: &mut CleanKeyTimings,
     ) -> CleaningCandidates {
         let num_bins = self.accounts_index.bins();
@@ -1306,9 +1350,10 @@ impl AccountsDb {
         // Cleaning up zero lamport accounts is gated by a full snapshot because they need to be
         // retained for incremental snapshots. Once a full snapshot occurs, sweep the newly-covered
         // slots for tombstone-only storages to purge and newly shrinkable storages.
-        if self
-            .latest_full_snapshot_slot_advanced_since_clean
-            .swap(false, Ordering::Acquire)
+        if allow_snapshot_sweep
+            && self
+                .latest_full_snapshot_slot_advanced_since_clean
+                .swap(false, Ordering::Acquire)
             && let Some(latest_full_snapshot_slot) = self.latest_full_snapshot_slot()
         {
             let last_swept_full_snapshot_slot =
@@ -1471,17 +1516,22 @@ impl AccountsDb {
         self.report_store_stats();
 
         let mut measure_all = Measure::start("clean_accounts");
-        let max_clean_root_inclusive = self
+        let requested_max_clean_root = self
             .max_clean_root(Some(max_clean_root_inclusive))
             .expect("max_clean_root_inclusive must be Some");
+        let max_clean_root_inclusive = self.capped_clean_root(requested_max_clean_root);
+        let allow_snapshot_sweep = max_clean_root_inclusive == requested_max_clean_root;
 
         let active_guard = self
             .active_stats
             .activate(ActiveStatItem::CleanConstructCandidates);
         let mut measure_construct_candidates = Measure::start("construct_candidates");
         let mut key_timings = CleanKeyTimings::default();
-        let candidates =
-            self.construct_candidate_clean_keys(max_clean_root_inclusive, &mut key_timings);
+        let candidates = self.construct_candidate_clean_keys(
+            max_clean_root_inclusive,
+            allow_snapshot_sweep,
+            &mut key_timings,
+        );
         measure_construct_candidates.stop();
         drop(active_guard);
 
@@ -2362,23 +2412,37 @@ impl AccountsDb {
         let _guard = (!shrink_slots.is_empty())
             .then_some(|| self.active_stats.activate(ActiveStatItem::Shrink));
 
-        let num_selected = shrink_slots.len();
+        let mut deferred_for_flush = Vec::new();
+        let mut shrunk_count = 0usize;
         let (_, shrink_all_us) = measure_us!({
-            for (slot, slot_shrink_candidate) in shrink_slots {
+            let mut iter = shrink_slots.into_iter();
+            while let Some((slot, slot_shrink_candidate)) = iter.next() {
+                if self.should_aggressively_flush_cache() {
+                    deferred_for_flush.push(slot);
+                    deferred_for_flush.extend(iter.map(|(s, _)| s));
+                    break;
+                }
                 if self.ancient_append_vec_offset.is_some() && slot < oldest_non_ancient_slot {
                     self.shrink_stats
                         .num_ancient_slots_shrunk
                         .fetch_add(1, Ordering::Relaxed);
                 }
                 self.shrink_storage(slot_shrink_candidate);
+                shrunk_count += 1;
             }
         });
 
         let mut pended_counts: usize = 0;
-        if let Some(shrink_slots_next_batch) = shrink_slots_next_batch {
+        if shrink_slots_next_batch.is_some() || !deferred_for_flush.is_empty() {
             let mut shrink_slots = self.shrink_candidate_slots.lock().unwrap();
-            pended_counts = shrink_slots_next_batch.len();
-            for slot in shrink_slots_next_batch {
+            if let Some(shrink_slots_next_batch) = shrink_slots_next_batch {
+                pended_counts += shrink_slots_next_batch.len();
+                for slot in shrink_slots_next_batch {
+                    shrink_slots.insert(slot);
+                }
+            }
+            pended_counts += deferred_for_flush.len();
+            for slot in deferred_for_flush {
                 shrink_slots.insert(slot);
             }
         }
@@ -2388,11 +2452,11 @@ impl AccountsDb {
             ("select_time_us", select_time_us, i64),
             ("shrink_all_us", shrink_all_us, i64),
             ("candidates_count", candidates_count, i64),
-            ("selected_count", num_selected, i64),
+            ("selected_count", shrunk_count, i64),
             ("deferred_to_next_round_count", pended_counts, i64)
         );
 
-        num_selected
+        shrunk_count
     }
 
     /// Returns ancestors holding only `root`, with the id of the bank that stored it.
@@ -3132,7 +3196,7 @@ impl AccountsDb {
     /// true if write cache is too big and there are unflushed roots available to flush.
     /// If there are no unflushed roots, we cannot reduce cache size because unrooted
     /// slots are not flushed.
-    fn should_aggressively_flush_cache(&self) -> bool {
+    pub fn should_aggressively_flush_cache(&self) -> bool {
         self.write_cache_limit_bytes
             .unwrap_or(WRITE_CACHE_LIMIT_BYTES_DEFAULT)
             < self.accounts_cache.size()
