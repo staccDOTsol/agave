@@ -151,15 +151,20 @@ The sample came from the start of a real snapshot pack. A whole-network total fo
 | Native checkpoint at 475,076,427 | Resident compact index, successor archive | **8 cores / 96 GiB** | **Verified.** Rebuilt in 8 min 07 s. Replayed and archived the same 959,969 signed transactions in **347.29 s**, against 441 s on chain. |
 | Same native checkpoint | File-backed compact rows, successor archive | **8 cores / 64 GiB** | **Verified.** Started in 9 min 29 s. Archived the same 959,969 signed transactions in **326.44 s**, against 441 s on chain. |
 
-During the 64 GiB cold restore, the startup archive grew to **404.60 GiB** while the estimated portion resident in page cache fell to **33.19 GiB**. At that point all 256 pages sampled from the newest 16 GiB remained resident. The file-backed index had mapped 32 GiB of row capacity. Each archive residency probe used 2,048 stratified pages and read no file data. [Page samples and resource counters](measurements/mainnet-2026-11-28.json)
+The 64 GiB cold restore scanned all **506,103 storage slots** and indexed **1,241,500,992 distinct accounts**. At **03:38:57 UTC** it published a **788.54 GB** encoded startup pack. At publication, approximately **27.97 GiB** of that file remained resident, and all 256 pages sampled in its newest 16 GiB were resident. Ten probes each sampled 2,048 pages across the file without reading data. The encoded length precedes filesystem compression. [Full cache samples](measurements/compact-file-rows/cold64-full-base-cache.json) · [Native counters](measurements/mainnet-2026-11-28.json)
 
 | Startup archive written | Estimated archive in cache | All file cache charged to the job | Process file RSS |
 | ---: | ---: | ---: | ---: |
+| 41.99 GiB | 41.99 GiB | 52.73 GiB | — |
 | 67.06 GiB | 46.86 GiB | 52.65 GiB | 4.69 GiB |
 | 99.02 GiB | 44.53 GiB | 51.91 GiB | 6.28 GiB |
 | 193.25 GiB | 40.20 GiB | 50.32 GiB | 9.09 GiB |
 | 323.01 GiB | 37.06 GiB | 47.54 GiB | 9.18 GiB |
 | 404.60 GiB | 33.19 GiB | 47.46 GiB | 12.21 GiB |
+| 512.74 GiB | 30.29 GiB | 47.30 GiB | 15.90 GiB |
+| 640.32 GiB | 31.27 GiB | 42.08 GiB | 10.41 GiB |
+| 720.06 GiB | 29.53 GiB | 41.83 GiB | 11.26 GiB |
+| 734.39 GiB | 27.97 GiB | 41.96 GiB | 12.00 GiB |
 
 The next **eight-core, 64 GiB** trial started with an empty AccountsDB on local NVMe. The full and incremental stock inputs passed SHA-256 verification. Linux found zero resident pages across all **31,034,978** checked pages of those two files immediately before launch. With complete startup capture enabled, the native process unpacked the full snapshot in **1,242.2 s** and the incremental in **13.5 s**. During 1,240.1 measured seconds of full extraction, secondary-device writes reached at least 95% of their 48 MiB/s limit for **894.2 s**. Reads from the snapshot mirror reached 95% of their 320 MiB/s limit for **309.9 s**. At **01:58:56 UTC on 29 November**, extraction had finished and Agave moved on to constructing the index and archiving the startup accounts. [Cold extraction timings and I/O counters](measurements/mainnet-2026-11-28.json)
 

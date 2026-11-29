@@ -1,0 +1,536 @@
+{
+  "original_native_ledger_tool_sha256": "285e23e0a96d7081db54601dc37892c9ccb806416e874cbb4743ba557d3eeac7",
+  "original_startup_base_slot": 475074379,
+  "mode": "compact-file",
+  "resources": "64GiB memory.max, 56GiB memory.high, no swap, 8 physical cores",
+  "method": "PROT_NONE private map as file owner; 16 equal-byte strata \u00d7 128 pseudo-random one-page mincore queries, independent 256-page samples in 1/4/16GiB newest windows; no read, write, advice, readahead request or eviction. Estimates describe mapped file residency. The native cgroup dirty/writeback counts include all associated files. Process RssFile includes every native file mapping.",
+  "seed": 475074379,
+  "sample_pack_cache_script_sha256": "0b9d8d6a05d6c75a371525ff0c2712b3521e58d449a78534032cf16761f85862",
+  "raw_first_sample_sha256": "f0b84b5c69b61f0472ee52021935e06b62d461aab2527205d0559199b2b21771",
+  "raw_stages_with_row_join_sha256": "85eb78e2fca90004aabb41e95067c12843bc81d6a0bf5fe4455cc394be978a8f",
+  "points": [
+    {
+      "utc": "2026-11-29T02:03:47.915486+00:00",
+      "pack_bytes": 45087666176,
+      "pack_estimated_resident_bytes": 45087666176,
+      "whole_file_hits": 2048,
+      "whole_file_sample_count": 2048,
+      "resident_pages_per_128_page_stratum": [
+        128,
+        128,
+        128,
+        128,
+        128,
+        128,
+        128,
+        128,
+        128,
+        128,
+        128,
+        128,
+        128,
+        128,
+        128,
+        128
+      ],
+      "recent_windows_gib": {
+        "1": {
+          "resident": 256,
+          "sampled": 256
+        },
+        "4": {
+          "resident": 256,
+          "sampled": 256
+        },
+        "16": {
+          "resident": 256,
+          "sampled": 256
+        }
+      },
+      "cgroup_file_bytes": 56621797376,
+      "cgroup_file_dirty_bytes": 1197334528,
+      "cgroup_file_writeback_bytes": 929177600,
+      "native_proc_row_sampler": null,
+      "no_touch_probe_wall_s": 0.007210232997749699,
+      "no_touch_probe_disk_blocks_in": 0,
+      "no_touch_probe_major_faults": 0
+    },
+    {
+      "utc": "2026-11-29T02:07:22.597101+00:00",
+      "pack_bytes": 72002699264,
+      "pack_estimated_resident_bytes": 50310479808,
+      "whole_file_hits": 1431,
+      "whole_file_sample_count": 2048,
+      "resident_pages_per_128_page_stratum": [
+        2,
+        4,
+        4,
+        9,
+        4,
+        128,
+        128,
+        128,
+        128,
+        128,
+        128,
+        128,
+        128,
+        128,
+        128,
+        128
+      ],
+      "recent_windows_gib": {
+        "1": {
+          "resident": 256,
+          "sampled": 256
+        },
+        "4": {
+          "resident": 256,
+          "sampled": 256
+        },
+        "16": {
+          "resident": 256,
+          "sampled": 256
+        }
+      },
+      "cgroup_file_bytes": 56529412096,
+      "cgroup_file_dirty_bytes": 1809694720,
+      "cgroup_file_writeback_bytes": 675414016,
+      "native_proc_row_sampler": {
+        "utc": "2026-11-29T02:07:31.282420+00:00",
+        "offset_seconds": 8.69,
+        "row_mapped_capacity_bytes": 8589934592,
+        "RssFile_bytes": 5031735296,
+        "RssAnon_bytes": 1791401984,
+        "row_inodes": 8192
+      },
+      "no_touch_probe_wall_s": 0.007184493999375263,
+      "no_touch_probe_disk_blocks_in": 0,
+      "no_touch_probe_major_faults": 0
+    },
+    {
+      "utc": "2026-11-29T02:11:38.607807+00:00",
+      "pack_bytes": 106319159296,
+      "pack_estimated_resident_bytes": 47812473492,
+      "whole_file_hits": 921,
+      "whole_file_sample_count": 2048,
+      "resident_pages_per_128_page_stratum": [
+        2,
+        1,
+        1,
+        0,
+        1,
+        1,
+        1,
+        1,
+        17,
+        128,
+        128,
+        128,
+        128,
+        128,
+        128,
+        128
+      ],
+      "recent_windows_gib": {
+        "1": {
+          "resident": 256,
+          "sampled": 256
+        },
+        "4": {
+          "resident": 256,
+          "sampled": 256
+        },
+        "16": {
+          "resident": 256,
+          "sampled": 256
+        }
+      },
+      "cgroup_file_bytes": 55736459264,
+      "cgroup_file_dirty_bytes": 1027964928,
+      "cgroup_file_writeback_bytes": 692916224,
+      "native_proc_row_sampler": {
+        "utc": "2026-11-29T02:11:35.712021+00:00",
+        "offset_seconds": -2.9,
+        "row_mapped_capacity_bytes": 8589934592,
+        "RssFile_bytes": 6744121344,
+        "RssAnon_bytes": 2500452352,
+        "row_inodes": 8192
+      },
+      "no_touch_probe_wall_s": 0.007128270000976045,
+      "no_touch_probe_disk_blocks_in": 0,
+      "no_touch_probe_major_faults": 0
+    },
+    {
+      "utc": "2026-11-29T02:24:10.625341+00:00",
+      "pack_bytes": 207500996608,
+      "pack_estimated_resident_bytes": 43161828396,
+      "whole_file_hits": 426,
+      "whole_file_sample_count": 2048,
+      "resident_pages_per_128_page_stratum": [
+        2,
+        0,
+        1,
+        2,
+        1,
+        2,
+        0,
+        0,
+        3,
+        1,
+        0,
+        1,
+        29,
+        128,
+        128,
+        128
+      ],
+      "recent_windows_gib": {
+        "1": {
+          "resident": 256,
+          "sampled": 256
+        },
+        "4": {
+          "resident": 256,
+          "sampled": 256
+        },
+        "16": {
+          "resident": 256,
+          "sampled": 256
+        }
+      },
+      "cgroup_file_bytes": 54026203136,
+      "cgroup_file_dirty_bytes": 41156608,
+      "cgroup_file_writeback_bytes": 191438848,
+      "native_proc_row_sampler": {
+        "utc": "2026-11-29T02:24:09.199033+00:00",
+        "offset_seconds": -1.43,
+        "row_mapped_capacity_bytes": 17179869184,
+        "RssFile_bytes": 9763397632,
+        "RssAnon_bytes": 3935830016,
+        "row_inodes": 8192
+      },
+      "no_touch_probe_wall_s": 0.007190473999798996,
+      "no_touch_probe_disk_blocks_in": 0,
+      "no_touch_probe_major_faults": 0
+    },
+    {
+      "utc": "2026-11-29T02:41:46.666075+00:00",
+      "pack_bytes": 346826031104,
+      "pack_estimated_resident_bytes": 39796932280,
+      "whole_file_hits": 235,
+      "whole_file_sample_count": 2048,
+      "resident_pages_per_128_page_stratum": [
+        0,
+        2,
+        1,
+        2,
+        1,
+        1,
+        0,
+        2,
+        0,
+        0,
+        0,
+        1,
+        2,
+        1,
+        94,
+        128
+      ],
+      "recent_windows_gib": {
+        "1": {
+          "resident": 256,
+          "sampled": 256
+        },
+        "4": {
+          "resident": 256,
+          "sampled": 256
+        },
+        "16": {
+          "resident": 256,
+          "sampled": 256
+        }
+      },
+      "cgroup_file_bytes": 51043938304,
+      "cgroup_file_dirty_bytes": 2660892672,
+      "cgroup_file_writeback_bytes": 0,
+      "native_proc_row_sampler": {
+        "utc": "2026-11-29T02:41:51.644541+00:00",
+        "offset_seconds": 4.98,
+        "row_mapped_capacity_bytes": 34359738368,
+        "RssFile_bytes": 9862103040,
+        "RssAnon_bytes": 6750334976,
+        "row_inodes": 8192
+      },
+      "no_touch_probe_wall_s": 0.009952898999472382,
+      "no_touch_probe_disk_blocks_in": 0,
+      "no_touch_probe_major_faults": 0
+    },
+    {
+      "utc": "2026-11-29T02:51:38.690590+00:00",
+      "pack_bytes": 434432983040,
+      "pack_estimated_resident_bytes": 35637080640,
+      "whole_file_hits": 168,
+      "whole_file_sample_count": 2048,
+      "resident_pages_per_128_page_stratum": [
+        2,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        2,
+        0,
+        1,
+        0,
+        2,
+        0,
+        1,
+        31,
+        128
+      ],
+      "recent_windows_gib": {
+        "1": {
+          "resident": 256,
+          "sampled": 256
+        },
+        "4": {
+          "resident": 256,
+          "sampled": 256
+        },
+        "16": {
+          "resident": 256,
+          "sampled": 256
+        }
+      },
+      "cgroup_file_bytes": 50959683584,
+      "cgroup_file_dirty_bytes": 1188933632,
+      "cgroup_file_writeback_bytes": 0,
+      "native_proc_row_sampler": {
+        "utc": "2026-11-29T02:51:44.835799+00:00",
+        "offset_seconds": 6.15,
+        "row_mapped_capacity_bytes": 34359738368,
+        "RssFile_bytes": 13107625984,
+        "RssAnon_bytes": 6796951552,
+        "row_inodes": 8192
+      },
+      "no_touch_probe_wall_s": 0.01060149399927468,
+      "no_touch_probe_disk_blocks_in": 0,
+      "no_touch_probe_major_faults": 0
+    },
+    {
+      "utc": "2026-11-29T03:06:54.293204+00:00",
+      "pack_bytes": 550551486464,
+      "pack_estimated_resident_bytes": 32527700128,
+      "whole_file_hits": 121,
+      "whole_file_sample_count": 2048,
+      "resident_pages_per_128_page_stratum": [
+        0,
+        0,
+        2,
+        3,
+        1,
+        0,
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        2,
+        1,
+        0,
+        108
+      ],
+      "recent_windows_gib": {
+        "1": {
+          "resident": 256,
+          "sampled": 256
+        },
+        "4": {
+          "resident": 256,
+          "sampled": 256
+        },
+        "16": {
+          "resident": 256,
+          "sampled": 256
+        }
+      },
+      "cgroup_file_bytes": 50792976384,
+      "cgroup_file_dirty_bytes": 1960620032,
+      "cgroup_file_writeback_bytes": 1120927744,
+      "native_proc_row_sampler": {
+        "utc": "2026-11-29T03:07:02.513860+00:00",
+        "offset_seconds": 8.22,
+        "row_mapped_capacity_bytes": 68719476736,
+        "RssFile_bytes": 17069031424,
+        "RssAnon_bytes": 6929203200,
+        "row_inodes": 8192
+      },
+      "no_touch_probe_wall_s": 0.17577849899680587,
+      "no_touch_probe_disk_blocks_in": 0,
+      "no_touch_probe_major_faults": 0
+    },
+    {
+      "utc": "2026-11-29T03:25:54.493351+00:00",
+      "pack_bytes": 687534280704,
+      "pack_estimated_resident_bytes": 33571009800,
+      "whole_file_hits": 100,
+      "whole_file_sample_count": 2048,
+      "resident_pages_per_128_page_stratum": [
+        0,
+        0,
+        4,
+        1,
+        4,
+        1,
+        2,
+        0,
+        2,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        85
+      ],
+      "recent_windows_gib": {
+        "1": {
+          "resident": 256,
+          "sampled": 256
+        },
+        "4": {
+          "resident": 256,
+          "sampled": 256
+        },
+        "16": {
+          "resident": 256,
+          "sampled": 256
+        }
+      },
+      "cgroup_file_bytes": 45183733760,
+      "cgroup_file_dirty_bytes": 137240576,
+      "cgroup_file_writeback_bytes": 438513664,
+      "native_proc_row_sampler": {
+        "utc": "2026-11-29T03:26:04.858180+00:00",
+        "offset_seconds": 10.36,
+        "row_mapped_capacity_bytes": 68719476736,
+        "RssFile_bytes": 11178041344,
+        "RssAnon_bytes": 12415016960,
+        "row_inodes": 8192
+      },
+      "no_touch_probe_wall_s": 0.13386739099951228,
+      "no_touch_probe_disk_blocks_in": 0,
+      "no_touch_probe_major_faults": 0
+    },
+    {
+      "utc": "2026-11-29T03:37:06.693621+00:00",
+      "pack_bytes": 773159608320,
+      "pack_estimated_resident_bytes": 31711624560,
+      "whole_file_hits": 84,
+      "whole_file_sample_count": 2048,
+      "resident_pages_per_128_page_stratum": [
+        1,
+        0,
+        1,
+        1,
+        0,
+        1,
+        2,
+        1,
+        1,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        71
+      ],
+      "recent_windows_gib": {
+        "1": {
+          "resident": 256,
+          "sampled": 256
+        },
+        "4": {
+          "resident": 256,
+          "sampled": 256
+        },
+        "16": {
+          "resident": 256,
+          "sampled": 256
+        }
+      },
+      "cgroup_file_bytes": 44914241536,
+      "cgroup_file_dirty_bytes": 874422272,
+      "cgroup_file_writeback_bytes": 0,
+      "native_proc_row_sampler": {
+        "utc": "2026-11-29T03:37:16.312492+00:00",
+        "offset_seconds": 9.62,
+        "row_mapped_capacity_bytes": 68719476736,
+        "RssFile_bytes": 12090576896,
+        "RssAnon_bytes": 12638134272,
+        "row_inodes": 8192
+      },
+      "no_touch_probe_wall_s": 0.15785030600090977,
+      "no_touch_probe_disk_blocks_in": 0,
+      "no_touch_probe_major_faults": 0
+    },
+    {
+      "utc": "2026-11-29T03:38:57.893410+00:00",
+      "pack_bytes": 788540760064,
+      "pack_estimated_resident_bytes": 30032314104,
+      "whole_file_hits": 78,
+      "whole_file_sample_count": 2048,
+      "resident_pages_per_128_page_stratum": [
+        0,
+        0,
+        0,
+        2,
+        0,
+        1,
+        0,
+        1,
+        0,
+        0,
+        0,
+        4,
+        0,
+        0,
+        3,
+        67
+      ],
+      "recent_windows_gib": {
+        "1": {
+          "resident": 256,
+          "sampled": 256
+        },
+        "4": {
+          "resident": 256,
+          "sampled": 256
+        },
+        "16": {
+          "resident": 256,
+          "sampled": 256
+        }
+      },
+      "cgroup_file_bytes": 45054226432,
+      "cgroup_file_dirty_bytes": 168280064,
+      "cgroup_file_writeback_bytes": 0,
+      "native_proc_row_sampler": {
+        "utc": "2026-11-29T03:38:58.535094+00:00",
+        "offset_seconds": 0.64,
+        "row_mapped_capacity_bytes": 68719476736,
+        "RssFile_bytes": 12880543744,
+        "RssAnon_bytes": 12511600640,
+        "row_inodes": 8192
+      },
+      "no_touch_probe_wall_s": 0.1930392399954144,
+      "no_touch_probe_disk_blocks_in": 0,
+      "no_touch_probe_major_faults": 0
+    }
+  ]
+}
