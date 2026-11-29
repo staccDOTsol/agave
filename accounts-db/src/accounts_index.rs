@@ -1934,9 +1934,6 @@ mod tests {
                 .reverse_index
                 .get(&account_key)
                 .unwrap()
-                .value()
-                .read()
-                .unwrap()
                 .len(),
             1
         );
@@ -2148,9 +2145,11 @@ mod tests {
         }
         // Check reverse index contains all of the `secondary_index_keys`
         let secondary_index_key_map = secondary_index.reverse_index.get(account_key).unwrap();
-        assert_eq!(
-            &*secondary_index_key_map.value().read().unwrap(),
-            secondary_index_keys
+        assert!(
+            secondary_index_key_map
+                .iter()
+                .map(AsRef::as_ref)
+                .eq(secondary_index_keys)
         );
     }
 

@@ -1,13 +1,14 @@
 use {
     dashmap::{DashMap, mapref::entry::Entry as DashMapEntry},
     log::*,
+    smallvec::SmallVec,
     solana_pubkey::Pubkey,
     solana_time_utils::AtomicInterval,
     std::{
         collections::HashSet,
         fmt::Debug,
         sync::{
-            RwLock,
+            Arc, RwLock,
             atomic::{AtomicU64, Ordering},
         },
     },
@@ -54,11 +55,10 @@ pub enum IndexKey {
     SplTokenOwner(Pubkey),
 }
 
-// The only cases where an inner key should map to a different outer key is
-// if the key had different account data for the indexed key across different
-// slots. As this is rare, it should be ok to use a Vec here over a HashSet, even
-// though we are running some key existence checks.
-type SecondaryReverseIndexEntry = RwLock<Vec<Pubkey>>;
+// The reverse-map shard guard serializes changes to an account's associations.
+// Most accounts have one indexed key. Share that key with its forward entry
+// and store the handle inline. Changes across slots can add further keys.
+type SecondaryReverseIndexEntry = SmallVec<[Arc<Pubkey>; 1]>;
 
 pub trait SecondaryIndexEntry: Debug {
     fn insert_if_not_exists(&self, key: &Pubkey, inner_keys_count: &AtomicU64);
@@ -114,7 +114,7 @@ impl SecondaryIndexEntry for RwLockSecondaryIndexEntry {
 pub struct SecondaryIndex<SecondaryIndexEntryType: SecondaryIndexEntry + Default + Sync + Send> {
     metrics_name: &'static str,
     // Map from index keys to index values
-    pub index: DashMap<Pubkey, SecondaryIndexEntryType>,
+    pub index: DashMap<Arc<Pubkey>, SecondaryIndexEntryType>,
     pub reverse_index: DashMap<Pubkey, SecondaryReverseIndexEntry>,
     stats: SecondaryIndexStats,
 }
@@ -132,29 +132,24 @@ impl<SecondaryIndexEntryType: SecondaryIndexEntry + Default + Sync + Send>
     /// Inserts `inner_key` into `key`'s map.
     pub fn insert(&self, key: &Pubkey, inner_key: &Pubkey) {
         // Note: Always lock the reverse index first, so we synchronize with remove().
-        // Pre-size to 1 to avoid push() over-allocating an empty Vec to capacity 4.
-        let reverse_index_entry = self
-            .reverse_index
-            .entry(*inner_key)
-            .or_insert_with(|| RwLock::new(Vec::with_capacity(1)));
-        let mut outer_keys = reverse_index_entry.write().unwrap();
+        let mut outer_keys = self.reverse_index.entry(*inner_key).or_default();
 
         // Now insert into the index.
         // Note, we do this get()-then-unwrap instead of calling entry() directly, because
         // get() is a read lock whereas entry() is a write lock.  We assume `key` already has
         // a map created, so optimize for the common case and only take a read lock.
-        self.index
+        let forward = self
+            .index
             .get(key)
-            .unwrap_or_else(|| self.index.entry(*key).or_default().downgrade())
-            .insert_if_not_exists(inner_key, &self.stats.num_inner_keys);
-
-        if !outer_keys.contains(key) {
-            outer_keys.push(*key);
+            .unwrap_or_else(|| self.index.entry(Arc::new(*key)).or_default().downgrade());
+        forward.insert_if_not_exists(inner_key, &self.stats.num_inner_keys);
+        if !outer_keys.iter().any(|prior| prior.as_ref() == key) {
+            outer_keys.push(Arc::clone(forward.key()));
         }
+        drop(forward);
 
         // explicitly drop the locks so we don't hold them while reporting metrics
         drop(outer_keys);
-        drop(reverse_index_entry);
 
         if self.stats.last_report.should_update(1000) {
             datapoint_info!(
@@ -234,10 +229,8 @@ impl<SecondaryIndexEntryType: SecondaryIndexEntry + Default + Sync + Send>
         // First go through the reverse-index and remove inner_key from all forward-indexes.
         let num_removed = reverse_index_entry
             .get()
-            .write()
-            .unwrap()
-            .drain(..)
-            .map(|outer_key| self.remove_index_entries(&outer_key, inner_key) as u64)
+            .iter()
+            .map(|outer_key| self.remove_index_entries(outer_key, inner_key) as u64)
             .sum();
 
         // And now after removing inner_key from all forward-indexes,
@@ -262,7 +255,7 @@ impl<SecondaryIndexEntryType: SecondaryIndexEntry + Default + Sync + Send>
         let mut entries = self
             .index
             .iter()
-            .map(|entry| (entry.value().len(), *entry.key()))
+            .map(|entry| (entry.value().len(), **entry.key()))
             .collect::<Vec<_>>();
         entries.sort_unstable();
         entries
@@ -297,7 +290,7 @@ mod tests {
         // only add an entry to the reverse index, not the forward index
         secondary_index
             .reverse_index
-            .insert(inner_key, RwLock::new(vec![outer_key]));
+            .insert(inner_key, smallvec::smallvec![Arc::new(outer_key)]);
 
         secondary_index.remove_by_inner_key_if(&inner_key, || true);
     }
@@ -411,9 +404,7 @@ mod tests {
         );
     }
 
-    /// Regression guard for reverse-index entry capacity. Each entry must be
-    /// created with capacity 1. An empty Vec plus push() would over-allocate to
-    /// capacity 4 (Rust RawVec rule), wasting 96 bytes per entry.
+    /// The usual single association stays inside the reverse-map bucket.
     #[test]
     fn test_reverse_index_entry_not_over_allocated() {
         let secondary_index =
@@ -427,15 +418,36 @@ mod tests {
             .reverse_index
             .get(&inner_key)
             .expect("reverse index entry should exist after insert");
-        let outer_keys = reverse_entry.read().unwrap();
+        let outer_keys = reverse_entry.value();
         assert_eq!(outer_keys.len(), 1);
-        assert_eq!(outer_keys[0], outer_key);
-        // Regression guard: `or_default()` + push() would make this 4.
+        assert_eq!(*outer_keys[0], outer_key);
+        assert!(!outer_keys.spilled());
         assert_eq!(outer_keys.capacity(), 1);
     }
 
-    /// A reverse entry with multiple outer keys still grows correctly when
-    /// started at capacity 1, exercising the push() realloc path.
+    #[test]
+    fn shared_key_survives_removing_one_of_its_accounts() {
+        let index = SecondaryIndex::<RwLockSecondaryIndexEntry>::new("shared");
+        let outer = Pubkey::new_unique();
+        let first = Pubkey::new_unique();
+        let second = Pubkey::new_unique();
+        index.insert(&outer, &first);
+        index.insert(&outer, &second);
+
+        let shared = Arc::clone(index.index.get(&outer).unwrap().key());
+        for key in [first, second] {
+            assert!(Arc::ptr_eq(
+                &shared,
+                &index.reverse_index.get(&key).unwrap()[0]
+            ));
+        }
+        index.remove_by_inner_key_if(&first, || true);
+        assert_eq!(index.get(&outer), vec![second]);
+        index.remove_by_inner_key_if(&second, || true);
+        assert_eq!(Arc::strong_count(&shared), 1);
+    }
+
+    /// Forks and owner changes can add further associations in insertion order.
     #[test]
     fn test_reverse_index_multiple_outer_keys() {
         let secondary_index =
@@ -448,9 +460,10 @@ mod tests {
         secondary_index.insert(&outer_key_2, &inner_key);
 
         let reverse_entry = secondary_index.reverse_index.get(&inner_key).unwrap();
-        let outer_keys = reverse_entry.read().unwrap();
+        let outer_keys = reverse_entry.value();
         assert_eq!(outer_keys.len(), 2);
-        assert!(outer_keys.contains(&outer_key_1));
-        assert!(outer_keys.contains(&outer_key_2));
+        assert_eq!(**outer_keys.first().unwrap(), outer_key_1);
+        assert_eq!(**outer_keys.last().unwrap(), outer_key_2);
+        assert!(outer_keys.spilled());
     }
 }
