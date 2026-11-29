@@ -22,6 +22,8 @@ Save this JSON as `holosol/geyser/plugin.json` on Linux. On macOS use the `.dyli
 
 Pass `--geyser-plugin-config holosol/geyser/plugin.json` to the matching validator with its usual startup arguments.
 
+On Linux the plugin releases its objects and file descriptors on unload. Its shared library stays mapped until process exit so existing validator threads can finish their Rust thread-local destructors. Install an updated binary at a new release path before hot-reloading it. A process restart releases the old mappings.
+
 ## Reading accounts and signed transactions
 
 The examples use shell variables for existing files. `BASE` names a base manifest, `CHILD` its immediate rooted child, and `NEXT` the next rooted child in the same archive. Skipped slots are valid. The links must agree on parent slot and blockhash.
