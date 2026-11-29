@@ -4403,6 +4403,127 @@
             "RssAnon_bytes": 6750334976,
             "row_inodes": 8192
           }
+        },
+        {
+          "utc": "2026-11-29T02:51:38.690590+00:00",
+          "sampled_file_bytes": 434432983040,
+          "size_before": 434432983352,
+          "size_after": 434436357032,
+          "seed": 475074379,
+          "page_size": 4096,
+          "main_strata": [
+            {
+              "resident": 2,
+              "sampled": 128
+            },
+            {
+              "resident": 0,
+              "sampled": 128
+            },
+            {
+              "resident": 0,
+              "sampled": 128
+            },
+            {
+              "resident": 0,
+              "sampled": 128
+            },
+            {
+              "resident": 0,
+              "sampled": 128
+            },
+            {
+              "resident": 1,
+              "sampled": 128
+            },
+            {
+              "resident": 0,
+              "sampled": 128
+            },
+            {
+              "resident": 2,
+              "sampled": 128
+            },
+            {
+              "resident": 0,
+              "sampled": 128
+            },
+            {
+              "resident": 1,
+              "sampled": 128
+            },
+            {
+              "resident": 0,
+              "sampled": 128
+            },
+            {
+              "resident": 2,
+              "sampled": 128
+            },
+            {
+              "resident": 0,
+              "sampled": 128
+            },
+            {
+              "resident": 1,
+              "sampled": 128
+            },
+            {
+              "resident": 31,
+              "sampled": 128
+            },
+            {
+              "resident": 128,
+              "sampled": 128
+            }
+          ],
+          "whole_file_resident_sample": 168,
+          "whole_file_sample_pages": 2048,
+          "estimated_pack_resident_bytes": 35637080640,
+          "tail_gib": {
+            "1": {
+              "resident": 256,
+              "sampled": 256
+            },
+            "4": {
+              "resident": 256,
+              "sampled": 256
+            },
+            "16": {
+              "resident": 256,
+              "sampled": 256
+            }
+          },
+          "cgroup_before": {
+            "anon": 6811267072,
+            "file": 50959683584,
+            "kernel": 2352013312,
+            "file_dirty": 1188933632,
+            "file_writeback": 0,
+            "shmem": 0,
+            "workingset_refault_file": 20935079
+          },
+          "cgroup_after": {
+            "anon": 6811267072,
+            "file": 50956984320,
+            "kernel": 2352025600,
+            "file_dirty": 1193250816,
+            "file_writeback": 0,
+            "shmem": 0,
+            "workingset_refault_file": 20935512
+          },
+          "probe_elapsed_s": 0.01060149399927468,
+          "self_majflt_delta": 0,
+          "self_inblock_delta": 0,
+          "method": "owner PROT_NONE MAP_PRIVATE + stratified single-page mincore; no reads, touches, advice, or cache changes",
+          "near_row_observation": {
+            "utc": "2026-11-29T02:51:44.835799+00:00",
+            "offset_seconds": 6.15,
+            "row_mapped_capacity_bytes": 34359738368,
+            "RssFile_bytes": 13107625984,
+            "RssAnon_bytes": 6796951552,
+            "row_inodes": 8192
+          }
         }
       ]
     }
