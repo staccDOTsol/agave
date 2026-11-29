@@ -3529,6 +3529,55 @@
         "rounds_vector_used_less_cpu": 8,
         "rounds_vector_took_less_wall_time": 6
       }
+    },
+    "linux_parallel_tmpfs_confirmation": {
+      "processor": "AMD Ryzen Threadripper PRO 7965WX, Linux x86-64, one pinned logical CPU, SSSE3.",
+      "core": 17,
+      "utc_start": "2026-11-29T02:24:38.213766121Z",
+      "utc_end": "2026-11-29T02:24:41.575393885Z",
+      "sharing": "Concurrent with the native cold stock restore on physical cores 0–7 and live mainnet. The two codec fixtures used separate L3 domains. Sources, samples, temporary files and timed outputs were in tmpfs; the release compiler read its dependencies on the OS mirror before timing.",
+      "timed_driver_os_mirror_read_bytes": 27553792,
+      "timed_driver_block_write_bytes": 0,
+      "timed_driver_study_device_read_bytes": 0,
+      "measurement": "Sixteen paired, alternating-order rounds per file and codec. Time is CLOCK_THREAD_CPUTIME_ID. Four root timings sum within each round. Every encoded and decoded checksum matched the existing published input metadata before timing.",
+      "method_fixture_tests_passed": 24,
+      "page_thread_cpu": {
+        "startup_slice": {
+          "e8_lz4": {
+            "pairs": 16,
+            "scalar_thread_ms": 8.78702,
+            "vector_thread_ms": 7.0469605,
+            "cpu_reduction_percent": 19.80261226217762,
+            "pairs_vector_used_less_cpu": 16
+          },
+          "e8": {
+            "pairs": 16,
+            "scalar_thread_ms": 12.1530895,
+            "vector_thread_ms": 6.2283625,
+            "cpu_reduction_percent": 48.7507888426231,
+            "pairs_vector_used_less_cpu": 16
+          }
+        },
+        "four_roots": {
+          "e8_lz4": {
+            "pairs": 16,
+            "scalar_thread_ms": 29.4159425,
+            "vector_thread_ms": 24.130005,
+            "cpu_reduction_percent": 17.96963500319597,
+            "pairs_vector_used_less_cpu": 16
+          },
+          "e8": {
+            "pairs": 16,
+            "scalar_thread_ms": 38.934652,
+            "vector_thread_ms": 20.466019,
+            "cpu_reduction_percent": 47.43495074772981,
+            "pairs_vector_used_less_cpu": 16
+          }
+        }
+      },
+      "timing_receipts_sha256": {
+        "pages": "4931cef31b0e24a0245eaf8d3b1606934f99c84d1f60211745beb395eb2df47b"
+      }
     }
   },
   "matched_checkpoint_archive_publication_intervals": {
@@ -3940,6 +3989,84 @@
         "vector_wall_ms": 48.8989375,
         "scalar_wall_MiB_s": 490.22959761100054,
         "vector_wall_MiB_s": 550.3621357849491
+      }
+    },
+    "linux_parallel_tmpfs_confirmation": {
+      "processor": "AMD Ryzen Threadripper PRO 7965WX, Linux x86-64, one pinned logical CPU, SSSE3.",
+      "core": 21,
+      "utc_start": "2026-11-29T02:24:40.840392665Z",
+      "utc_end": "2026-11-29T02:24:45.096348959Z",
+      "sharing": "Concurrent with the native cold stock restore on physical cores 0–7 and live mainnet. The two codec fixtures used separate L3 domains. Sources, samples, temporary files and timed outputs were in tmpfs; the release compiler read its dependencies on the OS mirror before timing.",
+      "timed_driver_os_mirror_read_bytes": 0,
+      "timed_driver_block_write_bytes": 0,
+      "timed_driver_study_device_read_bytes": 0,
+      "measurement": "Sixteen paired, alternating-order rounds per file and codec. Time is CLOCK_THREAD_CPUTIME_ID. Four root timings sum within each round. Every encoded and decoded checksum matched the existing published input metadata before timing.",
+      "method_fixture_tests_passed": 25,
+      "page_thread_cpu": {
+        "startup_slice": {
+          "e8_lz4": {
+            "pairs": 16,
+            "scalar_thread_ms": 7.3030345,
+            "vector_thread_ms": 5.101347,
+            "cpu_reduction_percent": 30.14757084880264,
+            "pairs_vector_used_less_cpu": 16
+          },
+          "e8": {
+            "pairs": 16,
+            "scalar_thread_ms": 14.9736005,
+            "vector_thread_ms": 8.1664295,
+            "cpu_reduction_percent": 45.46115010881985,
+            "pairs_vector_used_less_cpu": 16
+          }
+        },
+        "four_roots": {
+          "e8_lz4": {
+            "pairs": 16,
+            "scalar_thread_ms": 23.451081,
+            "vector_thread_ms": 16.8565765,
+            "cpu_reduction_percent": 28.12025808106671,
+            "pairs_vector_used_less_cpu": 16
+          },
+          "e8": {
+            "pairs": 16,
+            "scalar_thread_ms": 51.766124,
+            "vector_thread_ms": 27.832268,
+            "cpu_reduction_percent": 46.234591564166564,
+            "pairs_vector_used_less_cpu": 16
+          }
+        }
+      },
+      "timing_receipts_sha256": {
+        "pages": "44a9e0db465cada1bbe432df110b2e34de4da696c578ac40cb62d2e6e5f0531c",
+        "packs": "26547d6e52aa86ede4fe54bf2442189b53889b98b568eb5827fe8c5f6bd69f17"
+      },
+      "complete_compact_pack_tmpfs": {
+        "startup_slice": {
+          "e8_lz4": {
+            "pairs": 16,
+            "scalar_thread_ms": 9.8668005,
+            "vector_thread_ms": 7.508027,
+            "cpu_reduction_percent": 23.906163907945643,
+            "pairs_vector_used_less_cpu": 16,
+            "scalar_wall_ms": 9.9061225,
+            "vector_wall_ms": 7.5090665,
+            "scalar_MiB_s": 797.2544564993435,
+            "vector_MiB_s": 1051.7552760723877
+          }
+        },
+        "four_roots": {
+          "e8_lz4": {
+            "pairs": 16,
+            "scalar_thread_ms": 33.298468,
+            "vector_thread_ms": 24.8064655,
+            "cpu_reduction_percent": 25.502682285563406,
+            "pairs_vector_used_less_cpu": 16,
+            "scalar_wall_ms": 33.306102,
+            "vector_wall_ms": 24.8129175,
+            "scalar_MiB_s": 808.0238173808135,
+            "vector_MiB_s": 1084.6013444454786
+          }
+        }
       }
     }
   },

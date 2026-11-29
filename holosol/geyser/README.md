@@ -147,6 +147,10 @@ The current reader verifies sixteen undamaged codewords and their neighbour rela
 
 These are medians over 16 paired rounds per input, alternating the two readers. All 16 pairs used less CPU on each workload. Each reader also returned every original account and transaction byte in an untimed comparison. The Frankfurt replay timings above use the earlier decoder. [Input hashes, page timings and complete-pack timings](../measurements/mainnet-2026-11-28.json)
 
+On Frankfurt’s Threadripper PRO 7965WX the same complete verified reads ran at **797 → 1,052 MiB/s** on the startup slice and **808 → 1,085 MiB/s** on the four successor packs. The SSSE3 path reduced median reader CPU by **23.9%** and **25.5%**. Separately, compact-page encoding used **19.8%** and **18.0%** less thread CPU on those inputs. All 16 paired rounds favoured the vector path in each workload. Decoded records and encoded hashes matched the Apple fixtures exactly.
+
+The native Linux fixtures used tmpfs inputs and separate pinned cores while the 64 GiB cold restore ran on cores 0–7. The decoder and complete-pack timed window issued no block I/O. The encoder driver's window read 27.55 MB from the OS mirror and issued no writes. Neither fixture read the archive NVMe during timing. [Linux CPU times and measurement windows](../measurements/mainnet-2026-11-28.json)
+
 The operation writes a separate volume and preserves the source files. Retention cost depends on how many hot packs an operator keeps alongside their sealed history. A volume preserves the banks supplied to it. The original startup base and every intermediate parent are still needed for account reconstruction across longer intervals.
 
 ## Recovering archived roots from a retained ledger
