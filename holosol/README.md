@@ -17,6 +17,8 @@ Under mainnet's Alpenglow rules, operators can distinguish three milestones. Mat
 
 At **00:53 UTC on 29 November**, the live Holosol node reported healthy RPC at finalized slot **475,162,537**. Mainnet reported **0 activated SOL** on its vote account in epoch **1099**, zero vote credits and no leader assignment for that epoch. The live measurements below cover following and archiving the chain. [Dated RPC readings](measurements/mainnet-2026-11-28.json)
 
+At **02:03 UTC**, eight native stake accounts from four pools held **303.724481926 SOL delegated to Holosol**. All eight recorded activation epoch **1099**. Public mainnet RPC confirmed their balances at finalized slot **475,182,168** and still reported **0 effective SOL** and no leader assignment for the vote account in that epoch. The scan checked the current validator lists of 115 previously inventoried SPL, Sanctum single-validator and Sanctum multi-validator pools. [Stake addresses and finalized readings](measurements/mainnet-2026-11-28.json) · [Mainnet vote account](https://explorer.solana.com/address/MJnfCZPZFDjKVMDSiNAug4gdeURDM1CpJQtFyL23NL9)
+
 ### First mainnet archive
 
 On 28 November 2026, Holosol restored the mainnet bank at slot **475,056,179** on a 24-core Threadripper PRO 7965WX with 512 GB ECC memory and local NVMe storage. Geyser wrote **1,243,311,224 startup account records**. The raw record stream was 491,681,315,744 bytes. The resulting E8 file had a logical length of 2,121,335,989,920 bytes before filesystem compression. The base manifest records the bank’s blockhash, which matched finalized public RPC. [Snapshot block](https://explorer.solana.com/block/475056179)

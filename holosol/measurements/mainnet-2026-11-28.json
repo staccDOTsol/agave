@@ -2727,7 +2727,82 @@
       "getEpochInfo",
       "getVoteAccounts",
       "getLeaderSchedule"
-    ]
+    ],
+    "pool_delegation_readback": {
+      "utc": "2026-11-29T02:03:16.990085+00:00",
+      "public_rpc": "https://api.mainnet-beta.solana.com",
+      "finalized_stake_accounts_slot": 475182168,
+      "epoch": 1099,
+      "validator_identity": "EimgziyPcdpPeQArPdAf1FBLh8G4Mtw8payWdEaXn7cv",
+      "vote_account": "MJnfCZPZFDjKVMDSiNAug4gdeURDM1CpJQtFyL23NL9",
+      "vote_effective_lamports": 0,
+      "epoch_vote_account": false,
+      "epoch_credits": [],
+      "leader_schedule_reply": {
+        "code": -32022,
+        "message": "Node EimgziyPcdpPeQArPdAf1FBLh8G4Mtw8payWdEaXn7cv was not in the leader schedule for specified epoch"
+      },
+      "pool_stake_delegation_lamports": 303724481926,
+      "accounts": [
+        {
+          "stake_account": "359PASXFFmtQ3Sax4FJRjPhFoUgTJpkGZkXA4A9H9sCC",
+          "pool": "3X1zrKG6mkWPrbKNuBckNEwUKeQkEB3FEcbSAUdzzAfp",
+          "kind": "canonical",
+          "delegated_lamports": 1000000000,
+          "activation_epoch": 1099
+        },
+        {
+          "stake_account": "HSQkmWM3AVYy4yRYBVLEN876KvwmGJNu2Q5PwqK8ELa9",
+          "pool": "3X1zrKG6mkWPrbKNuBckNEwUKeQkEB3FEcbSAUdzzAfp",
+          "kind": "transient",
+          "delegated_lamports": 1913065512,
+          "activation_epoch": 1099
+        },
+        {
+          "stake_account": "EVYij82KiwCX8ZABRzHoDmruerE9K9PFzZEfvNua1tU6",
+          "pool": "7WrR3PAAbSgauzBcvGcrmipEhGNKxUCV6U3bMHm6STcy",
+          "kind": "canonical",
+          "delegated_lamports": 1000000000,
+          "activation_epoch": 1099
+        },
+        {
+          "stake_account": "AFTvrJtRSkRzZ3rn1sx6RxRs5E8pKrHrJWnnEkq4nG3Q",
+          "pool": "7WrR3PAAbSgauzBcvGcrmipEhGNKxUCV6U3bMHm6STcy",
+          "kind": "transient",
+          "delegated_lamports": 11808744250,
+          "activation_epoch": 1099
+        },
+        {
+          "stake_account": "FE38b4ZWCPwMmroGrRKjMPrMgnk4wow6xSm2S3HHzzev",
+          "pool": "E6oqvrLKexQwFJyCnQ8ewx8xt9tQo7uezat24f5Qixqb",
+          "kind": "canonical",
+          "delegated_lamports": 1000000000,
+          "activation_epoch": 1099
+        },
+        {
+          "stake_account": "CmYQdR81Ct9WHsTmFNM6BehHzy5rWfBLnXF7UC6KsaBp",
+          "pool": "E6oqvrLKexQwFJyCnQ8ewx8xt9tQo7uezat24f5Qixqb",
+          "kind": "transient",
+          "delegated_lamports": 273324749081,
+          "activation_epoch": 1099
+        },
+        {
+          "stake_account": "HT8a1mMQwnKPjZ2wmprKooV5fqfyeyLHVpCWuj39DWGh",
+          "pool": "FxiKryNP8AniLn5ucyTkBwq5zp1dtjbF9DaJPpsBYwnJ",
+          "kind": "canonical",
+          "delegated_lamports": 1000000000,
+          "activation_epoch": 1099
+        },
+        {
+          "stake_account": "B7TVAdSAwVguSufiEyBmeHUsZH5iqqGWwjZxhefkqgon",
+          "pool": "FxiKryNP8AniLn5ucyTkBwq5zp1dtjbF9DaJPpsBYwnJ",
+          "kind": "transient",
+          "delegated_lamports": 12677923083,
+          "activation_epoch": 1099
+        }
+      ],
+      "scope": "115 previously inventoried SPL, Sanctum single-validator and Sanctum multi-validator pools. Read each pool and its current validator list at finalized commitment. For this vote address derive the listed canonical and transient PDAs, verify the native stake owner, stake and withdrawal authorities, target vote and delegation amount. A second read against public mainnet-beta RPC confirmed all eight native delegations. The total covers these pool stake accounts."
+    }
   },
   "geyser_callback_spool_comparison": {
     "workload_kind": "Geyser callback timing on two samples of finalized transaction wires with synthetic account contents sized from RPC. Full native Bank runs in the hardware table use the original account state.",
