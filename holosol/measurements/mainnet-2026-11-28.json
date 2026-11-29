@@ -9892,5 +9892,329 @@
       "disk25at64_r64g_c8_1": "Stock Agave --accounts-index-limit 25GB at 8c / 64 GiB passed in 384.80 s publish / 390.44 s exit (64 s slower than compact-file at 64 GiB), allocating 91.23 GB logical (58.32 GB Btrfs compressed) across 8,194 index files with 717 GB NVMe reads and 66.38M major page faults.",
       "stock64_r64g_c8_1": "Stock Agave --accounts-index-limit unlimited at 8c / 64 GiB stalled inside accounts-index generation for 75 min at 60.68 GiB peak (60.48 GiB anon, 1,995,188 memory.high events, 97.7% full memory PSI, 99.4% kernel CPU), advancing only 1,002/419,522 slots (0.24%) with 0 banks frozen before Ubuntu unattended-upgrades/needrestart interrupted host services at 06:36:21 UTC."
     }
+  },
+  "live_follower_attempt03_50170_slots_and_audit": {
+    "collected_utc": "2026-11-29T15:28:00+00:00",
+    "scope": "Uncontested 8-core / 64 GiB (56 GiB soft, 0 swap) nonvoting mainnet follower with --full-rpc-api, --enable-rpc-transaction-history, --accounts-index-limit compact-file, and full compact E8-LZ4 Geyser archive enabled (no secondary account indexes).",
+    "summary": {
+      "total_samples": 1082,
+      "live_replay_samples": 526,
+      "first_live_utc": "2026-11-29T12:04:32.701042+00:00",
+      "last_live_utc": "2026-11-29T14:23:57.920578+00:00",
+      "first_live_slot": 475315661,
+      "last_live_slot": 475365831,
+      "slots_replayed": 50170,
+      "live_replay_wall_s": 8365.33,
+      "avg_slots_per_s": 5.997,
+      "initial_lag_slots": 35805,
+      "final_lag_slots": 24778,
+      "peak_memory_bytes": 60133076992,
+      "swap_peak_bytes": 0,
+      "oom_kills": 0,
+      "cpu_throttled_periods": 0,
+      "live_rx_mbps": {
+        "mean": 70.15,
+        "median": 45.73,
+        "p95": 244.26
+      },
+      "live_tx_mbps": {
+        "mean": 25.1,
+        "median": 21.88,
+        "p95": 53.82
+      },
+      "live_cpu_cores": {
+        "mean": 3.13,
+        "median": 3.19,
+        "p95": 4.27
+      }
+    },
+    "base": {
+      "utc": "2026-11-29T12:07:52.316000+00:00",
+      "manifest": "/srv/holosol/archive/.holosol-bounded-follower-475074379/archive/base-475315661-4maxtdTQVaqv68KqjCadL2d4TxWh9gneHh6bMNPjLznU.holo",
+      "base": {
+        "blockhash": "RH9KfHrG3h1s7ceAG6rFHwrwhdy5b48kvsyXhisXDS7",
+        "format": "holosol-account-base-v1",
+        "pack_bytes": 490978271050,
+        "pack_hash": "4maxtdTQVaqv68KqjCadL2d4TxWh9gneHh6bMNPjLznU",
+        "records": 1241291342,
+        "slot": 475315661
+      },
+      "public_genesis": "5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d",
+      "pubkey": "7nWaCiNHUpPiWiUWVsDjoRU91oNHyo3eCBz1c7WbsHTQ"
+    },
+    "loopback_rpc": {
+      "utc": "2026-11-29T12:04:40.799443+00:00",
+      "bound": [
+        "127.0.0.1:9000",
+        "127.0.0.1:8999"
+      ],
+      "identity": "7nWaCiNHUpPiWiUWVsDjoRU91oNHyo3eCBz1c7WbsHTQ",
+      "genesis": "5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d"
+    },
+    "first_real_loopback_rpc": {
+      "observed_unix": 1795953873.4021497,
+      "rpc": "127.0.0.1:8999",
+      "identity": "7nWaCiNHUpPiWiUWVsDjoRU91oNHyo3eCBz1c7WbsHTQ",
+      "expected_genesis": "5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d",
+      "listen": [
+        "LISTEN 0      1024   127.0.0.1:8999 0.0.0.0:*"
+      ],
+      "native_main_pid": "889285",
+      "methods": {
+        "getIdentity": {
+          "latency_ms": 0.33840299875009805,
+          "http": 200,
+          "json": {
+            "jsonrpc": "2.0",
+            "result": {
+              "identity": "7nWaCiNHUpPiWiUWVsDjoRU91oNHyo3eCBz1c7WbsHTQ"
+            },
+            "id": 1
+          }
+        },
+        "getGenesisHash": {
+          "latency_ms": 0.14364699745783582,
+          "http": 200,
+          "json": {
+            "jsonrpc": "2.0",
+            "result": "5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d",
+            "id": 1
+          }
+        },
+        "getVersion": {
+          "latency_ms": 0.3761309999390505,
+          "http": 200,
+          "json": {
+            "jsonrpc": "2.0",
+            "result": {
+              "feature-set": 3179634672,
+              "solana-core": "5.0.0-alpha.1"
+            },
+            "id": 1
+          }
+        },
+        "getHealth": {
+          "latency_ms": 0.14698300219606608,
+          "http": 200,
+          "json": {
+            "jsonrpc": "2.0",
+            "error": {
+              "code": -32005,
+              "message": "Node is unhealthy",
+              "data": {
+                "numSlotsBehind": null
+              }
+            },
+            "id": 1
+          }
+        },
+        "getSlot": {
+          "latency_ms": 0.1422849964001216,
+          "http": 200,
+          "json": {
+            "jsonrpc": "2.0",
+            "result": 475315661,
+            "id": 1
+          }
+        },
+        "getFirstAvailableBlock": {
+          "latency_ms": 0.5928489990765229,
+          "http": 200,
+          "json": {
+            "jsonrpc": "2.0",
+            "result": 475215635,
+            "id": 1
+          }
+        },
+        "minimumLedgerSlot": {
+          "latency_ms": 0.13611599570140243,
+          "http": 200,
+          "json": {
+            "jsonrpc": "2.0",
+            "result": 475215633,
+            "id": 1
+          }
+        }
+      },
+      "last_low_rate_reference": {
+        "utc": "2026-11-29T12:04:32.701042+00:00",
+        "public": 475351466,
+        "production": 475351465
+      },
+      "recent_native_markers": [
+        "[2026-11-29T12:04:22.232419698Z INFO  solana_runtime::bank] bank frozen: 475315661 hash: 4RqZVBcRiXcWxkTgBVzGbVR35xG7oRhTSTgruYbG1GEX signature_count: 290 last_blockhash: RH9KfHrG3h1s7ceAG6rFHwrwhdy5b48kvsyXhisXDS7 capitalization: 638407292045349610, accounts_lt_hash checksum: BtpMjwT2n6ALuN7knRxYX82o26dEYW1N66QU4X4VohuD, stats: BankHashStats { num_updated_accounts: 1476, num_removed_accounts: 59, num_lamports_stored: 713155343217478, total_data_len: 17204909, num_executable_accounts: 0 }"
+      ],
+      "scope": "First observed successful real loopback finalized response, sampled every 12 seconds before the historical-read benchmark."
+    },
+    "native_trial_result": {
+      "utc": "2026-11-29T14:24:56.390985+00:00",
+      "outcome": {
+        "status": "production-or-budget-guard-stop",
+        "last": {
+          "utc": "2026-11-29T14:23:57.920578+00:00",
+          "publication_of_reserve": 71869.374060821,
+          "os_mirror_free_bytes": 30279794688,
+          "concurrent_offline_case": null,
+          "rpc_load_active": false,
+          "t": 71899.503942154,
+          "elapsed": 16875.867740456997,
+          "public": 475390609,
+          "production": 475390609,
+          "production_health": "ok",
+          "production_pid": 844808,
+          "prod_io_psi": 1.01,
+          "prod_memory_psi": 0.0,
+          "follower": 475365831,
+          "follower_health": null,
+          "free": 2057167642624,
+          "rx": 190554513388,
+          "tx": 26434064698,
+          "loopback_benchmark_received_bytes": 0,
+          "follower_transmit_minus_loopback_benchmark_bytes": 26434064698,
+          "cpu": {
+            "usage_usec": 34633915611,
+            "user_usec": 21745717006,
+            "system_usec": 12888198605,
+            "core_sched.force_idle_usec": 0,
+            "nr_periods": 164868,
+            "nr_throttled": 0,
+            "throttled_usec": 0,
+            "nr_bursts": 0,
+            "burst_usec": 0
+          },
+          "memory": 60124377088,
+          "memory_peak": 60133076992,
+          "oom": {
+            "low": 0,
+            "high": 349675,
+            "max": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "oom_group_kill": 0
+          },
+          "swap_peak": 0,
+          "io": {
+            "259:3": {
+              "rbytes": 1457693450240,
+              "wbytes": 1793112166400,
+              "rios": 106349069,
+              "wios": 59795093,
+              "dbytes": 0,
+              "dios": 0
+            },
+            "259:0": {
+              "rbytes": 73761034240,
+              "wbytes": 468822728704,
+              "rios": 1270147,
+              "wios": 9424636,
+              "dbytes": 0,
+              "dios": 0
+            },
+            "9:0": {
+              "rbytes": 16408576,
+              "wbytes": 0,
+              "rios": 298,
+              "wios": 0,
+              "dbytes": 0,
+              "dios": 0
+            },
+            "259:2": {
+              "rbytes": 11313152,
+              "wbytes": 0,
+              "rios": 194,
+              "wios": 0,
+              "dbytes": 0,
+              "dios": 0
+            },
+            "259:1": {
+              "rbytes": 5095424,
+              "wbytes": 0,
+              "rios": 104,
+              "wios": 0,
+              "dbytes": 0,
+              "dios": 0
+            }
+          }
+        },
+        "consecutive_bad_production": 0,
+        "sustained_high_egress": 0
+      }
+    },
+    "canonical_slot_coverage": {
+      "utc": "2026-11-29T14:24:58.230660+00:00",
+      "anchor": 475315661,
+      "terminal_slot": 475324489,
+      "expected_public_roots": 8824,
+      "local_count": 8824,
+      "missing": [],
+      "unexpected": []
+    },
+    "public_witness": {
+      "utc": "2026-11-29T14:24:58.956897+00:00",
+      "state": "rooted-coverage-and-wires-verified",
+      "coverage_file": "/srv/holosol/recovery/compact-full-bank-475074379/live-follower/attempt-03/canonical-slot-coverage.json",
+      "missing_count": 0,
+      "unexpected_count": 0,
+      "public_signed_wire_witnesses": [
+        {
+          "slot": 475315662,
+          "blockhash": "87xcy3KdKqvWHZVRgdwR5UnwdsDf2atWSDHWcmLArbku",
+          "transactions": 291,
+          "changed_accounts": 1651,
+          "pack_bytes": 6385983,
+          "signed_wire_sha256": "2832fe3770ec81e4b0a59a5eab114b6913097bc476ac1d3958b2db03fc790045",
+          "signed_wire_bytes": 277
+        },
+        {
+          "slot": 475320074,
+          "blockhash": "GrYQpdrJzUhd1tzk82Ver77bdcVP53pcbJ33SE3C8fBB",
+          "transactions": 171,
+          "changed_accounts": 1223,
+          "pack_bytes": 3928336,
+          "signed_wire_sha256": "6b65ffc73e4fae7a832d3e7c71b4eb42c38c9f8e3b3136ddc32a093beaa82887",
+          "signed_wire_bytes": 605
+        },
+        {
+          "slot": 475324489,
+          "blockhash": "53LuYNbmBJQG2XPZNgxndmkKeCG2cYKRd3AL9QxWRyUs",
+          "transactions": 219,
+          "changed_accounts": 1356,
+          "pack_bytes": 9551114,
+          "signed_wire_sha256": "ced5c76a8322255d81cceda56d1f9923b4ef0d060ae4e682e4829bd9df68ce05",
+          "signed_wire_bytes": 280
+        }
+      ],
+      "startup_rows": 1241291342,
+      "dag_base": "/srv/holosol/archive/.holosol-bounded-follower-475074379/archive/base-475315661-4maxtdTQVaqv68KqjCadL2d4TxWh9gneHh6bMNPjLznU.holo",
+      "terminal": 475324489,
+      "native_base_count_source": "generate_index.total_items_including_duplicates"
+    },
+    "decoded_entire_follower_archive": {
+      "startup_pack_verified": true,
+      "startup_pack_verified_by_unit": "holosol-verify-bounded-follower-packs.service (2026-11-29T14:24:59Z..15:15:05Z, exit before root-only compsize)",
+      "startup_base": {
+        "blockhash": "RH9KfHrG3h1s7ceAG6rFHwrwhdy5b48kvsyXhisXDS7",
+        "format": "holosol-account-base-v1",
+        "pack_bytes": 490978271050,
+        "pack_hash": "4maxtdTQVaqv68KqjCadL2d4TxWh9gneHh6bMNPjLznU",
+        "records": 1241291342,
+        "slot": 475315661
+      },
+      "startup_file_extent": "Processed 1 file, 5961660 regular extents (5961660 refs), 0 inline.\nType       Perc     Disk Usage   Uncompressed Referenced  \nTOTAL       45%     352266035200 781342777344 781341716480\nnone       100%     372736       372736       372736      \nzstd        45%     352265662464 781342404608 781341343744\n",
+      "entire_archive_extent": "Processed 26475 files, 6475527 regular extents (6475527 refs), 17649 inline.\nType       Perc     Disk Usage   Uncompressed Referenced  \nTOTAL       44%     376356467215 848200979016 848199909960\nnone       100%     1400832      1400832      1400832     \nzstd        44%     376355066383 848199578184 848198509128\n",
+      "all_root_packs_verified": 8824,
+      "root_manifest_digest": "e045efc1c3326e8e967280af7ea01902540b36a31c1012363f61291c3b61fc24",
+      "from_root": 475315662,
+      "through_root": 475324489,
+      "totals": {
+        "transactions": 2345940,
+        "changed_accounts": 11543528,
+        "pack_bytes": 67255773521
+      },
+      "reader_sha256": "36b7e7fb14065023254b3ad4dffaab62995c05c77c667e5827d6cbd2f92099c4",
+      "elapsed_roots_verify_s": 142.94,
+      "completed_unix": 1795965990.1576655
+    },
+    "stop_reason_note": "Stopped cleanly by the 30 GiB OS-mirror guard at 14:23:57 UTC when holosol-mainnet rotated its 119 GiB full snapshot (475,187,621 -> 475,387,677), dipping /dev/md0 free space briefly to 28.2 GiB for ~60 s before unlinking the previous full snapshot."
   }
 }
