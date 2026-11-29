@@ -4609,7 +4609,7 @@
     "independent_sequence_encoding": "Decimal slot, ASCII space, lowercase hex manifest SHA-256, LF, in ascending slot order. Collected from the retained original live manifests before the hardware trials."
   },
   "rpc_program_id_index_layout": {
-    "scope": "Unfiltered program-id secondary index in this Linux x86-64 build. The offline Bank sizing runs had secondary indexes disabled. This calculation and small allocator sample are independent of the total memory of a live RPC node.",
+    "scope": "Original release layout on Linux x86-64. The Bank and historical RPC sizing trials use secondary indexes disabled. See shared_secondary_index for the revised layout and measured fixture.",
     "implementation_blob": "d9fd17e29eec8b32d35a2fb0aa1374b540563ce9",
     "snapshot_slot": 475074379,
     "snapshot_distinct_pubkeys": 1241500992,
@@ -5153,5 +5153,195 @@
       "synthetic_genesis_accounts": 12
     },
     "workload_implication": "The history RPC trial exercises getBlock, getTransaction, getSlot and getAccountInfo. No secondary account index is required by those four methods."
+  },
+  "shared_secondary_index": {
+    "scope": "In-process secondary index allocation and update work only. No external RPC throughput or whole-node memory is inferred. Live and cold archive sizing services have the original release and no secondary account indexes.",
+    "source_secondary_rs_git_blob": "4be8ff54fe0a5fe423046f186510eddf90ca48bc",
+    "data_sha256": "9c6a64203c16a8197ad35a337fa887310f730c2c8d76b9c3640f37640c63ce57",
+    "account_records": 15661,
+    "program_key_count": 406,
+    "valid_token_account_records": 8210,
+    "distinct_mints": 5239,
+    "distinct_owners": 7790,
+    "method": "18 measured single-worker rounds, 24 measured four-worker rounds; discard initial warm-up round. Rotate three source layouts, balance order, construct new indexes each time. One insert, four repeated update sweeps, one purge on identical canonical account records in tmpfs. Membership counts match after insertion/repeat and zero after purge. Single-worker heap counts allocated bytes over empty maps under the Rust system allocator and returned to its pre-run value after drop. Timing uses CLOCK_THREAD_CPUTIME_ID for the one-worker driver and CLOCK_MONOTONIC wall time for four workers on four physical cores on the shared host. Concurrent durations include thread startup and join. No swap.",
+    "variants": {
+      "old": "one locked heap vector per mapped account",
+      "inline": "one inline full public key, extra associations spill to heap",
+      "shared": "forward map owns each shared public key; reverse map stores its handle inline, extra associations spill to heap"
+    },
+    "slot": 475074379,
+    "conservative_accounts_with_positive_lamports": 1237746574,
+    "shared_reverse_occupied_entry_including_key_bytes": 56,
+    "forward_membership_pubkey_bytes": 32,
+    "stock_occupied_bytes_per_account": 136,
+    "shared_occupied_bytes_per_account": 88,
+    "minimum_program_index_occupied_bytes": 108921698512,
+    "minimum_program_index_occupied_GiB": 101.44123668968678,
+    "excludes": "Distinct forward keys and handles, spare capacity, per-map overhead, allocator overhead, Bank, primary index and token secondary indexes.",
+    "sample_statistics": {
+      "1_workers": {
+        "program": {
+          "old": {
+            "insert_median_ms": 5.402834,
+            "four_updates_median_ms": 8.4498655,
+            "purge_median_ms": 2.137937,
+            "median_live_requested_bytes_over_empty": 3920760
+          },
+          "inline": {
+            "insert_median_ms": 5.0283625,
+            "four_updates_median_ms": 8.415328,
+            "purge_median_ms": 1.998808,
+            "median_live_requested_bytes_over_empty": 3419608
+          },
+          "shared": {
+            "insert_median_ms": 4.5221285,
+            "four_updates_median_ms": 8.2288085,
+            "purge_median_ms": 2.003836,
+            "median_live_requested_bytes_over_empty": 2907192
+          }
+        },
+        "mint": {
+          "old": {
+            "insert_median_ms": 3.412639,
+            "four_updates_median_ms": 5.384462,
+            "purge_median_ms": 1.742754,
+            "median_live_requested_bytes_over_empty": 3143188
+          },
+          "inline": {
+            "insert_median_ms": 3.2300655,
+            "four_updates_median_ms": 5.28691,
+            "purge_median_ms": 1.6873205,
+            "median_live_requested_bytes_over_empty": 2880468
+          },
+          "shared": {
+            "insert_median_ms": 3.116515,
+            "four_updates_median_ms": 5.2082875,
+            "purge_median_ms": 1.737506,
+            "median_live_requested_bytes_over_empty": 2673188
+          }
+        },
+        "owner": {
+          "old": {
+            "insert_median_ms": 4.3190785,
+            "four_updates_median_ms": 5.5062245,
+            "purge_median_ms": 1.798723,
+            "median_live_requested_bytes_over_empty": 4210684
+          },
+          "inline": {
+            "insert_median_ms": 4.103911,
+            "four_updates_median_ms": 5.3267605,
+            "purge_median_ms": 1.7237705,
+            "median_live_requested_bytes_over_empty": 3947964
+          },
+          "shared": {
+            "insert_median_ms": 3.8788185,
+            "four_updates_median_ms": 5.272784,
+            "purge_median_ms": 1.832554,
+            "median_live_requested_bytes_over_empty": 3666524
+          }
+        },
+        "all": {
+          "old": {
+            "insert_median_ms": 12.8530645,
+            "four_updates_median_ms": 17.197962,
+            "purge_median_ms": 5.0097095,
+            "median_live_requested_bytes_over_empty": 11274632
+          },
+          "inline": {
+            "insert_median_ms": 11.8983975,
+            "four_updates_median_ms": 17.191147,
+            "purge_median_ms": 4.632088,
+            "median_live_requested_bytes_over_empty": 10248040
+          },
+          "shared": {
+            "insert_median_ms": 11.078903,
+            "four_updates_median_ms": 16.576329,
+            "purge_median_ms": 4.806665,
+            "median_live_requested_bytes_over_empty": 9242232
+          }
+        }
+      },
+      "4_workers": {
+        "program": {
+          "old": {
+            "insert_median_ms": 7.130841,
+            "four_updates_median_ms": 9.2827885,
+            "purge_median_ms": 4.771579
+          },
+          "inline": {
+            "insert_median_ms": 7.090615,
+            "four_updates_median_ms": 8.385358,
+            "purge_median_ms": 4.1840335
+          },
+          "shared": {
+            "insert_median_ms": 7.104145,
+            "four_updates_median_ms": 7.981591,
+            "purge_median_ms": 4.378949
+          }
+        },
+        "mint": {
+          "old": {
+            "insert_median_ms": 4.5027765,
+            "four_updates_median_ms": 5.560575,
+            "purge_median_ms": 3.2274285
+          },
+          "inline": {
+            "insert_median_ms": 4.1885105,
+            "four_updates_median_ms": 4.794314,
+            "purge_median_ms": 2.7195435
+          },
+          "shared": {
+            "insert_median_ms": 4.3879175,
+            "four_updates_median_ms": 4.799396,
+            "purge_median_ms": 3.0065135
+          }
+        },
+        "owner": {
+          "old": {
+            "insert_median_ms": 4.9227785,
+            "four_updates_median_ms": 5.3840775,
+            "purge_median_ms": 3.435654
+          },
+          "inline": {
+            "insert_median_ms": 4.8086805,
+            "four_updates_median_ms": 4.7347085,
+            "purge_median_ms": 2.802138
+          },
+          "shared": {
+            "insert_median_ms": 5.2576355,
+            "four_updates_median_ms": 4.886834,
+            "purge_median_ms": 3.375898
+          }
+        },
+        "all": {
+          "old": {
+            "insert_median_ms": 13.433572,
+            "four_updates_median_ms": 18.327006,
+            "purge_median_ms": 10.098085
+          },
+          "inline": {
+            "insert_median_ms": 12.33767,
+            "four_updates_median_ms": 15.7969695,
+            "purge_median_ms": 7.9501785
+          },
+          "shared": {
+            "insert_median_ms": 13.13252,
+            "four_updates_median_ms": 14.781646,
+            "purge_median_ms": 9.5096975
+          }
+        }
+      }
+    },
+    "raw_csv_gzip": "mainnet-rpc-index-comparison-15661.csv.gz",
+    "raw_csv_gzip_sha256": "91cf2a5f98a06378e10890319c39a1d96fa62cc289804014affbc626ba6167ec",
+    "native_accounts_db_suite": {
+      "package": "solana-accounts-db",
+      "profile": "release, debug assertions for this package",
+      "passed": 797,
+      "failed": 0,
+      "ignored": 3,
+      "open_file_limit": 1000000,
+      "test_binary_sha256": "e5d6a6e7736845d23228a350f7519c5afbf669f6d6ebfb5b88cad0155c175584"
+    }
   }
 }
