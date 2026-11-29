@@ -1696,5 +1696,88 @@
     "additional_cgroup_peak_bytes": 15562829824,
     "additional_primary_write_bytes": 7948922880,
     "additional_secondary_write_bytes": 80773120
+  },
+  "checkpoint_primary_read_calibration": {
+    "case": "bootstrap-read-r192g-c8-1",
+    "checkpoint_slot": 475076427,
+    "hard_RAM_GiB": 192,
+    "physical_CPU_cores": 8,
+    "swap_bytes": 0,
+    "scope": "Three timed windows on different parts of one native checkpoint index rebuild. Primary device busy includes activity from the live validator. The first guard retained the default cap when baseline device latency exceeded 2.5 ms. A later pass measured two higher caps under live RPC and storage pressure monitoring. Rates are per window.",
+    "windows": [
+      {
+        "utc": "2026-11-29T00:23:59.984071+00:00",
+        "event": "window",
+        "label": "baseline",
+        "cap_MiB_s": 384,
+        "seconds": 36.01456368900108,
+        "from_storage_slot_count": 557,
+        "through_storage_slot_count": 12452,
+        "read_MiB_s": 383.8310504570052,
+        "write_MiB_s": 0.0008677045283640021,
+        "average_cpu_cores": 0.7060789968077861,
+        "scan_slots_s": 330.2830516764738,
+        "index_entries_s": 780078.977010626,
+        "physical_device_busy_pct": 8.377166598637423,
+        "device_mean_completed_io_ms": 3.1716857378965315,
+        "live_finalized_advance": 171,
+        "max_live_rpc_ms": 0.8906709990696982,
+        "max_live_lag": 2,
+        "max_production_full_io_psi": 0.18
+      },
+      {
+        "utc": "2026-11-29T00:38:54.645984+00:00",
+        "event": "window",
+        "label": "guarded-follow-up",
+        "cap_MiB_s": 768,
+        "seconds": 18.008901305001928,
+        "from_storage_slot_count": 296860,
+        "through_storage_slot_count": 308541,
+        "read_MiB_s": 769.9859823568796,
+        "write_MiB_s": 0.0008676264995499862,
+        "average_cpu_cores": 1.5495340069551795,
+        "scan_slots_s": 648.6236890395769,
+        "index_entries_s": 2103009.748267147,
+        "physical_device_busy_pct": 16.014302878093822,
+        "device_mean_completed_io_ms": 3.74228006825126,
+        "live_finalized_advance": 84,
+        "max_live_rpc_ms": 0.8900399989215657,
+        "max_live_lag": 2,
+        "max_production_full_io_psi": 0.0
+      },
+      {
+        "utc": "2026-11-29T00:39:18.660375+00:00",
+        "event": "window",
+        "label": "guarded-follow-up",
+        "cap_MiB_s": 1536,
+        "seconds": 18.008854716001224,
+        "from_storage_slot_count": 315424,
+        "through_storage_slot_count": 332568,
+        "read_MiB_s": 1140.5368105113323,
+        "write_MiB_s": 0.0013014431161563714,
+        "average_cpu_cores": 4.30301450159107,
+        "scan_slots_s": 951.9761400910862,
+        "index_entries_s": 2859170.936297785,
+        "physical_device_busy_pct": 24.748936399824842,
+        "device_mean_completed_io_ms": 2.364320645930659,
+        "live_finalized_advance": 85,
+        "max_live_rpc_ms": 0.8617370003776159,
+        "max_live_lag": 1,
+        "max_production_full_io_psi": 0.18
+      }
+    ],
+    "restore": {
+      "utc": "2026-11-29T00:39:38.677931+00:00",
+      "event": "follow-up-restored",
+      "selected_MiB_s": 1536,
+      "reason": "native scan reached 85 percent; reset before successor replay",
+      "scan": [
+        358320,
+        419522,
+        1033136178,
+        false
+      ],
+      "restored_before_native_replay": true
+    }
   }
 }

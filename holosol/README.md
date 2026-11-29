@@ -105,7 +105,17 @@ The archive-on checkpoint run averaged **3,642 signed transactions/s**, **7.77 f
 
 Archive capture added **132.73 seconds** of wall time and **185.97 CPU-seconds** for the same rooted history. The primary NVMe received an additional **7.95 GB** of writes during replay. The archive-on run still finished **177.45 seconds** inside the chain’s 441-second window. These are single observations for each condition. The peak RSS and total memory charged to the cgroup moved in opposite directions. [Matched trial evidence](measurements/mainnet-2026-11-28.json)
 
-During a **301.70-second** interval of checkpoint index reconstruction, the job read **121.48 GB** from the primary NVMe at **383.99 MiB/s** under a **384 MiB/s** read cap. It added **956,000 compact entries/s** on average while using **0.77 CPU core**. The physical drive reported **8.38% busy time**. A separate startup trial can isolate how much time the read cap adds while the matched archive-on/off pair keeps identical limits. [Cgroup, device and hardware-counter samples](measurements/mainnet-2026-11-28.json)
+During a **301.70-second** interval of checkpoint index reconstruction, the job read **121.48 GB** from the primary NVMe at **383.99 MiB/s** under a **384 MiB/s** read cap. It added **956,000 compact entries/s** on average while using **0.77 CPU core**. The physical drive reported **8.38% busy time**. The original matched archive pair used that read cap throughout. [Cgroup, device and hardware-counter samples](measurements/mainnet-2026-11-28.json)
+
+A separate eight-core checkpoint rebuild sampled three primary NVMe read caps. Raising the cap let the native index scan reach **952 storage slots/s** and **2.86 million index entries/s**. At that rate the replay job used **4.30 cores** and the live validator advanced 85 finalized slots in 18 seconds. Each window covered a different part of the index. Full startup time also includes work outside these windows.
+
+| Primary read cap | Timed window | Measured primary reads | Storage slots scanned/s | Average CPU cores | Physical NVMe busy |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 384 MiB/s | 36 s | 384 MiB/s | 330 | 0.71 | 8.4% |
+| 768 MiB/s | 18 s | 770 MiB/s | 649 | 1.55 | 16.0% |
+| 1,536 MiB/s | 18 s | 1,141 MiB/s | 952 | 4.30 | 24.7% |
+
+The offline job returned to its original 384 MiB/s read cap at 358,320 of 419,522 storage slots. It kept the original write limits throughout. The live validator stayed within two slots of its sampled tip across all three windows. [Per-window CPU, I/O, live RPC and restoration measurements](measurements/mainnet-2026-11-28.json)
 
 ### Archive encoding comparisons
 

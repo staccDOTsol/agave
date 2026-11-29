@@ -12,6 +12,8 @@ This fork builds a Solana validator with a relational E8 archive and cumulative 
 
 Holosol restored mainnet Bank **475,074,379**, archived **1.244 billion startup records**, and replayed **845,229 signed transactions** through Bank **475,076,427**. All 2,048 Bank hashes and archive manifests matched the originals. Replay timing includes archive writes, checkpoint creation and shutdown. The compact index occupied **73.70 GiB** and rules out a **64 GiB zero-swap** box for this build. A second archive-on run from a checkpoint processed **959,969 signed transactions in 263.55 s** against **441 s** on mainnet, or **3,642 transactions/s**. All 2,048 successor Banks and archives verified. This was an offline replay on a host also running the live validator. [Hardware trials](holosol/README.md#full-bank-hardware-trials) · [Full measurements](holosol/measurements/mainnet-2026-11-28.json) · [Replay commands](holosol/geyser/README.md#recovering-archived-roots-from-a-retained-ledger)
 
+**Checkpoint startup I/O.** During a native index rebuild, raising the primary read cap from 384 to 1,536 MiB/s increased the observed scan from **330 to 952 storage slots/s**. The faster 18-second window read **1,141 MiB/s** and used **4.30 CPU cores**. [Checkpoint read measurements](holosol/README.md#full-bank-hardware-trials)
+
 **Live mainnet with the stock index and one compact archive writer · 2,229 signed transactions/s · 4.66 finalized blocks/s**
 
 | Average CPU | Peak process RSS | Archive NVMe writes | Hot archive growth |
