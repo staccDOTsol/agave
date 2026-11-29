@@ -1,0 +1,184 @@
+{
+  "start_utc": "2026-11-29T04:04:17.771861+00:00",
+  "end_utc": "2026-11-29T04:04:23.556162+00:00",
+  "reader_sha256": "07a6fe05f59b9afcaeab72aed506d61726ebbf02525698c96f5e2372699d4f12",
+  "wire_source": "two exhaustive cached passes tied to ordered finalized public getBlock wire digests",
+  "seed": 475089183,
+  "roots": [
+    475089180,
+    475089181,
+    475089182,
+    475089183
+  ],
+  "pair_count": 32,
+  "matched_wire_count": 64,
+  "clone_info": {
+    "archive-475089180.holo": {
+      "source_inode": 112938,
+      "clone_inode": 638602,
+      "bytes": 3944
+    },
+    "data-5tAbnbYyqqHuB8cLLkFvgA8DWC1PDihbDwtpBj34WxZ7.hpack": {
+      "source_inode": 112936,
+      "clone_inode": 638603,
+      "bytes": 38309800
+    },
+    "archive-475089181.holo": {
+      "source_inode": 112941,
+      "clone_inode": 638606,
+      "bytes": 3944
+    },
+    "data-3jDyJbjEqy4f9i7Et3MDSnZQKQFAEGfxnMW6TH3GFe8o.hpack": {
+      "source_inode": 112939,
+      "clone_inode": 638607,
+      "bytes": 27576056
+    },
+    "archive-475089182.holo": {
+      "source_inode": 112945,
+      "clone_inode": 638610,
+      "bytes": 3944
+    },
+    "data-BF4G6zKhx5vERa8ufz2be9cQhrBnfrNcPjzKC5dUKNof.hpack": {
+      "source_inode": 112942,
+      "clone_inode": 638611,
+      "bytes": 33564416
+    },
+    "archive-475089183.holo": {
+      "source_inode": 112948,
+      "clone_inode": 638616,
+      "bytes": 3944
+    },
+    "data-EAmKawaif1qrJz9dBymUi6HyyT8RLRRkPMPD2Cd8MLQN.hpack": {
+      "source_inode": 112946,
+      "clone_inode": 638617,
+      "bytes": 22307480
+    }
+  },
+  "cached_control": {
+    "wall_ns": {
+      "min": 13576405,
+      "median": 18909043.0,
+      "p95": 24086539,
+      "max": 24532208
+    },
+    "cpu_us": {
+      "min": 13435,
+      "median": 18758.5,
+      "p95": 23944,
+      "max": 24381
+    },
+    "maxrss_kib": {
+      "min": 3436,
+      "median": 4224.0,
+      "p95": 4224,
+      "max": 4224
+    },
+    "block_inputs": {
+      "min": 0,
+      "median": 0.0,
+      "p95": 0,
+      "max": 0
+    },
+    "majflt": {
+      "min": 0,
+      "median": 0.0,
+      "p95": 0,
+      "max": 0
+    }
+  },
+  "cold": {
+    "wall_ns": {
+      "min": 73743323,
+      "median": 169093420.5,
+      "p95": 180816741,
+      "max": 183964993
+    },
+    "cpu_us": {
+      "min": 20203,
+      "median": 29013.0,
+      "p95": 39878,
+      "max": 42772
+    },
+    "maxrss_kib": {
+      "min": 3056,
+      "median": 4224.0,
+      "p95": 4224,
+      "max": 4224
+    },
+    "block_inputs": {
+      "min": 5408,
+      "median": 8268.0,
+      "p95": 8640,
+      "max": 8640
+    },
+    "majflt": {
+      "min": 0,
+      "median": 0.0,
+      "p95": 0,
+      "max": 0
+    }
+  },
+  "whole_unit_io_delta_including_setup_and_clone_hashing": {
+    "259:1": {
+      "rbytes": 4096,
+      "rios": 1,
+      "wbytes": 0,
+      "wios": 0
+    },
+    "259:2": {
+      "rbytes": 24576,
+      "rios": 2,
+      "wbytes": 0,
+      "wios": 0
+    },
+    "9:0": {
+      "rbytes": 28672,
+      "rios": 3,
+      "wbytes": 0,
+      "wios": 0
+    },
+    "259:0": {
+      "rbytes": 141078528,
+      "rios": 8397,
+      "wbytes": 589824,
+      "wios": 42
+    },
+    "259:3": {
+      "rbytes": 0,
+      "rios": 0,
+      "wbytes": 32768,
+      "wios": 8
+    }
+  },
+  "raw_pairs_sha256": "5d7a108666b2858ed5e4d5fb3947cb8c2bbac1787d5712430720031b4ee9f1d1",
+  "method": "independent Btrfs FICLONE inode, zero clone-resident pages required before cold reader, every page resident before immediately repeated warm partner. Same bounded devices; drive/controller hardware cache not flushed. Cgroup device I/O plus native child wait4 independently recorded.",
+  "paired_device_read_bytes": {
+    "cold": {
+      "259:0": 125272064,
+      "259:1": 4096,
+      "259:2": 24576,
+      "259:3": 0,
+      "9:0": 28672
+    },
+    "warm": {
+      "259:0": 0,
+      "259:1": 0,
+      "259:2": 0,
+      "259:3": 0,
+      "9:0": 0
+    }
+  },
+  "unit_memory_peak_bytes": 67108864,
+  "unit_stats": {
+    "MemoryPeak": 67108864,
+    "memory_max": "67108864",
+    "memory_events": "low 0\nhigh 0\nmax 2924\noom 0\noom_kill 0\noom_group_kill 0\n",
+    "cpu_stat": "usage_usec 1906450\nuser_usec 1058807\nsystem_usec 847643\ncore_sched.force_idle_usec 0\nnr_periods 58\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0\n",
+    "effective_io_limits": "259:0 rbps=24000000 wbps=4000000 riops=max wiops=max\n259:3 rbps=24000000 wbps=4000000 riops=max wiops=max\n",
+    "io_stat": "259:1 rbytes=102400 wbytes=0 rios=2 wios=0 dbytes=0 dios=0\n259:2 rbytes=176128 wbytes=0 rios=4 wios=0 dbytes=0 dios=0\n9:0 rbytes=278528 wbytes=0 rios=6 wios=0 dbytes=0 dios=0\n259:0 rbytes=141078528 wbytes=589824 rios=8397 wios=42 dbytes=0 dios=0\n259:3 rbytes=0 wbytes=32768 rios=0 wios=8 dbytes=0 dios=0\n",
+    "samples": 32
+  },
+  "original_aggregate_sha256": "b0ca1bb89a284a42454fade7157bade98e192f6cd0acb0e3e21a94f3ee733f73",
+  "original_unit_stats_sha256": "b1f38f2b9632c589b4e7eb6b35ed77a48aa26831e0b8bd73b1035bf4bb6987ca",
+  "probe_source_sha256": "326b18141fdda40442a9d1b8b88afd1c083232a2c6275caab3decbfa135fb315"
+}
