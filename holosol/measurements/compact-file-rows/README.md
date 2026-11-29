@@ -60,3 +60,7 @@ python3 holosol/geyser/tests/witnessed_replay.py --compact-archive --compact-ind
 ```
 
 The isolated native Bank fixture emitted 350 exact startup rows at slot 100, compared 36 original rooted archives byte for byte and recovered the withheld 215-byte signed transaction at slot 133. Capture enabled and disabled reached the same slot-137 Bank hash from checkpoint 135. The test uses loopback genesis and genuine signed transactions on that private chain. The mainnet fixture above uses real native account locations. [Native binary and witness report](native-smoke.json)
+
+## Growing a reclaimed row file
+
+The file-backed candidate rehashes full bins by visiting the existing dense rows in order. The threshold experiment compares both walks with the same native keys, filesystem and hard memory limit. It includes per-run major faults, bytes read, thread CPU time and post-resize lookup checks. [Measurements and fixture](sequential-growth.md)
