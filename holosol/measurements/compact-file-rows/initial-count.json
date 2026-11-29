@@ -195,5 +195,97 @@
     },
     "stdout_sha256": "309f714a59e64963ca84d5e4535caacf547841ed089afdf0129b59f5260da165",
     "argv_wrapper_sha256": "c5d022e57ada9998a23ed31934d5b0407a34a3dc9d38f64017b28642f8c7dae2"
+  },
+  "public_fixture": {
+    "compact": {
+      "stdout_sha256": "bb1627903f55a463585ebb5432895862557d3a0a3d1c4ca6df3d96083fd194b3",
+      "report": {
+        "base": 100,
+        "tip": 138,
+        "byte_exact_overlap": 37,
+        "verified_previously_missing": [
+          134
+        ],
+        "verified_wire_bytes": 215,
+        "withheld_slot_changed_accounts": 9,
+        "warm_checkpoint_slot": 136,
+        "warm_with_and_without_capture_verified_slots": [
+          137,
+          138
+        ],
+        "warm_final_bank_hash": "3jSCA7gn8euWkNEi28yCjigor5vFb4egBh7FRUcX6QXq",
+        "archive_codec": "e8-lz4",
+        "native_index": "compact",
+        "cold_base_records": 350,
+        "cold_base_account": {
+          "data_base64": "AQID",
+          "executable": false,
+          "kind": "account",
+          "lamports": 25000000,
+          "owner": "11111111111111111111111111111111",
+          "pubkey": "3Ev3nG4fEZam1zRezKjMi7gHphyHboPvX5WXHF2NxBSR",
+          "rent_epoch": 0,
+          "source_slot": 0,
+          "write_version": 315
+        },
+        "warm_base_account": {
+          "data_base64": "AQID",
+          "executable": false,
+          "kind": "account",
+          "lamports": 26000000,
+          "owner": "11111111111111111111111111111111",
+          "pubkey": "3Ev3nG4fEZam1zRezKjMi7gHphyHboPvX5WXHF2NxBSR",
+          "rent_epoch": 18446744073709551615,
+          "source_slot": 134,
+          "write_version": 1
+        },
+        "initial_accounts_count": 512
+      }
+    },
+    "compact-file": {
+      "stdout_sha256": "21afb7acf3e86725fef6fac2b80fd5368906093415b1fdd239993ee5ed79e625",
+      "report": {
+        "base": 100,
+        "tip": 137,
+        "byte_exact_overlap": 36,
+        "verified_previously_missing": [
+          133
+        ],
+        "verified_wire_bytes": 215,
+        "withheld_slot_changed_accounts": 9,
+        "warm_checkpoint_slot": 135,
+        "warm_with_and_without_capture_verified_slots": [
+          136,
+          137
+        ],
+        "warm_final_bank_hash": "G6wToZdt1PRGwkwqMQGYMjTeSKs4W1Mrar4y7VvCr7Vk",
+        "archive_codec": "e8-lz4",
+        "native_index": "compact-file",
+        "cold_base_records": 350,
+        "cold_base_account": {
+          "data_base64": "AQID",
+          "executable": false,
+          "kind": "account",
+          "lamports": 25000000,
+          "owner": "11111111111111111111111111111111",
+          "pubkey": "3Ev3nG4fEZam1zRezKjMi7gHphyHboPvX5WXHF2NxBSR",
+          "rent_epoch": 0,
+          "source_slot": 0,
+          "write_version": 187
+        },
+        "warm_base_account": {
+          "data_base64": "AQID",
+          "executable": false,
+          "kind": "account",
+          "lamports": 26000000,
+          "owner": "11111111111111111111111111111111",
+          "pubkey": "3Ev3nG4fEZam1zRezKjMi7gHphyHboPvX5WXHF2NxBSR",
+          "rent_epoch": 18446744073709551615,
+          "source_slot": 133,
+          "write_version": 2
+        },
+        "initial_accounts_count": 512
+      }
+    }
   }
 }
