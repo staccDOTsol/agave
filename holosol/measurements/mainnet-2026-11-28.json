@@ -3915,6 +3915,496 @@
           ]
         }
       }
+    },
+    "startup_archive_page_residency": {
+      "method": "owner PROT_NONE MAP_PRIVATE + stratified single-page mincore; no reads, touches, advice, or cache changes",
+      "interpretation": "One estimate per sampled file size; cgroup dirty and writeback cover all charged files. Process RssFile covers mapped files and excludes ordinary pack writes.",
+      "observations": [
+        {
+          "utc": "2026-11-29T02:07:22.597101+00:00",
+          "sampled_file_bytes": 72002699264,
+          "size_before": 72002703336,
+          "size_after": 72005657944,
+          "seed": 475074379,
+          "page_size": 4096,
+          "main_strata": [
+            {
+              "resident": 2,
+              "sampled": 128
+            },
+            {
+              "resident": 4,
+              "sampled": 128
+            },
+            {
+              "resident": 4,
+              "sampled": 128
+            },
+            {
+              "resident": 9,
+              "sampled": 128
+            },
+            {
+              "resident": 4,
+              "sampled": 128
+            },
+            {
+              "resident": 128,
+              "sampled": 128
+            },
+            {
+              "resident": 128,
+              "sampled": 128
+            },
+            {
+              "resident": 128,
+              "sampled": 128
+            },
+            {
+              "resident": 128,
+              "sampled": 128
+            },
+            {
+              "resident": 128,
+              "sampled": 128
+            },
+            {
+              "resident": 128,
+              "sampled": 128
+            },
+            {
+              "resident": 128,
+              "sampled": 128
+            },
+            {
+              "resident": 128,
+              "sampled": 128
+            },
+            {
+              "resident": 128,
+              "sampled": 128
+            },
+            {
+              "resident": 128,
+              "sampled": 128
+            },
+            {
+              "resident": 128,
+              "sampled": 128
+            }
+          ],
+          "whole_file_resident_sample": 1431,
+          "whole_file_sample_pages": 2048,
+          "estimated_pack_resident_bytes": 50310479808,
+          "tail_gib": {
+            "1": {
+              "resident": 256,
+              "sampled": 256
+            },
+            "4": {
+              "resident": 256,
+              "sampled": 256
+            },
+            "16": {
+              "resident": 256,
+              "sampled": 256
+            }
+          },
+          "cgroup_before": {
+            "anon": 1805725696,
+            "file": 56529412096,
+            "kernel": 1788534784,
+            "file_dirty": 1809694720,
+            "file_writeback": 675414016,
+            "shmem": 0,
+            "workingset_refault_file": 310446
+          },
+          "cgroup_after": {
+            "anon": 1805660160,
+            "file": 56533274624,
+            "kernel": 1788538880,
+            "file_dirty": 1814679552,
+            "file_writeback": 675414016,
+            "shmem": 0,
+            "workingset_refault_file": 310492
+          },
+          "probe_elapsed_s": 0.007184493999375263,
+          "self_majflt_delta": 0,
+          "self_inblock_delta": 0,
+          "method": "owner PROT_NONE MAP_PRIVATE + stratified single-page mincore; no reads, touches, advice, or cache changes",
+          "near_row_observation": {
+            "utc": "2026-11-29T02:07:31.282420+00:00",
+            "offset_seconds": 8.69,
+            "row_mapped_capacity_bytes": 8589934592,
+            "RssFile_bytes": 5031735296,
+            "RssAnon_bytes": 1791401984,
+            "row_inodes": 8192
+          }
+        },
+        {
+          "utc": "2026-11-29T02:11:38.607807+00:00",
+          "sampled_file_bytes": 106319159296,
+          "size_before": 106319159344,
+          "size_after": 106319159344,
+          "seed": 475074379,
+          "page_size": 4096,
+          "main_strata": [
+            {
+              "resident": 2,
+              "sampled": 128
+            },
+            {
+              "resident": 1,
+              "sampled": 128
+            },
+            {
+              "resident": 1,
+              "sampled": 128
+            },
+            {
+              "resident": 0,
+              "sampled": 128
+            },
+            {
+              "resident": 1,
+              "sampled": 128
+            },
+            {
+              "resident": 1,
+              "sampled": 128
+            },
+            {
+              "resident": 1,
+              "sampled": 128
+            },
+            {
+              "resident": 1,
+              "sampled": 128
+            },
+            {
+              "resident": 17,
+              "sampled": 128
+            },
+            {
+              "resident": 128,
+              "sampled": 128
+            },
+            {
+              "resident": 128,
+              "sampled": 128
+            },
+            {
+              "resident": 128,
+              "sampled": 128
+            },
+            {
+              "resident": 128,
+              "sampled": 128
+            },
+            {
+              "resident": 128,
+              "sampled": 128
+            },
+            {
+              "resident": 128,
+              "sampled": 128
+            },
+            {
+              "resident": 128,
+              "sampled": 128
+            }
+          ],
+          "whole_file_resident_sample": 921,
+          "whole_file_sample_pages": 2048,
+          "estimated_pack_resident_bytes": 47812473492,
+          "tail_gib": {
+            "1": {
+              "resident": 256,
+              "sampled": 256
+            },
+            "4": {
+              "resident": 256,
+              "sampled": 256
+            },
+            "16": {
+              "resident": 256,
+              "sampled": 256
+            }
+          },
+          "cgroup_before": {
+            "anon": 2515447808,
+            "file": 55736459264,
+            "kernel": 1875668992,
+            "file_dirty": 1027964928,
+            "file_writeback": 692916224,
+            "shmem": 0,
+            "workingset_refault_file": 855567
+          },
+          "cgroup_after": {
+            "anon": 2515447808,
+            "file": 55736459264,
+            "kernel": 1875668992,
+            "file_dirty": 1018527744,
+            "file_writeback": 702312448,
+            "shmem": 0,
+            "workingset_refault_file": 855567
+          },
+          "probe_elapsed_s": 0.007128270000976045,
+          "self_majflt_delta": 0,
+          "self_inblock_delta": 0,
+          "method": "owner PROT_NONE MAP_PRIVATE + stratified single-page mincore; no reads, touches, advice, or cache changes",
+          "near_row_observation": {
+            "utc": "2026-11-29T02:11:35.712021+00:00",
+            "offset_seconds": -2.9,
+            "row_mapped_capacity_bytes": 8589934592,
+            "RssFile_bytes": 6744121344,
+            "RssAnon_bytes": 2500452352,
+            "row_inodes": 8192
+          }
+        },
+        {
+          "utc": "2026-11-29T02:24:10.625341+00:00",
+          "sampled_file_bytes": 207500996608,
+          "size_before": 207500996784,
+          "size_after": 207500996784,
+          "seed": 475074379,
+          "page_size": 4096,
+          "main_strata": [
+            {
+              "resident": 2,
+              "sampled": 128
+            },
+            {
+              "resident": 0,
+              "sampled": 128
+            },
+            {
+              "resident": 1,
+              "sampled": 128
+            },
+            {
+              "resident": 2,
+              "sampled": 128
+            },
+            {
+              "resident": 1,
+              "sampled": 128
+            },
+            {
+              "resident": 2,
+              "sampled": 128
+            },
+            {
+              "resident": 0,
+              "sampled": 128
+            },
+            {
+              "resident": 0,
+              "sampled": 128
+            },
+            {
+              "resident": 3,
+              "sampled": 128
+            },
+            {
+              "resident": 1,
+              "sampled": 128
+            },
+            {
+              "resident": 0,
+              "sampled": 128
+            },
+            {
+              "resident": 1,
+              "sampled": 128
+            },
+            {
+              "resident": 29,
+              "sampled": 128
+            },
+            {
+              "resident": 128,
+              "sampled": 128
+            },
+            {
+              "resident": 128,
+              "sampled": 128
+            },
+            {
+              "resident": 128,
+              "sampled": 128
+            }
+          ],
+          "whole_file_resident_sample": 426,
+          "whole_file_sample_pages": 2048,
+          "estimated_pack_resident_bytes": 43161828396,
+          "tail_gib": {
+            "1": {
+              "resident": 256,
+              "sampled": 256
+            },
+            "4": {
+              "resident": 256,
+              "sampled": 256
+            },
+            "16": {
+              "resident": 256,
+              "sampled": 256
+            }
+          },
+          "cgroup_before": {
+            "anon": 3950440448,
+            "file": 54026203136,
+            "kernel": 2151608320,
+            "file_dirty": 41156608,
+            "file_writeback": 191438848,
+            "shmem": 0,
+            "workingset_refault_file": 4638623
+          },
+          "cgroup_after": {
+            "anon": 3950440448,
+            "file": 54026203136,
+            "kernel": 2151608320,
+            "file_dirty": 41156608,
+            "file_writeback": 191438848,
+            "shmem": 0,
+            "workingset_refault_file": 4638623
+          },
+          "probe_elapsed_s": 0.007190473999798996,
+          "self_majflt_delta": 0,
+          "self_inblock_delta": 0,
+          "method": "owner PROT_NONE MAP_PRIVATE + stratified single-page mincore; no reads, touches, advice, or cache changes",
+          "near_row_observation": {
+            "utc": "2026-11-29T02:24:09.199033+00:00",
+            "offset_seconds": -1.43,
+            "row_mapped_capacity_bytes": 17179869184,
+            "RssFile_bytes": 9763397632,
+            "RssAnon_bytes": 3935830016,
+            "row_inodes": 8192
+          }
+        },
+        {
+          "utc": "2026-11-29T02:41:46.666075+00:00",
+          "sampled_file_bytes": 346826031104,
+          "size_before": 346826031152,
+          "size_after": 346829698360,
+          "seed": 475074379,
+          "page_size": 4096,
+          "main_strata": [
+            {
+              "resident": 0,
+              "sampled": 128
+            },
+            {
+              "resident": 2,
+              "sampled": 128
+            },
+            {
+              "resident": 1,
+              "sampled": 128
+            },
+            {
+              "resident": 2,
+              "sampled": 128
+            },
+            {
+              "resident": 1,
+              "sampled": 128
+            },
+            {
+              "resident": 1,
+              "sampled": 128
+            },
+            {
+              "resident": 0,
+              "sampled": 128
+            },
+            {
+              "resident": 2,
+              "sampled": 128
+            },
+            {
+              "resident": 0,
+              "sampled": 128
+            },
+            {
+              "resident": 0,
+              "sampled": 128
+            },
+            {
+              "resident": 0,
+              "sampled": 128
+            },
+            {
+              "resident": 1,
+              "sampled": 128
+            },
+            {
+              "resident": 2,
+              "sampled": 128
+            },
+            {
+              "resident": 1,
+              "sampled": 128
+            },
+            {
+              "resident": 94,
+              "sampled": 128
+            },
+            {
+              "resident": 128,
+              "sampled": 128
+            }
+          ],
+          "whole_file_resident_sample": 235,
+          "whole_file_sample_pages": 2048,
+          "estimated_pack_resident_bytes": 39796932280,
+          "tail_gib": {
+            "1": {
+              "resident": 256,
+              "sampled": 256
+            },
+            "4": {
+              "resident": 256,
+              "sampled": 256
+            },
+            "16": {
+              "resident": 256,
+              "sampled": 256
+            }
+          },
+          "cgroup_before": {
+            "anon": 6763360256,
+            "file": 51043938304,
+            "kernel": 2316537856,
+            "file_dirty": 2660892672,
+            "file_writeback": 0,
+            "shmem": 0,
+            "workingset_refault_file": 14791232
+          },
+          "cgroup_after": {
+            "anon": 6763364352,
+            "file": 51039899648,
+            "kernel": 2316546048,
+            "file_dirty": 2664759296,
+            "file_writeback": 0,
+            "shmem": 0,
+            "workingset_refault_file": 14791503
+          },
+          "probe_elapsed_s": 0.009952898999472382,
+          "self_majflt_delta": 0,
+          "self_inblock_delta": 0,
+          "method": "owner PROT_NONE MAP_PRIVATE + stratified single-page mincore; no reads, touches, advice, or cache changes",
+          "near_row_observation": {
+            "utc": "2026-11-29T02:41:51.644541+00:00",
+            "offset_seconds": 4.98,
+            "row_mapped_capacity_bytes": 34359738368,
+            "RssFile_bytes": 9862103040,
+            "RssAnon_bytes": 6750334976,
+            "row_inodes": 8192
+          }
+        }
+      ]
     }
   },
   "archive_page_decoder": {
@@ -4494,5 +4984,42 @@
         "archive_pack_hash": "EAmKawaif1qrJz9dBymUi6HyyT8RLRRkPMPD2Cd8MLQN"
       }
     ]
+  },
+  "bounded_mainnet_rpc_bootstrap": {
+    "launch_utc": "2026-11-29T02:38:32.205468+00:00",
+    "as_of": "2026-11-29T02:43:56.010887+00:00",
+    "network": "mainnet-beta",
+    "genesis_hash": "5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d",
+    "native_release": "74f4860f8c",
+    "validator_sha256": "c3a47294d4434c8fe021c9babe1315c7bc5070a6f113e7b71c43a9b25f4dc9c4",
+    "physical_cores": 8,
+    "memory_max_GiB": 64,
+    "memory_high_GiB": 56,
+    "swap_max_bytes": 0,
+    "primary_index": "compact-file",
+    "secondary_account_indexes": [],
+    "archive": "one independent Geyser E8-LZ4 writer, full startup plus rooted successors",
+    "ledger_history_recording": true,
+    "extended_transaction_metadata": false,
+    "external_ledger_backend": false,
+    "public_rpc_exposed": false,
+    "voting": false,
+    "source": "empty private ledger and state; authenticated mainnet snapshot bootstrap",
+    "measurement": "bootstrap only; no historical request measurements or sustained tip in this sample",
+    "shared_host": "distinct physical cores from cold restore; shared NVMe devices with other work",
+    "sample": {
+      "utc": "2026-11-29T02:43:56.010887+00:00",
+      "public": 475193611,
+      "production": 475193610,
+      "production_health": "ok",
+      "follower": null,
+      "follower_health": null,
+      "rx": 8452972613,
+      "tx": 77923436,
+      "memory": 8481525760,
+      "memory_peak": 8484102144,
+      "swap_peak": 0,
+      "rpc_load_active": false
+    }
   }
 }
