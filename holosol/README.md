@@ -142,7 +142,7 @@ Holosol now shares each forward index key across its reverse memberships. The me
 
 Across **18 single-worker rounds** on the same 15,661 accounts, median requested heap for all three indexes fell from **11,274,632 to 9,242,232 bytes**. Construction consumed **12.85 ms → 11.08 ms** of CPU. In **24 four-worker rounds**, median wall times for construction, four repeated updates and removal went from **13.43 / 18.33 / 10.10 ms** to **13.13 / 14.78 / 9.51 ms**. The owner-only configuration took longer to build with four workers, **4.92 ms → 5.26 ms**. These timings cover in-process updates. The native AccountsDB suite passed 797 tests. A separately built validator with all three revised indexes returned the same 12 account, balance and supply results as the original executable in an isolated local genesis. [All rounds and variants](measurements/mainnet-rpc-index-comparison-15661.csv.gz) · [Implementation](../accounts-db/src/accounts_index/secondary.rs) · [Method and allocation bounds](measurements/mainnet-2026-11-28.json)
 
-The sample came from the start of a real snapshot pack. A whole-network total for the token indexes also needs their full-state cardinalities and the distribution of accounts across each key. [Per-mode allocation measurements](measurements/mainnet-2026-11-28.json)
+The sample came from the start of a real snapshot pack. A subsequent full-state scan over all **1,243,902,790** startup records at slot **475,074,379** (using `spl-generic-token 2.0.1` over the **1,238,132,109** live accounts verified by the independent latest-state audit) counted **618,719,376** legacy SPL Token accounts and **142,836,558** Token-2022 accounts (**761,555,934** combined, **61.51%** of live accounts) entering both `spl-token-mint` and `spl-token-owner`. Combining `program-id`, `spl-token-mint` and `spl-token-owner` gives a raw occupied-field lower bound of **226.30 GiB** with Holosol’s 88-byte shared-key layout, down from **349.74 GiB** stock (**123.44 GiB** saved before hash-table slack, Bank state or cache). Independently reconstructing the same 491.82 GB startup pack also reproduced slot **475,074,379**’s exact capitalization (**638,346,287.289073014 SOL**) and `AccountsLtHash` checksum (`GhXrKomRZuar7oYSS9rEDbmPLBGkwRyayhWJLoBTjMi6`). [Full-state audit and token membership census](measurements/mainnet-2026-11-28.json)
 
 
 ### Full-bank hardware trials
@@ -150,11 +150,31 @@ The sample came from the start of a real snapshot pack. A whole-network total fo
 | Starting state | Index and archive | CPU / hard RAM cap | Result |
 | --- | --- | --- | --- |
 | Stock full and incremental snapshots at 475,074,379 | Resident compact index, full account base and successor archive | 8 cores / 192 GiB | **Verified.** Restored in 59 min 22 s. Replayed 2,048 successors in 292 s against 439 s on chain. |
-| Same stock snapshots at 475,074,379 | File-backed compact index, full account base and successor archive | **8 cores / 64 GiB** | Restored in **2 h 02 min 55 s**. Replayed 4,096 successors in **971.42 s** against **880 s** on chain. Total through process exit was **1,095.57 s**. |
+| Same stock snapshots at 475,074,379 | File-backed compact index, full account base and successor archive | **8 cores / 64 GiB** | **Verified (0.91×).** Restored in **2 h 02 min 55 s**. Replayed 4,096 successors in **971.42 s** against **880 s** on chain. Total through process exit was **1,095.57 s**. |
 | Native checkpoint at 475,076,427 | Resident compact index, successor archive | 8 cores / 192 GiB | **Verified.** Index rebuild and startup took 21 min 53 s. Replayed 959,969 signed transactions in **263.55 s** against 441 s on chain. |
 | Same native checkpoint | Resident compact index, archive off | 8 cores / 192 GiB | **Verified.** Index rebuild and startup took 21 min 52 s. The same 959,969 signed transactions took **130.83 s** through shutdown. |
 | Native checkpoint at 475,076,427 | Resident compact index, successor archive | **8 cores / 96 GiB** | **Verified.** Rebuilt in 8 min 07 s. Replayed and archived the same 959,969 signed transactions in **347.29 s**, against 441 s on chain. |
 | Same native checkpoint | File-backed compact rows, successor archive | **8 cores / 64 GiB** | **Verified.** Started in 9 min 29 s. Archived the same 959,969 signed transactions in **326.44 s**, against 441 s on chain. |
+| Same native checkpoint | File-backed compact rows, successor archive | **8 cores / 48 GiB** | **Verified (1.12×).** Started in 13 min 11 s. Published all 2,048 archive roots in **367.41 s** and exited in **395.51 s**, against 441 s on chain (**40.00 GiB** peak cgroup RAM, zero swap, 1.36 avg replay cores). |
+| Same native checkpoint | File-backed compact rows, successor archive | **4 cores / 48 GiB** | **Verified (0.73×).** Started in 32 min 49 s. Published all 2,048 archive roots in **578.40 s** and exited in **605.68 s**, against 441 s on chain (**40.00 GiB** peak cgroup RAM, zero swap, 0.96 avg replay cores, zero CPU throttling, **1.58M** replay major faults under the 40 GiB soft cap). |
+
+### Live network bandwidth and low-bandwidth gossip
+
+Direct physical NIC measurements on `bond0` (10-minute 2-second window, 273 samples, low-stake Turbine leaf with **0** retransmitted shreds) averaged **69.92 Mb/s RX** (p95 **86.02 Mb/s**, max **95.08 Mb/s**) and **21.65 Mb/s TX** (p95 **27.28 Mb/s**, max **32.98 Mb/s**) — over 10× below 1 Gbps. Upstream `net-stats-validator` previously summed both `bond0` and its two physical slave interfaces (`enp70s0f0`, `enp70s0f1`), reporting 2× wire bytes; [system_monitor_service.rs](../core/src/system_monitor_service.rs) now excludes interfaces with `/sys/class/net/<iface>/master`.
+
+On the same 10-minute mainnet window, gossip accounted for **4.73M outbound packets** (~88% of all TX packets) and **4.06M inbound packets** (**3.22M** duplicate push messages) because unstaked and low-stake nodes relay all cluster `ContactInfo` and `SnapshotHashes` updates at `CRDS_GOSSIP_PUSH_FANOUT = 9`. Passing `--gossip-low-bandwidth` to `agave-validator` (or `solana-gossip spy`) restricts push and pull responses to the node’s own CRDS entries while keeping ping/pong, pull discovery and self-announcement intact, and tightens duplicate push pruning to **4 upserts / 1 ingress peer**. In a paired 4-arm ABBA benchmark on live Solana mainnet gossip (`120 s` per arm, `IPAccounting=yes`, `stock` → `lowbw` → `lowbw` → `stock`), steady-state (60–120 s) means moved as follows:
+
+| Mainnet gossip metric (paired ABBA means, 60–120 s steady state) | Stock gossip | `--gossip-low-bandwidth` | Change |
+| --- | ---: | ---: | ---: |
+| Visible mainnet nodes discovered | 3,171.5 | 3,172.5 | +0.03% |
+| Outbound upload bandwidth (TX) | 15.73 Mb/s | **1.67 Mb/s** | **-89.4%** |
+| Full 125 s upload volume | 216.16 MB | **18.44 MB** | **-91.5%** |
+| Outbound packet rate (TX pps) | 5,405/s | **777/s** | **-85.6%** |
+| Inbound download bandwidth (RX) | 14.45 Mb/s | **10.47 Mb/s** | **-27.6%** |
+| Inbound packet rate (RX pps) | 3,835/s | **2,966/s** | **-22.7%** |
+| Steady-state CPU | 20.87% | **15.97%** | **-23.5%** |
+
+[ABBA arm receipts and physical NIC counters](measurements/mainnet-2026-11-28.json) · [Low-bandwidth gossip implementation](../gossip/src/cluster_info.rs)
 
 The native 64 GiB run restored Bank **475,074,379 at 03:40:52 UTC**, **2 h 02 min 55 s** after the process start sample. Index construction took **6,094.61 s**. Its Bank hash, last blockhash, signature count, capitalization and accounts lattice hash checksum all matched the original witness. Its base manifest contains all **1,243,902,790 records** and **491,822,859,019 canonical bytes**. The pack hash differs from the 192 GiB run. Concurrent startup callbacks can arrive in a different order. The two packs require independent latest-state comparisons. [Original Bank witnesses](measurements/mainnet-bank-witness-475074379-475078475.jsonl.gz) · [Restored Bank and manifest](measurements/mainnet-2026-11-28.json)
 
