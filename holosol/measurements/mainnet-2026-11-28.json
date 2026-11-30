@@ -12003,5 +12003,408 @@
         "verified_utc": "2026-11-29T21:40:31.023224+00:00"
       }
     }
+  },
+  "attempt06_live_32g_rpc_lowbw": {
+    "status": "pass",
+    "attempt": "attempt-06",
+    "ram_cap_gib": 32,
+    "cores": 8,
+    "swap_max": 0,
+    "accounts_index": "compact-file",
+    "gossip_low_bandwidth": true,
+    "archive_on": true,
+    "archive_codec": "e8-lz4",
+    "secondary_indexes": [],
+    "opt4_commit": "f9364c2c09",
+    "prior_attempt05_oom_diagnosis": "Single-threaded AccountsBackgroundService blocked 3m54s inside post-startup clean_accounts() and 68.4s inside shrink_candidate_slots(), starving flush_accounts_cache() until 11.05 GiB (1,536 catch-up roots) accumulated in accounts_cache (28.40 GiB anon at 32 GiB cap). Fixed in opt4 via COMPACT_FILE_CLEAN_MAX_KEYS=200_000 chunking and flush-priority yield in shrink_candidate_slots().",
+    "binaries": {
+      "agave_validator_sha256": "43e5b6e2189be889537905feeeda1f507c130e90045eec31fbdf55ffa04f244b",
+      "libholosol_geyser_sha256": "9cb22cbb6c28db3e6dc5fe0c71f23f857212592c8b3fee23d729cfc3a5fb659c",
+      "holosol_geyser_read_sha256": "66769dd10471021ed59b6f8d793e2cb9a05b16540e1afb757a59382367a6d707",
+      "z13_kit_tarball_sha256": "d73b0667a47f8e474898f47114975d6443c32ffeb2f584a9430668f04047c64f"
+    },
+    "boot_to_tip_seconds": 6824.2,
+    "total_run_duration_seconds": 8021.6,
+    "completed_utc": "2026-11-30T01:06:37.741905+00:00",
+    "guard_stop": null,
+    "total_oom_kills": 0,
+    "overall_peak_total_gib": 32.002,
+    "overall_peak_anon_gib": 27.424,
+    "overall_peak_file_gib": 24.403,
+    "startup_base_archive": {
+      "blockhash": "ENTqGVwPjuftjBiamYtVh18QRBhFg6G4RMz7GeXQQ1rL",
+      "format": "holosol-account-base-v1",
+      "pack_bytes": 492492735488,
+      "pack_hash": "C9zxsJM6JCPXX1PEYcsmMB9Tn3Gi5LtsmWcMwUFH1HRZ",
+      "records": 1247416463,
+      "slot": 475532917
+    },
+    "steady_tip_window": {
+      "duration_s": 901.8,
+      "samples": 180,
+      "health_ok_samples": 180,
+      "start_root": 475565186,
+      "end_root": 475569403,
+      "slots_advanced": 4217,
+      "max_lag": 4,
+      "median_lag": 2,
+      "rx_mbps": 35.2,
+      "tx_mbps": 4.19,
+      "avg_cores": 1.72,
+      "steady_peak_anon_gib": 18.754,
+      "steady_peak_mem_gib": 32.0
+    },
+    "rpc_window_summary": {
+      "samples": 59,
+      "duration_s": 290.8,
+      "health_ok_samples": 59,
+      "median_lag": 2,
+      "max_lag": 5,
+      "peak_anon_gib": 18.907,
+      "peak_mem_gib": 32.0,
+      "avg_cores": 2.07,
+      "total_requests": 2759,
+      "total_success": 2759,
+      "total_errors": 0,
+      "total_response_bytes": 1645902577
+    },
+    "rpc_phases": {
+      "2qps_1c": {
+        "target_qps": 2,
+        "concurrency": 1,
+        "elapsed_s": 60.0,
+        "unissued": 1,
+        "completed": 119,
+        "success": 119,
+        "errors": {},
+        "achieved_qps": 1.983,
+        "response_bytes": 65636959,
+        "explicit_v1_wire_success": 24,
+        "latency_ms": {
+          "p50": 2.65,
+          "p95": 213.26,
+          "p99": 341.77
+        },
+        "sched_to_reply_ms": {
+          "p50": 2.75,
+          "p95": 213.36,
+          "p99": 343.83
+        },
+        "avg_cores": 2.225,
+        "peak_charged_gib": 32.0,
+        "sampled_component_maxima": {
+          "anon": 19933634560,
+          "file": 12598554624,
+          "kernel": 2064015360
+        },
+        "by_method": {
+          "getTransaction": {
+            "completed": 36,
+            "success": 36,
+            "errors": {},
+            "response_bytes": 167364,
+            "explicit_v1_wire_success": 12,
+            "latency_ms": {
+              "p50": 5.46,
+              "p95": 13.47,
+              "p99": 15.36
+            }
+          },
+          "getAccountInfo": {
+            "completed": 29,
+            "success": 29,
+            "errors": {},
+            "response_bytes": 8603,
+            "explicit_v1_wire_success": 0,
+            "latency_ms": {
+              "p50": 0.37,
+              "p95": 2.11,
+              "p99": 2.44
+            }
+          },
+          "getBlock": {
+            "completed": 36,
+            "success": 36,
+            "errors": {},
+            "response_bytes": 65460200,
+            "explicit_v1_wire_success": 12,
+            "latency_ms": {
+              "p50": 143.73,
+              "p95": 341.77,
+              "p99": 641.23
+            }
+          },
+          "getSlot": {
+            "completed": 18,
+            "success": 18,
+            "errors": {},
+            "response_bytes": 792,
+            "explicit_v1_wire_success": 0,
+            "latency_ms": {
+              "p50": 0.3,
+              "p95": 1.15,
+              "p99": 1.15
+            }
+          }
+        },
+        "monotonic_start": 110178.996980168,
+        "monotonic_end": 110238.997479107
+      },
+      "8qps_4c": {
+        "target_qps": 8,
+        "concurrency": 4,
+        "elapsed_s": 90.004,
+        "unissued": 0,
+        "completed": 720,
+        "success": 720,
+        "errors": {},
+        "achieved_qps": 8.0,
+        "response_bytes": 432892431,
+        "explicit_v1_wire_success": 144,
+        "latency_ms": {
+          "p50": 1.76,
+          "p95": 135.23,
+          "p99": 233.0
+        },
+        "sched_to_reply_ms": {
+          "p50": 1.9,
+          "p95": 135.36,
+          "p99": 233.15
+        },
+        "avg_cores": 2.147,
+        "peak_charged_gib": 32.0,
+        "sampled_component_maxima": {
+          "anon": 20251348992,
+          "file": 12653568000,
+          "kernel": 2076311552
+        },
+        "by_method": {
+          "getTransaction": {
+            "completed": 216,
+            "success": 216,
+            "errors": {},
+            "response_bytes": 1026010,
+            "explicit_v1_wire_success": 72,
+            "latency_ms": {
+              "p50": 2.35,
+              "p95": 17.24,
+              "p99": 27.77
+            }
+          },
+          "getAccountInfo": {
+            "completed": 180,
+            "success": 180,
+            "errors": {},
+            "response_bytes": 53147,
+            "explicit_v1_wire_success": 0,
+            "latency_ms": {
+              "p50": 0.33,
+              "p95": 0.55,
+              "p99": 2.43
+            }
+          },
+          "getBlock": {
+            "completed": 216,
+            "success": 216,
+            "errors": {},
+            "response_bytes": 431808522,
+            "explicit_v1_wire_success": 72,
+            "latency_ms": {
+              "p50": 84.38,
+              "p95": 220.01,
+              "p99": 270.62
+            }
+          },
+          "getSlot": {
+            "completed": 108,
+            "success": 108,
+            "errors": {},
+            "response_bytes": 4752,
+            "explicit_v1_wire_success": 0,
+            "latency_ms": {
+              "p50": 0.28,
+              "p95": 0.52,
+              "p99": 0.83
+            }
+          }
+        },
+        "monotonic_start": 110238.998630644,
+        "monotonic_end": 110329.002575899
+      },
+      "16qps_8c": {
+        "target_qps": 16,
+        "concurrency": 8,
+        "elapsed_s": 120.007,
+        "unissued": 0,
+        "completed": 1920,
+        "success": 1920,
+        "errors": {},
+        "achieved_qps": 15.999,
+        "response_bytes": 1147373187,
+        "explicit_v1_wire_success": 384,
+        "latency_ms": {
+          "p50": 1.43,
+          "p95": 103.24,
+          "p99": 167.57
+        },
+        "sched_to_reply_ms": {
+          "p50": 1.61,
+          "p95": 103.32,
+          "p99": 167.64
+        },
+        "avg_cores": 1.988,
+        "peak_charged_gib": 32.0,
+        "sampled_component_maxima": {
+          "anon": 20301164544,
+          "file": 12702564352,
+          "kernel": 2122186752
+        },
+        "by_method": {
+          "getTransaction": {
+            "completed": 576,
+            "success": 576,
+            "errors": {},
+            "response_bytes": 2574567,
+            "explicit_v1_wire_success": 192,
+            "latency_ms": {
+              "p50": 1.63,
+              "p95": 10.1,
+              "p99": 14.67
+            }
+          },
+          "getAccountInfo": {
+            "completed": 480,
+            "success": 480,
+            "errors": {},
+            "response_bytes": 141428,
+            "explicit_v1_wire_success": 0,
+            "latency_ms": {
+              "p50": 0.31,
+              "p95": 0.64,
+              "p99": 1.27
+            }
+          },
+          "getBlock": {
+            "completed": 576,
+            "success": 576,
+            "errors": {},
+            "response_bytes": 1144644520,
+            "explicit_v1_wire_success": 192,
+            "latency_ms": {
+              "p50": 53.43,
+              "p95": 152.85,
+              "p99": 208.84
+            }
+          },
+          "getSlot": {
+            "completed": 288,
+            "success": 288,
+            "errors": {},
+            "response_bytes": 12672,
+            "explicit_v1_wire_success": 0,
+            "latency_ms": {
+              "p50": 0.26,
+              "p95": 0.52,
+              "p99": 1.12
+            }
+          }
+        },
+        "monotonic_start": 110329.004865201,
+        "monotonic_end": 110449.012162262
+      }
+    },
+    "canonical_archive_coverage": {
+      "first_root": 475532918,
+      "last_root": 475570785,
+      "archive_root_count": 37864,
+      "canonical_root_count": 37864,
+      "missing_count": 0,
+      "unexpected_count": 0
+    },
+    "public_archive_wire_checks": [
+      {
+        "slot": 475542388,
+        "blockhash": "7SnrMhTAq3ueRThmY25JyxW2qWnArb8LizuX1FCFBUtK",
+        "transactions": 304,
+        "changed_accounts": 1255,
+        "pack_bytes": 6708781,
+        "signed_wire_sha256": "c33a93d001df21831e35b8b5ff96a009f938636e71b85d513827d11363081b68",
+        "signed_wire_bytes": 671
+      },
+      {
+        "slot": 475551854,
+        "blockhash": "Fyj1TGeVdjVZxjPSXCmBjtQ9aG1ZSAFMWTEJxt1fspVv",
+        "transactions": 203,
+        "changed_accounts": 1187,
+        "pack_bytes": 6967519,
+        "signed_wire_sha256": "700bb7546d72358f3dab597dc0da27fdee5b7cf0e4612356738a74b543272d31",
+        "signed_wire_bytes": 921
+      },
+      {
+        "slot": 475561320,
+        "blockhash": "9F1CPoF3tfV8Zg9pTqBnu1SGnC6gD8tMUgnuHqkAazb2",
+        "transactions": 348,
+        "changed_accounts": 1551,
+        "pack_bytes": 18434026,
+        "signed_wire_sha256": "d165a01c3e048b9f1a518681f2462b965d990900586d32df9bb0bbe051f255fe",
+        "signed_wire_bytes": 639
+      }
+    ],
+    "three_way_verified_block_witnesses": [
+      {
+        "slot": 475563089,
+        "blockhash": "FfqJ9xeyK8DBySVbZpPYFoNXizCpQzvBCxRjFg6yQTc7",
+        "transactions": 770,
+        "versions": {
+          "legacy": 186,
+          "0": 230,
+          "1": 354
+        },
+        "wire_bytes": 695152,
+        "be_u64_length_prefixed_ordered_wires_sha256": "8446cedd9b8ae24dc24fb153c7543e8270b13c7f62515f11b28168e16c975fe1",
+        "le_u32_length_prefixed_ordered_wires_sha256": "40ae3d499fd3e06d194314acda2594f21f083f5776cd8f6a71801ecbe6ca7b57",
+        "per_tx_sha256_local_eq_public": true,
+        "per_tx_sha256_local_eq_archive": true,
+        "per_tx_sha256_public_eq_archive": true,
+        "archive_verify_rc": 0,
+        "explicit_v1_tx_witness": {
+          "index": 1,
+          "signature": "HJikvLCV7nmneCs7ZZJxhtt7LLLwLQannyThuhzt4DpoA1KYwwK7hA5oXmzUy3FibdpZZY1bJ3tPKvGxQ7HxeYr",
+          "version": 1,
+          "bytes": 921,
+          "sha256": "6a53a427de544440be2f424ded920f764b20de7b57b8381164fcdb87a89d1f90",
+          "fee": 5784,
+          "err": null,
+          "status_fee_match_block": true
+        }
+      },
+      {
+        "slot": 475568955,
+        "blockhash": "4j5foHcGyiybKQT4YF8gcGnUuk2MY6TrwRqNQgmRMmgh",
+        "transactions": 308,
+        "versions": {
+          "legacy": 53,
+          "0": 75,
+          "1": 180
+        },
+        "wire_bytes": 346913,
+        "be_u64_length_prefixed_ordered_wires_sha256": "a4eda0b1bd7c6cc3953f19f836a842e46127f860511f468b5b7b040da0ff33c1",
+        "le_u32_length_prefixed_ordered_wires_sha256": "ee91e6de98fe2e107e6b9589271dbdd945260a6403120b62f75f1bf75490998f",
+        "per_tx_sha256_local_eq_public": true,
+        "per_tx_sha256_local_eq_archive": true,
+        "per_tx_sha256_public_eq_archive": true,
+        "archive_verify_rc": 0,
+        "explicit_v1_tx_witness": {
+          "index": 271,
+          "signature": "5WkTcP8Y6BbEfoTvLETgJpWpp4zV3o3TAQjX4vctYTxJ3kRMrkV9nPngmucrTTFba5MHCXazMgH1YUSgXz6nuqTR",
+          "version": 1,
+          "bytes": 264,
+          "sha256": "56dde58ef14f43a0f41ccdd2cf15d5b2f4a0adeb01c53e4ee25ed3cf64e59896",
+          "fee": 5005,
+          "err": null,
+          "status_fee_match_block": true
+        }
+      }
+    ]
   }
 }
