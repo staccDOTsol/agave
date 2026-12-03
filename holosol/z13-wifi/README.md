@@ -2,6 +2,8 @@
 
 Run **Solana mainnet voting + live RPC + verifiable historical disk archive** concurrently on a consumer **ASUS ROG Flow Z13 (GZ302EA)** (AMD Ryzen AI Max+ 395, 16c/32t, 128 GiB unified RAM, 2 TB PCIe 4.0 x4 NVMe) over home Wi-Fi.
 
+**Evidence boundary:** This is a cutover runbook, not a completed home Wi-Fi receipt. The Holosol vote account did earn **8,246,751 mainnet credits in epoch 1101**; on-chain records do not identify which host or internet connection earned them. Frankfurt memory-capped RPC and archive runs are separate. The epoch-1101/1102 instructions below describe the historical cutover plan, not current admission. [Counted voting and current-status snapshot](../../STATUS.md#counted-mainnet-voting)
+
 ## 1. Hardware & Disk Budget (2.048 TB / 1.863 TiB NVMe)
 
 - **OS:** Native Linux (Ubuntu 24.04 LTS / Arch) is strongly recommended for direct NVMe, Btrfs `zstd:1` compression, and clean UDP without Hyper-V NAT. *(If keeping Windows 11, use 24H2+ WSL2 with `networkingMode=mirrored`, `memory=96GB`, `swap=0`, and a dedicated ext4/Btrfs disk.)*
