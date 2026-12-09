@@ -140,6 +140,7 @@ fn start_gossip_node(
     expected_shred_version: u16,
     gossip_validators: Option<HashSet<Pubkey>>,
     should_check_duplicate_instance: bool,
+    gossip_low_bandwidth: bool,
     socket_addr_space: SocketAddrSpace,
 ) -> (Arc<ClusterInfo>, Arc<AtomicBool>, GossipService) {
     let contact_info = ClusterInfo::gossip_contact_info(
@@ -148,6 +149,7 @@ fn start_gossip_node(
         expected_shred_version,
     );
     let mut cluster_info = ClusterInfo::new(contact_info, identity_keypair, socket_addr_space);
+    cluster_info.set_low_bandwidth_gossip(gossip_low_bandwidth);
     if let Some(known_validators) = known_validators {
         cluster_info
             .set_trim_keep_pubkeys(known_validators)
@@ -607,6 +609,7 @@ pub fn rpc_bootstrap(
                     .expect("expected_shred_version should not be None"),
                 validator_config.gossip_validators.clone(),
                 validator_config.should_check_duplicate_instance,
+                validator_config.gossip_low_bandwidth,
                 socket_addr_space,
             ));
         }

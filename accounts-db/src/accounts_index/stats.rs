@@ -218,7 +218,15 @@ impl Stats {
         } else {
             "accounts_index"
         };
-        if storage.is_disk_index_enabled() {
+        if storage.has_backing_index() {
+            let (compact_entries, compact_bytes) = if storage.compact {
+                in_mem
+                    .iter()
+                    .map(|b| b.compact_allocation())
+                    .fold((0, 0), |(n, bytes), (m, b)| (n + m, bytes + b))
+            } else {
+                (0, 0)
+            };
             if was_startup {
                 // these stats only apply at startup
                 datapoint_info!(
@@ -258,10 +266,12 @@ impl Stats {
                 // (we ignore other hash map details, such as load factor)
                 capacity_in_mem * InMemAccountsIndex::<T, U>::size_of_uninitialized()
                 // each value in use we assume has a single entry in the slot list
-                + count_in_mem * InMemAccountsIndex::<T, U>::size_of_single_entry();
+                + count_in_mem * InMemAccountsIndex::<T, U>::size_of_single_entry() + compact_bytes;
             datapoint_info!(
                 datapoint_name,
                 ("estimate_mem_bytes", estimate_mem_bytes, i64),
+                ("compact_bytes", compact_bytes, i64),
+                ("compact_entries", compact_entries, i64),
                 ("count_in_mem", count_in_mem, i64),
                 ("capacity_in_mem", capacity_in_mem, i64),
                 ("count", self.total_count(), i64),

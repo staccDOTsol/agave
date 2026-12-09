@@ -201,6 +201,7 @@ pub struct ClusterInfo {
     contact_debug_interval: u64, // milliseconds, 0 = disabled
     contact_save_interval: u64,  // milliseconds, 0 = disabled
     contact_info_path: PathBuf,
+    low_bandwidth_gossip: bool,
     socket_addr_space: SocketAddrSpace,
     sigverify_cache: SigVerifyCache,
 }
@@ -238,6 +239,7 @@ impl ClusterInfo {
             contact_debug_interval: DEFAULT_CONTACT_DEBUG_INTERVAL_MILLIS,
             contact_info_path: PathBuf::default(),
             contact_save_interval: 0, // disabled
+            low_bandwidth_gossip: false,
             socket_addr_space,
             sigverify_cache: SigVerifyCache::new(),
         };
@@ -247,6 +249,15 @@ impl ClusterInfo {
 
     pub fn set_contact_debug_interval(&mut self, new: u64) {
         self.contact_debug_interval = new;
+    }
+
+    pub fn set_low_bandwidth_gossip(&mut self, enabled: bool) {
+        self.low_bandwidth_gossip = enabled;
+        self.gossip.push.set_low_bandwidth_mode(enabled);
+    }
+
+    pub fn low_bandwidth_gossip(&self) -> bool {
+        self.low_bandwidth_gossip
     }
 
     pub fn socket_addr_space(&self) -> &SocketAddrSpace {
@@ -1033,11 +1044,16 @@ impl ClusterInfo {
         stakes: &HashMap<Pubkey, u64>,
     ) -> impl Iterator<Item = (SocketAddr, Protocol)> + use<> {
         let self_id = self.id();
+        let low_bandwidth = self.low_bandwidth_gossip;
         let (entries, push_messages, num_pushes) = {
             let _st = ScopedTimer::from(&self.stats.new_push_requests);
             self.flush_push_queue();
-            self.gossip
-                .new_push_messages(&self_id, timestamp(), stakes, should_retain_crds_value)
+            self.gossip.new_push_messages(
+                &self_id,
+                timestamp(),
+                stakes,
+                |value| should_retain_crds_value(value) && (!low_bandwidth || value.pubkey() == self_id),
+            )
         };
         self.stats
             .push_fanout_num_entries
@@ -1416,13 +1432,14 @@ impl ClusterInfo {
         });
         let now = timestamp();
         let self_id = self.id();
+        let low_bandwidth = self.low_bandwidth_gossip;
         let pull_responses = {
             let _st = ScopedTimer::from(&self.stats.generate_pull_responses);
             self.gossip.generate_pull_responses(
                 &requests,
                 output_size_limit,
                 now,
-                should_retain_crds_value,
+                |value| should_retain_crds_value(value) && (!low_bandwidth || value.pubkey() == self_id),
                 |request, scan_entries| {
                     self.try_consume_pull_request_scan_budget(request, scan_entries)
                 },
@@ -3556,5 +3573,80 @@ mod tests {
             "the ContactInfo with a different shred version and the SnapshotHashes must be \
              discarded"
         );
+    }
+
+    #[test]
+    fn test_low_bandwidth_gossip_pushes_only_self_entries() {
+        let now = timestamp();
+        let self_keypair = Arc::new(Keypair::new());
+        let self_ci = ContactInfo::new_localhost(&self_keypair.pubkey(), now);
+        let mut cluster_info =
+            ClusterInfo::new(self_ci, self_keypair.clone(), SocketAddrSpace::Unspecified);
+        cluster_info.set_low_bandwidth_gossip(true);
+
+        let peer_keypair = Keypair::new();
+        let mut peer_ci = ContactInfo::new_localhost(&peer_keypair.pubkey(), now);
+        peer_ci
+            .set_gossip(socketaddr!("127.0.0.1:8888"))
+            .unwrap();
+        let peer_val = CrdsValue::new(CrdsData::from(peer_ci), &peer_keypair);
+
+        let third_keypair = Keypair::new();
+        let third_ci = ContactInfo::new_localhost(&third_keypair.pubkey(), now);
+        let third_val = CrdsValue::new(CrdsData::from(third_ci), &third_keypair);
+
+        {
+            let mut crds = cluster_info.gossip.crds.write();
+            crds.insert(peer_val, now, GossipRoute::LocalMessage).unwrap();
+            crds.insert(third_val, now, GossipRoute::LocalMessage).unwrap();
+        }
+
+        // Mark peer as verified in ping cache so push active set includes it.
+        {
+            let mut ping_cache = cluster_info.ping_cache.lock().unwrap();
+            let peer_gossip = socketaddr!("127.0.0.1:8888");
+            let ping = ping_cache
+                .check(
+                    &mut rand::rng(),
+                    &self_keypair,
+                    Instant::now(),
+                    (peer_keypair.pubkey(), peer_gossip),
+                )
+                .1
+                .unwrap();
+            let pong = Pong::new(&ping, &peer_keypair);
+            assert!(ping_cache.add(&pong, peer_gossip, Instant::now()));
+        }
+
+        let stakes = HashMap::new();
+        let mut pings = Vec::new();
+        cluster_info.gossip.refresh_push_active_set(
+            &self_keypair,
+            0,
+            &stakes,
+            None,
+            &cluster_info.ping_cache,
+            &mut pings,
+            &SocketAddrSpace::Unspecified,
+        );
+
+        let pushed: Vec<_> = cluster_info.new_push_requests(&stakes).collect();
+        assert!(!pushed.is_empty(), "self ContactInfo must still be pushed");
+        for (_addr, proto) in pushed {
+            match proto {
+                Protocol::PushMessage(from, values) => {
+                    assert_eq!(from, self_keypair.pubkey());
+                    assert!(!values.is_empty());
+                    for v in values {
+                        assert_eq!(
+                            v.pubkey(),
+                            self_keypair.pubkey(),
+                            "low-bandwidth gossip must not relay third-party entries"
+                        );
+                    }
+                }
+                other => panic!("unexpected protocol message: {other:?}"),
+            }
+        }
     }
 }

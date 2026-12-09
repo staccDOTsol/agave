@@ -280,7 +280,31 @@ fn parse_udp_stats(reader_snmp: &mut impl BufRead) -> Result<UdpStats, String> {
 }
 
 #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+fn is_slave_network_interface(interface: &str) -> bool {
+    #[cfg(target_os = "linux")]
+    {
+        std::path::Path::new("/sys/class/net")
+            .join(interface)
+            .join("master")
+            .exists()
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        let _ = interface;
+        false
+    }
+}
+
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
 fn parse_net_dev_stats(reader_dev: &mut impl BufRead) -> Result<NetDevStats, String> {
+    parse_net_dev_stats_with_filter(reader_dev, is_slave_network_interface)
+}
+
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+fn parse_net_dev_stats_with_filter(
+    reader_dev: &mut impl BufRead,
+    is_slave_interface: impl Fn(&str) -> bool,
+) -> Result<NetDevStats, String> {
     let mut stats = NetDevStats::default();
     for (line_number, line) in reader_dev.lines().enumerate() {
         if line_number < 2 {
@@ -294,9 +318,10 @@ fn parse_net_dev_stats(reader_dev: &mut impl BufRead) -> Result<NetDevStats, Str
         if values.len() != 17 {
             return Err("parse error, expected exactly 17 stat elements".to_string());
         }
-        if values[0] == "lo:" {
-            // Filter out the loopback network interface as we are only concerned with
-            // external traffic.
+        let interface = values[0].trim_end_matches(':');
+        if interface == "lo" || is_slave_interface(interface) {
+            // Filter out loopback and bonded/bridged slave interfaces whose
+            // counters are already aggregated by their master interface.
             continue;
         }
 
@@ -1426,6 +1451,27 @@ data" as &[u8];
         let mut mock_dev = UNEXPECTED_DATA;
         let stats = parse_net_dev_stats(&mut mock_dev);
         assert!(stats.is_err());
+    }
+
+    #[test]
+    fn test_parse_net_dev_stats_skips_bonded_slaves() {
+        const MOCK_BONDED_DEV: &[u8] =
+b"Inter-|   Receive                                                |  Transmit
+face |bytes    packets errs drop fifo frame compressed multicast|bytes    packets errs drop fifo colls carrier compressed
+lo: 50     1    0    0    0     0          0         0 100 2    1    0    0     0       0          0
+enp70s0f0: 250   2    0    0    0     0          0         0 120 3    0    0    0     0       0          0
+enp70s0f1: 350   3    0    0    0     0          0         0 180 4    0    0    0     0       0          0
+bond0: 600   5    0    0    0     0          0         0 300 7    0    0    0     0       0          0" as &[u8];
+
+        let mut mock_dev = MOCK_BONDED_DEV;
+        let stats = parse_net_dev_stats_with_filter(&mut mock_dev, |iface| {
+            matches!(iface, "enp70s0f0" | "enp70s0f1")
+        })
+        .unwrap();
+        assert_eq!(stats.rx_bytes, 600);
+        assert_eq!(stats.rx_packets, 5);
+        assert_eq!(stats.tx_bytes, 300);
+        assert_eq!(stats.tx_packets, 7);
     }
 
     #[test]

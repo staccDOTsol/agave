@@ -562,20 +562,37 @@ impl AccountsBackgroundService {
                                 .accounts_db
                                 .flush_accounts_cache(force_flush, Some(max_clean_slot_inclusive));
 
+                            let mut clean_backlog_remaining = false;
                             if should_clean {
                                 bank.rc
                                     .accounts
                                     .accounts_db
                                     .clean_accounts(max_clean_slot_inclusive);
                                 last_cleaned_slot = max_clean_slot_inclusive;
-                                previous_clean_time = Instant::now();
+                                clean_backlog_remaining = bank
+                                    .rc
+                                    .accounts
+                                    .accounts_db
+                                    .has_uncleaned_slots_up_to(max_clean_slot_inclusive);
+                                if !clean_backlog_remaining {
+                                    previous_clean_time = Instant::now();
+                                }
                             }
 
                             let duration_since_previous_shrink = previous_shrink_time.elapsed();
                             let should_shrink = duration_since_previous_shrink > SHRINK_INTERVAL;
                             // To avoid pathological interactions between the clean and shrink
                             // timers, call shrink for either should_shrink or should_clean.
-                            if should_shrink || should_clean {
+                            // Yield shrink when write-cache flushing or a chunked clean backlog
+                            // needs immediate service so accounts_cache cannot balloon under tight RAM.
+                            if (should_shrink || should_clean)
+                                && !clean_backlog_remaining
+                                && !bank
+                                    .rc
+                                    .accounts
+                                    .accounts_db
+                                    .should_aggressively_flush_cache()
+                            {
                                 if should_clean {
                                     // We used to only squash (aka shrink ancients) when we also
                                     // cleaned, so keep that same behavior here for now.

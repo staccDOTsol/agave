@@ -1,0 +1,444 @@
+{
+  "start_utc": "2026-11-29T03:01:23.734522+00:00",
+  "end_utc": "2026-11-29T03:02:26.866462+00:00",
+  "reader_sha256": "07a6fe05f59b9afcaeab72aed506d61726ebbf02525698c96f5e2372699d4f12",
+  "measure_source_sha256": "7fed2f9b4c7d4d3e12fc3faa848c94a1b45ae4a259a6abca2de4c9cb9b9936d9",
+  "controller_sha256": "0a59f5cd64ec896ea2c7991ecbea01b10c04ce2428fbf42ebd4d3849fe6c9bca",
+  "wrapper_sha256": "54d2dfd966a2346e03686b2a558f61f979308934a71e8d13f9a9cd5d75965739",
+  "raw_timing_jsonl_sha256": "a297398302e3f660159c6e8de04c3c1d9cb9add29c3639802ad73d2a20ce55fe",
+  "copy": {
+    "start_utc": "2026-11-29T03:00:13.011997+00:00",
+    "files": {
+      "archive-475089180.holo": {
+        "bytes": 3944,
+        "sha256": "4bbe248759e8d50c97b179f0c9ac3907f2a49aee7780427f5812d1c7794672ad"
+      },
+      "data-5tAbnbYyqqHuB8cLLkFvgA8DWC1PDihbDwtpBj34WxZ7.hpack": {
+        "bytes": 38309800,
+        "sha256": "b3aa168924f58fff84e87b5ca0e16f91395ca5d3d5bbca318081065593d34c67"
+      },
+      "archive-475089181.holo": {
+        "bytes": 3944,
+        "sha256": "9ced1f33eb49e9d741fe090183f411ae2e610e1fc108f2694a3285864b96cf21"
+      },
+      "data-3jDyJbjEqy4f9i7Et3MDSnZQKQFAEGfxnMW6TH3GFe8o.hpack": {
+        "bytes": 27576056,
+        "sha256": "57193d262d439a220ba524da01b48b3f3eea1cf2dceb264f739d08a370b87181"
+      },
+      "archive-475089182.holo": {
+        "bytes": 3944,
+        "sha256": "8fb0b29d4ebd6c511e191a0c844e3674250990ea83f17c7e84ca399400d540a0"
+      },
+      "data-BF4G6zKhx5vERa8ufz2be9cQhrBnfrNcPjzKC5dUKNof.hpack": {
+        "bytes": 33564416,
+        "sha256": "006ca79b28d146c7d1d2dbe109a78f2450034b12d81abad3bfad4cad55b30c28"
+      },
+      "archive-475089183.holo": {
+        "bytes": 3944,
+        "sha256": "febf5c1adc41909f7a1923b8bcd665c1107d04ce916727c24e90b9e5926f50c9"
+      },
+      "data-EAmKawaif1qrJz9dBymUi6HyyT8RLRRkPMPD2Cd8MLQN.hpack": {
+        "bytes": 22307480,
+        "sha256": "bf437d864a82989face4039b42cd58192c34e08ef19bc112ae5cfccc96181074"
+      }
+    },
+    "read_rate_bytes_s": 2097152,
+    "end_utc": "2026-11-29T03:01:11.078275+00:00",
+    "total_bytes": 121773528
+  },
+  "per_root_source": {
+    "475089180": {
+      "manifest_sha256": "4bbe248759e8d50c97b179f0c9ac3907f2a49aee7780427f5812d1c7794672ad",
+      "archive_pack_id": "5tAbnbYyqqHuB8cLLkFvgA8DWC1PDihbDwtpBj34WxZ7",
+      "source_all_wires_length_prefixed_sha256": "47f1d0c8662069edbc841291c12dcfb37dbdfa61a1edb3bda7703553df663f62",
+      "wire_count": 513,
+      "encoded_pack_bytes": 38309800
+    },
+    "475089181": {
+      "manifest_sha256": "9ced1f33eb49e9d741fe090183f411ae2e610e1fc108f2694a3285864b96cf21",
+      "archive_pack_id": "3jDyJbjEqy4f9i7Et3MDSnZQKQFAEGfxnMW6TH3GFe8o",
+      "source_all_wires_length_prefixed_sha256": "3a3a46654babd79f0dd8365b3a8ef99b952087c16b3e164cd05dfa78cdfdea54",
+      "wire_count": 263,
+      "encoded_pack_bytes": 27576056
+    },
+    "475089182": {
+      "manifest_sha256": "8fb0b29d4ebd6c511e191a0c844e3674250990ea83f17c7e84ca399400d540a0",
+      "archive_pack_id": "BF4G6zKhx5vERa8ufz2be9cQhrBnfrNcPjzKC5dUKNof",
+      "source_all_wires_length_prefixed_sha256": "7780cb96cacc1decae646fdf0d3199ae0de5f0fe4d6b9e9b89201b3bfd9011ff",
+      "wire_count": 349,
+      "encoded_pack_bytes": 33564416
+    },
+    "475089183": {
+      "manifest_sha256": "febf5c1adc41909f7a1923b8bcd665c1107d04ce916727c24e90b9e5926f50c9",
+      "archive_pack_id": "EAmKawaif1qrJz9dBymUi6HyyT8RLRRkPMPD2Cd8MLQN",
+      "source_all_wires_length_prefixed_sha256": "0d884e0e5461c11e776a7e0f8b763cc8861384507dbcae84579db64bf33e8e04",
+      "wire_count": 347,
+      "encoded_pack_bytes": 22307480
+    }
+  },
+  "deterministic_shuffle_seeds": [
+    475089180,
+    475089181
+  ],
+  "one_core_affinity": [
+    20
+  ],
+  "lookup_method": "new CLI child per lookup; lifetime fork/exec to wait4 return, includes complete per-root validation, signed wire on stdout. Python hashes output afterwards. Controls use native manifest-only, full verify and no-argument usage/error. tmpfs holds data, code warmed before timing; results include process startup. p95 nearest rank; times across two separately shuffled exhaustive passes. No RPC, ledger/history reads or changes to production.",
+  "by_kind": {
+    "lookup": {
+      "calls": 2944,
+      "wall_ns": {
+        "median": 21113650.0,
+        "p95": 24397685,
+        "max": 35673519,
+        "min": 13463505
+      },
+      "cpu_us": {
+        "median": 20984.5,
+        "p95": 24248,
+        "max": 35501,
+        "min": 13340
+      },
+      "user_us": {
+        "median": 14475.5,
+        "p95": 19912,
+        "max": 28598,
+        "min": 3996
+      },
+      "system_us": {
+        "median": 5084.0,
+        "p95": 9076,
+        "max": 15036,
+        "min": 0
+      },
+      "maxrss_kib": {
+        "median": 4224.0,
+        "p95": 4224,
+        "max": 4224,
+        "min": 3048
+      },
+      "total_majflt": 0,
+      "total_inblock": 0
+    },
+    "startup": {
+      "calls": 128,
+      "wall_ns": {
+        "median": 604501.5,
+        "p95": 703315,
+        "max": 888533,
+        "min": 567952
+      },
+      "cpu_us": {
+        "median": 494.5,
+        "p95": 567,
+        "max": 747,
+        "min": 465
+      },
+      "user_us": {
+        "median": 474.5,
+        "p95": 555,
+        "max": 572,
+        "min": 0
+      },
+      "system_us": {
+        "median": 0.0,
+        "p95": 538,
+        "max": 747,
+        "min": 0
+      },
+      "maxrss_kib": {
+        "median": 1920.0,
+        "p95": 2304,
+        "max": 2304,
+        "min": 1920
+      },
+      "total_majflt": 0,
+      "total_inblock": 0
+    },
+    "verify": {
+      "calls": 128,
+      "wall_ns": {
+        "median": 19489674.0,
+        "p95": 23954011,
+        "max": 25120380,
+        "min": 13433149
+      },
+      "cpu_us": {
+        "median": 19387.5,
+        "p95": 23846,
+        "max": 24964,
+        "min": 13340
+      },
+      "user_us": {
+        "median": 14039.0,
+        "p95": 18491,
+        "max": 20127,
+        "min": 4984
+      },
+      "system_us": {
+        "median": 5015.5,
+        "p95": 8971,
+        "max": 11916,
+        "min": 991
+      },
+      "maxrss_kib": {
+        "median": 4224.0,
+        "p95": 4224,
+        "max": 4224,
+        "min": 3052
+      },
+      "total_majflt": 0,
+      "total_inblock": 0
+    },
+    "manifest": {
+      "calls": 128,
+      "wall_ns": {
+        "median": 726074.5,
+        "p95": 888984,
+        "max": 1051016,
+        "min": 679469
+      },
+      "cpu_us": {
+        "median": 560.0,
+        "p95": 685,
+        "max": 818,
+        "min": 531
+      },
+      "user_us": {
+        "median": 545.0,
+        "p95": 593,
+        "max": 733,
+        "min": 0
+      },
+      "system_us": {
+        "median": 0.0,
+        "p95": 629,
+        "max": 818,
+        "min": 0
+      },
+      "maxrss_kib": {
+        "median": 2304.0,
+        "p95": 2304,
+        "max": 2304,
+        "min": 2304
+      },
+      "total_majflt": 0,
+      "total_inblock": 0
+    }
+  },
+  "by_slot": {
+    "475089180": {
+      "calls": 1026,
+      "wall_ns": {
+        "median": 23359564.0,
+        "p95": 25393770,
+        "max": 35673519,
+        "min": 22485618
+      },
+      "cpu_us": {
+        "median": 23224.5,
+        "p95": 25103,
+        "max": 35501,
+        "min": 22351
+      },
+      "user_us": {
+        "median": 17414.5,
+        "p95": 21002,
+        "max": 28598,
+        "min": 8019
+      },
+      "system_us": {
+        "median": 5998.0,
+        "p95": 9863,
+        "max": 15036,
+        "min": 991
+      },
+      "maxrss_kib": {
+        "median": 4224.0,
+        "p95": 4224,
+        "max": 4224,
+        "min": 3840
+      },
+      "total_majflt": 0,
+      "total_inblock": 0
+    },
+    "475089181": {
+      "calls": 526,
+      "wall_ns": {
+        "median": 17566714.5,
+        "p95": 19518658,
+        "max": 26897696,
+        "min": 17013770
+      },
+      "cpu_us": {
+        "median": 17447.0,
+        "p95": 19209,
+        "max": 26701,
+        "min": 16899
+      },
+      "user_us": {
+        "median": 12566.5,
+        "p95": 15810,
+        "max": 21889,
+        "min": 6052
+      },
+      "system_us": {
+        "median": 5050.0,
+        "p95": 8738,
+        "max": 11096,
+        "min": 0
+      },
+      "maxrss_kib": {
+        "median": 4224.0,
+        "p95": 4224,
+        "max": 4224,
+        "min": 3840
+      },
+      "total_majflt": 0,
+      "total_inblock": 0
+    },
+    "475089182": {
+      "calls": 698,
+      "wall_ns": {
+        "median": 21187451.0,
+        "p95": 23355713,
+        "max": 31184846,
+        "min": 20306399
+      },
+      "cpu_us": {
+        "median": 21059.5,
+        "p95": 23190,
+        "max": 31045,
+        "min": 20174
+      },
+      "user_us": {
+        "median": 15167.0,
+        "p95": 18888,
+        "max": 26346,
+        "min": 7924
+      },
+      "system_us": {
+        "median": 6004.5,
+        "p95": 9896,
+        "max": 12876,
+        "min": 975
+      },
+      "maxrss_kib": {
+        "median": 4224.0,
+        "p95": 4224,
+        "max": 4224,
+        "min": 3840
+      },
+      "total_majflt": 0,
+      "total_inblock": 0
+    },
+    "475089183": {
+      "calls": 694,
+      "wall_ns": {
+        "median": 14130240.0,
+        "p95": 16016294,
+        "max": 21538367,
+        "min": 13463505
+      },
+      "cpu_us": {
+        "median": 14011.5,
+        "p95": 15873,
+        "max": 21340,
+        "min": 13340
+      },
+      "user_us": {
+        "median": 10074.5,
+        "p95": 13143,
+        "max": 19308,
+        "min": 3996
+      },
+      "system_us": {
+        "median": 3985.5,
+        "p95": 6997,
+        "max": 9991,
+        "min": 0
+      },
+      "maxrss_kib": {
+        "median": 3436.0,
+        "p95": 3440,
+        "max": 3440,
+        "min": 3048
+      },
+      "total_majflt": 0,
+      "total_inblock": 0
+    }
+  },
+  "by_pass": {
+    "1": {
+      "calls": 1472,
+      "wall_ns": {
+        "median": 21077075.0,
+        "p95": 24071287,
+        "max": 35573259,
+        "min": 13463505
+      },
+      "cpu_us": {
+        "median": 20955.5,
+        "p95": 23912,
+        "max": 35375,
+        "min": 13340
+      },
+      "user_us": {
+        "median": 14517.5,
+        "p95": 19912,
+        "max": 26279,
+        "min": 3996
+      },
+      "system_us": {
+        "median": 5045.5,
+        "p95": 9037,
+        "max": 13159,
+        "min": 0
+      },
+      "maxrss_kib": {
+        "median": 4224.0,
+        "p95": 4224,
+        "max": 4224,
+        "min": 3052
+      },
+      "total_majflt": 0,
+      "total_inblock": 0
+    },
+    "2": {
+      "calls": 1472,
+      "wall_ns": {
+        "median": 21157726.5,
+        "p95": 24623204,
+        "max": 35673519,
+        "min": 13651077
+      },
+      "cpu_us": {
+        "median": 21022.5,
+        "p95": 24433,
+        "max": 35501,
+        "min": 13546
+      },
+      "user_us": {
+        "median": 14434.5,
+        "p95": 19920,
+        "max": 28598,
+        "min": 4969
+      },
+      "system_us": {
+        "median": 5151.0,
+        "p95": 9088,
+        "max": 15036,
+        "min": 0
+      },
+      "maxrss_kib": {
+        "median": 4224.0,
+        "p95": 4224,
+        "max": 4224,
+        "min": 3048
+      },
+      "total_majflt": 0,
+      "total_inblock": 0
+    }
+  },
+  "all_signed_lookups_matched": 2944
+}

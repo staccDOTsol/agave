@@ -1,0 +1,391 @@
+{
+  "source_commit": "74f4860f8cceebd14dc72f6ca3c449591dde0c98",
+  "ledger_tool_sha256": "285e23e0a96d7081db54601dc37892c9ccb806416e874cbb4743ba557d3eeac7",
+  "network": "mainnet-beta",
+  "checkpoint_slot": 475076427,
+  "first_successor_slot": 475076428,
+  "last_successor_slot": 475078475,
+  "root_count": 2048,
+  "archive_codec": "e8-lz4",
+  "capture_snapshot_accounts": false,
+  "case_design": {
+    "file64": "compact-file, eight cores, memory.high 56 GiB, memory.max 64 GiB, zero swap",
+    "resident96": "compact, eight cores, memory.high 88 GiB, memory.max 96 GiB, zero swap",
+    "startup_primary_read_cap": "Both used 1,536 MiB/s during most index reconstruction and 384 MiB/s after 85% of storage slots and throughout child replay."
+  },
+  "verification": {
+    "file64": {
+      "roots": 2048,
+      "archive_root_files": 2048,
+      "bootstrap_to_replay_seconds": 569.0827975273132,
+      "replay_and_drain_seconds": 326.436322927475,
+      "matched_2048_roots_conservative_seconds": 326.436322927475,
+      "reference_wall_seconds": 441,
+      "meets_historical_rate": true,
+      "warm_original_transactions": 959969,
+      "warm_original_changed_accounts": 3019509,
+      "warm_original_logical_bytes": 15634875397,
+      "last_root_bank_hash": "7LsQBfZxw8rwjsuXEewiVPMjRwfy3pjSy3crQw46hKHY",
+      "last_root_blockhash": "HR1iLWmcUHrKmfjQhKSyGBYZhjHZkfF6VBGKrGHkCNZE",
+      "last_root_lt_hash": "ANRn4PiGKQG29m4V4X497Ma1SgdeXpEB3gMB1uFFTp8g",
+      "warm_pretrial_digest": "98e2982e50093c1d964cd1c8e53b50667bafe1cc6b8e14f2bf89d802653cc193",
+      "native_memory_peak": 60130807808,
+      "native_swap_peak": 0,
+      "native_memory_events": {
+        "low": 0,
+        "high": 9126,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0
+      }
+    },
+    "resident96": {
+      "roots": 2048,
+      "archive_root_files": 2048,
+      "bootstrap_to_replay_seconds": 487.037549495697,
+      "replay_and_drain_seconds": 347.28752613067627,
+      "matched_2048_roots_conservative_seconds": 347.28752613067627,
+      "reference_wall_seconds": 441,
+      "meets_historical_rate": true,
+      "warm_original_transactions": 959969,
+      "warm_original_changed_accounts": 3019509,
+      "warm_original_logical_bytes": 15634875397,
+      "last_root_bank_hash": "7LsQBfZxw8rwjsuXEewiVPMjRwfy3pjSy3crQw46hKHY",
+      "last_root_blockhash": "HR1iLWmcUHrKmfjQhKSyGBYZhjHZkfF6VBGKrGHkCNZE",
+      "last_root_lt_hash": "ANRn4PiGKQG29m4V4X497Ma1SgdeXpEB3gMB1uFFTp8g",
+      "warm_pretrial_digest": "98e2982e50093c1d964cd1c8e53b50667bafe1cc6b8e14f2bf89d802653cc193",
+      "native_memory_peak": 94904217600,
+      "native_swap_peak": 0,
+      "native_memory_events": {
+        "low": 0,
+        "high": 191407,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0
+      }
+    }
+  },
+  "phases": {
+    "file64": {
+      "through_last_sample_before_first_new_root": {
+        "first_sample_utc": "2026-11-29T01:08:09.142443+00:00",
+        "last_sample_utc": "2026-11-29T01:17:45.877569+00:00",
+        "sample_count": 286,
+        "sample_span_s": 576.74,
+        "peak_charge_sample": {
+          "utc": "2026-11-29T01:13:18.043485+00:00",
+          "current_gib": 56.0,
+          "anon": 12.647,
+          "file": 42.464,
+          "kernel": 0.887,
+          "slab": 0.759,
+          "pagetables": 0.127,
+          "shmem": 0.0,
+          "file_dirty": 0.98,
+          "file_writeback": 0.0
+        },
+        "independent_component_peaks_gib": {
+          "anon": 16.032,
+          "file": 48.61,
+          "kernel": 1.136,
+          "slab": 0.969,
+          "pagetables": 0.166,
+          "file_dirty": 1.985,
+          "file_writeback": 0.001
+        },
+        "memory_events_delta": {
+          "high": 5385,
+          "max": 0,
+          "oom": 0,
+          "oom_kill": 0
+        },
+        "memory_psi_full_elapsed_percent": 0.614,
+        "io_psi_full_elapsed_percent": 46.015,
+        "average_cpu_cores": 2.329,
+        "cgroup_fault_deltas": {
+          "pgmajfault": 21758400,
+          "workingset_refault_file": 7327228,
+          "workingset_activate_file": 7326582
+        },
+        "archive_nvme_read_gib": 518.538,
+        "archive_nvme_written_gib": 56.874,
+        "process_sample_peaks": {
+          "all_open_fds": 434159,
+          "row_inodes": 8192,
+          "row_vmas": 8192,
+          "mapped_row_virtual_capacity_gib": 64.0,
+          "page_tables_gib": 0.159,
+          "rss_file_gib": 39.699,
+          "rss_anon_gib": 12.308,
+          "rss_high_water_gib": 51.324
+        }
+      },
+      "first_new_root_sample_through_end": {
+        "first_sample_utc": "2026-11-29T01:17:47.879316+00:00",
+        "last_sample_utc": "2026-11-29T01:23:11.966260+00:00",
+        "sample_count": 160,
+        "sample_span_s": 324.09,
+        "peak_charge_sample": {
+          "utc": "2026-11-29T01:21:46.017474+00:00",
+          "current_gib": 56.0,
+          "anon": 20.776,
+          "file": 33.981,
+          "kernel": 1.243,
+          "slab": 1.058,
+          "pagetables": 0.184,
+          "shmem": 1.668,
+          "file_dirty": 0.132,
+          "file_writeback": 0.006
+        },
+        "independent_component_peaks_gib": {
+          "anon": 21.68,
+          "file": 38.369,
+          "kernel": 1.26,
+          "slab": 1.074,
+          "pagetables": 0.184,
+          "file_dirty": 1.27,
+          "file_writeback": 0.045
+        },
+        "memory_events_delta": {
+          "high": 3609,
+          "max": 0,
+          "oom": 0,
+          "oom_kill": 0
+        },
+        "memory_psi_full_elapsed_percent": 1.011,
+        "io_psi_full_elapsed_percent": 5.509,
+        "average_cpu_cores": 1.47,
+        "cgroup_fault_deltas": {
+          "pgmajfault": 798206,
+          "workingset_refault_file": 945510,
+          "workingset_activate_file": 945446
+        },
+        "archive_nvme_read_gib": 6.82,
+        "archive_nvme_written_gib": 15.544,
+        "process_sample_peaks": {
+          "all_open_fds": 436549,
+          "row_inodes": 8192,
+          "row_vmas": 8192,
+          "mapped_row_virtual_capacity_gib": 64.0,
+          "page_tables_gib": 0.184,
+          "rss_file_gib": 30.207,
+          "rss_anon_gib": 21.247,
+          "rss_high_water_gib": 51.324
+        }
+      },
+      "whole_native": {
+        "first_sample_utc": "2026-11-29T01:08:09.142443+00:00",
+        "last_sample_utc": "2026-11-29T01:23:11.966260+00:00",
+        "sample_count": 446,
+        "sample_span_s": 902.82,
+        "peak_charge_sample": {
+          "utc": "2026-11-29T01:13:18.043485+00:00",
+          "current_gib": 56.0,
+          "anon": 12.647,
+          "file": 42.464,
+          "kernel": 0.887,
+          "slab": 0.759,
+          "pagetables": 0.127,
+          "shmem": 0.0,
+          "file_dirty": 0.98,
+          "file_writeback": 0.0
+        },
+        "independent_component_peaks_gib": {
+          "anon": 21.68,
+          "file": 48.61,
+          "kernel": 1.26,
+          "slab": 1.074,
+          "pagetables": 0.184,
+          "file_dirty": 1.985,
+          "file_writeback": 0.045
+        },
+        "memory_events_delta": {
+          "high": 9126,
+          "max": 0,
+          "oom": 0,
+          "oom_kill": 0
+        },
+        "memory_psi_full_elapsed_percent": 0.762,
+        "io_psi_full_elapsed_percent": 31.385,
+        "average_cpu_cores": 2.019,
+        "cgroup_fault_deltas": {
+          "pgmajfault": 22558892,
+          "workingset_refault_file": 8285865,
+          "workingset_activate_file": 8285154
+        },
+        "archive_nvme_read_gib": 525.692,
+        "archive_nvme_written_gib": 72.445,
+        "process_sample_peaks": {
+          "all_open_fds": 436549,
+          "row_inodes": 8192,
+          "row_vmas": 8192,
+          "mapped_row_virtual_capacity_gib": 64.0,
+          "page_tables_gib": 0.184,
+          "rss_file_gib": 39.699,
+          "rss_anon_gib": 21.247,
+          "rss_high_water_gib": 51.324
+        }
+      }
+    },
+    "resident96": {
+      "through_last_sample_before_first_new_root": {
+        "first_sample_utc": "2026-11-29T00:48:32.652450+00:00",
+        "last_sample_utc": "2026-11-29T00:56:47.119785+00:00",
+        "sample_count": 242,
+        "sample_span_s": 494.47,
+        "peak_charge_sample": {
+          "utc": "2026-11-29T00:56:40.907281+00:00",
+          "current_gib": 88.0,
+          "anon": 76.767,
+          "file": 10.345,
+          "kernel": 0.886,
+          "slab": 0.73,
+          "pagetables": 0.155,
+          "shmem": 0.0,
+          "file_dirty": 0.0,
+          "file_writeback": 0.0
+        },
+        "independent_component_peaks_gib": {
+          "anon": 80.266,
+          "file": 11.061,
+          "kernel": 0.986,
+          "slab": 0.823,
+          "pagetables": 0.162,
+          "file_dirty": 0.0,
+          "file_writeback": 0.0
+        },
+        "memory_events_delta": {
+          "high": 2780,
+          "max": 0,
+          "oom": 0,
+          "oom_kill": 0
+        },
+        "memory_psi_full_elapsed_percent": 0.062,
+        "io_psi_full_elapsed_percent": 53.552,
+        "average_cpu_cores": 2.115,
+        "cgroup_fault_deltas": {
+          "pgmajfault": 1,
+          "workingset_refault_file": 38315,
+          "workingset_activate_file": 38315
+        },
+        "archive_nvme_read_gib": 490.787,
+        "archive_nvme_written_gib": 0.305
+      },
+      "first_new_root_sample_through_end": {
+        "first_sample_utc": "2026-11-29T00:56:49.120999+00:00",
+        "last_sample_utc": "2026-11-29T01:02:34.310461+00:00",
+        "sample_count": 168,
+        "sample_span_s": 345.19,
+        "peak_charge_sample": {
+          "utc": "2026-11-29T01:02:12.291183+00:00",
+          "current_gib": 88.379,
+          "anon": 85.754,
+          "file": 1.72,
+          "kernel": 0.905,
+          "slab": 0.724,
+          "pagetables": 0.18,
+          "shmem": 1.718,
+          "file_dirty": 0.0,
+          "file_writeback": 0.0
+        },
+        "independent_component_peaks_gib": {
+          "anon": 85.754,
+          "file": 6.262,
+          "kernel": 1.056,
+          "slab": 0.877,
+          "pagetables": 0.18,
+          "file_dirty": 0.069,
+          "file_writeback": 0.001
+        },
+        "memory_events_delta": {
+          "high": 187885,
+          "max": 0,
+          "oom": 0,
+          "oom_kill": 0
+        },
+        "memory_psi_full_elapsed_percent": 2.936,
+        "io_psi_full_elapsed_percent": 8.852,
+        "average_cpu_cores": 1.395,
+        "cgroup_fault_deltas": {
+          "pgmajfault": 0,
+          "workingset_refault_file": 8176256,
+          "workingset_activate_file": 1969159
+        },
+        "archive_nvme_read_gib": 23.775,
+        "archive_nvme_written_gib": 9.4
+      },
+      "whole_native": {
+        "first_sample_utc": "2026-11-29T00:48:32.652450+00:00",
+        "last_sample_utc": "2026-11-29T01:02:34.310461+00:00",
+        "sample_count": 410,
+        "sample_span_s": 841.66,
+        "peak_charge_sample": {
+          "utc": "2026-11-29T01:02:12.291183+00:00",
+          "current_gib": 88.379,
+          "anon": 85.754,
+          "file": 1.72,
+          "kernel": 0.905,
+          "slab": 0.724,
+          "pagetables": 0.18,
+          "shmem": 1.718,
+          "file_dirty": 0.0,
+          "file_writeback": 0.0
+        },
+        "independent_component_peaks_gib": {
+          "anon": 85.754,
+          "file": 11.061,
+          "kernel": 1.056,
+          "slab": 0.877,
+          "pagetables": 0.18,
+          "file_dirty": 0.069,
+          "file_writeback": 0.001
+        },
+        "memory_events_delta": {
+          "high": 191407,
+          "max": 0,
+          "oom": 0,
+          "oom_kill": 0
+        },
+        "memory_psi_full_elapsed_percent": 1.246,
+        "io_psi_full_elapsed_percent": 35.111,
+        "average_cpu_cores": 1.818,
+        "cgroup_fault_deltas": {
+          "pgmajfault": 1,
+          "workingset_refault_file": 8224748,
+          "workingset_activate_file": 2017651
+        },
+        "archive_nvme_read_gib": 514.899,
+        "archive_nvme_written_gib": 9.729
+      }
+    }
+  },
+  "file64_index": {
+    "storage_slots": 419522,
+    "input_accounts_including_duplicates": 1238578391,
+    "compact_entries_at_end": 1238577842,
+    "table_and_file_row_struct_heap_bytes": 10738073600,
+    "index_generation_s": 550.529753,
+    "row_files_strict_physical_check": {
+      "distinct_unlinked": 8192,
+      "raced": 0,
+      "apparent_bytes": 68719476736,
+      "allocated_bytes_st_blocks": 68719476736
+    }
+  },
+  "receipt_sha256": {
+    "file64-verified.json": "6e327705b9a59c27a2e4b7bcaffd859353cab47b399dd98eb7ab1568369fbccf",
+    "resident96-verified.json": "7cd35ad051a073598a0f04e26f2d75f127af7a188c76f4a520ea1664bd451b8c",
+    "file64-cgroups.jsonl": "5464dbb0f355b2b5aa1b7b1f5b99ec107d6e87d00663429422e1273d27310aa7",
+    "startup-index-measurements.txt": "4fdb67992b6fe5d4ac4188cd19154b82d05e918d3b0d76eceed0a27889658a94",
+    "physical-row-check.json": "360913ed2d93e8275efa0c77cf73238ef06a7220909161869aaa4195519dbe80"
+  },
+  "measurement_notes": [
+    "Kernel peak and swap bytes come directly from cgroup v2. The phase component and descriptor peaks are observations at different sample times. Component peaks cannot be added.",
+    "Routine process RSS, row-mapping count and file descriptor series came from proc metadata roughly every 20 seconds; cgroup counters were observed every two seconds. Native and observer clock boundaries differ slightly.",
+    "File, dirty and writeback include all cgroup files. RssFile includes every mapping in the native process. Per-row page cleanliness was not measured.",
+    "The archive NVMe cgroup includes checkpoint reads, row faults/writeback and archive output. Allocated unlinked row bytes are a separate inode observation.",
+    "This fastboot case emitted the genuine descendant transaction and account archive. It reused its authenticated checkpoint; capture_snapshot_accounts was false. It did not run peer networking, votes or a full initial account archive."
+  ]
+}
