@@ -1,0 +1,29 @@
+{
+  "reader_sha256": "07a6fe05f59b9afcaeab72aed506d61726ebbf02525698c96f5e2372699d4f12",
+  "raw_uncompressed_sha256": "a297398302e3f660159c6e8de04c3c1d9cb9add29c3639802ad73d2a20ce55fe",
+  "warm_result_sha256": "079728cf2ebfb60166f63ca8cad71cdf7f5f13b87218454ceb163ad4d820f4b6",
+  "warm_calls_gzip_sha256": "81a0a364c997b298e2225b96f9e1c91ec3d53c1b6ac52c6f718f2b4a893675ea",
+  "linux_cpu_affinity": [
+    20
+  ],
+  "cpu_quota_percent": 100,
+  "memory_max_bytes": 67108864,
+  "memory_swap_max_bytes": 0,
+  "timing_cgroup_peak_bytes": 27258880,
+  "timing_cgroup_memory_events": {
+    "low": 0,
+    "high": 0,
+    "max": 0,
+    "oom": 0,
+    "oom_kill": 0,
+    "oom_group_kill": 0
+  },
+  "timing_cgroup_io_stats": [
+    "259:1 rbytes=98304 wbytes=0 rios=1 wios=0 dbytes=0 dios=0",
+    "259:2 rbytes=131072 wbytes=0 rios=1 wios=0 dbytes=0 dios=0",
+    "9:0 rbytes=229376 wbytes=0 rios=2 wios=0 dbytes=0 dios=0"
+  ],
+  "child_total_data_block_inputs": 0,
+  "child_total_major_faults": 0,
+  "copy_bytes": 121773528
+}

@@ -1,0 +1,285 @@
+{
+  "start_utc": "2026-11-29T03:40:52.053975853Z",
+  "through": 475078475,
+  "native_witness": {
+    "base": 475074379,
+    "base_bank_hash": "6ezjdoX5KunfBVYstbqaUPmjkqMjGhyfBqxL29udFHMa",
+    "halt": 475078475,
+    "verified_successors": 4096,
+    "original_replay_fields_sha256": "3a6d1cc81906db08e65458f94ad5e0b21b0ab52ca39baeb2bfc7d75db52a026e"
+  },
+  "manifest_verification": {
+    "native_return_code": 0,
+    "native_exit_unix": 1795924747.6232548,
+    "original_manifest_sha256_matches": 4096,
+    "first_successor": 475074380,
+    "last_successor": 475078475,
+    "final_manifest_mtime": 1795924623.4578555,
+    "middle_manifest_mtime": 1795924278.8413217,
+    "first_half_bank_to_bank_seconds": 626.8032729625702,
+    "second_half_bank_to_bank_seconds": 344.6113991737366,
+    "complete_base_freeze_to_process_exit_seconds": 1095.6102788448334,
+    "process_exit_delay_from_terminal_bank_s": 124.19560670852661
+  },
+  "native_replay_to_mid_bank_seconds": 626.7622737884521,
+  "mid_bank_to_native_exit_seconds": 468.8070058822632,
+  "complete_native_replay_through_exit_seconds": 1095.5692796707153,
+  "mainnet_secs_by_half": [
+    439,
+    441
+  ],
+  "transactions_by_half": [
+    845229,
+    959969
+  ],
+  "native_timing_csv": "mainnet-cold64-frozen-banks.csv.gz",
+  "native_timing_csv_sha256": "2a3f66c37670f131fd200a3222dc78e519d89b329bad7b0b44fa26bf58d9c137",
+  "mainnet_comparison_points": [
+    {
+      "bank": 475074379,
+      "mainnet_block_time": 1795894783,
+      "rpc": "https://api.mainnet-beta.solana.com",
+      "checked_utc": "2026-11-29T03:52:37.575953+00:00"
+    },
+    {
+      "bank": 475074507,
+      "mainnet_block_time": 1795894811,
+      "rpc": "https://api.mainnet-beta.solana.com",
+      "checked_utc": "2026-11-29T03:52:38.324020+00:00"
+    },
+    {
+      "bank": 475074635,
+      "mainnet_block_time": 1795894839,
+      "rpc": "https://api.mainnet-beta.solana.com",
+      "checked_utc": "2026-11-29T03:52:39.160966+00:00"
+    },
+    {
+      "bank": 475074763,
+      "mainnet_block_time": 1795894867,
+      "rpc": "https://api.mainnet-beta.solana.com",
+      "checked_utc": "2026-11-29T03:52:39.896599+00:00"
+    },
+    {
+      "bank": 475074891,
+      "mainnet_block_time": 1795894894,
+      "rpc": "https://api.mainnet-beta.solana.com",
+      "checked_utc": "2026-11-29T03:52:40.715175+00:00"
+    },
+    {
+      "bank": 475075019,
+      "mainnet_block_time": 1795894922,
+      "rpc": "https://api.mainnet-beta.solana.com",
+      "checked_utc": "2026-11-29T03:52:41.470181+00:00"
+    },
+    {
+      "bank": 475075147,
+      "mainnet_block_time": 1795894949,
+      "rpc": "https://api.mainnet-beta.solana.com",
+      "checked_utc": "2026-11-29T03:52:42.517050+00:00"
+    },
+    {
+      "bank": 475075275,
+      "mainnet_block_time": 1795894976,
+      "rpc": "https://api.mainnet-beta.solana.com",
+      "checked_utc": "2026-11-29T03:52:43.273831+00:00"
+    },
+    {
+      "bank": 475075403,
+      "mainnet_block_time": 1795895004,
+      "rpc": "https://api.mainnet-beta.solana.com",
+      "checked_utc": "2026-11-29T03:52:43.830882+00:00"
+    },
+    {
+      "bank": 475075531,
+      "mainnet_block_time": 1795895031,
+      "rpc": "https://api.mainnet-beta.solana.com",
+      "checked_utc": "2026-11-29T03:52:44.614471+00:00"
+    },
+    {
+      "bank": 475075659,
+      "mainnet_block_time": 1795895058,
+      "rpc": "https://solana-rpc.publicnode.com",
+      "checked_utc": "2026-11-29T03:52:45.935941+00:00"
+    },
+    {
+      "bank": 475075787,
+      "mainnet_block_time": 1795895085,
+      "rpc": "https://solana-rpc.publicnode.com",
+      "checked_utc": "2026-11-29T03:52:47.071333+00:00"
+    },
+    {
+      "bank": 475075915,
+      "mainnet_block_time": 1795895113,
+      "rpc": "https://solana-rpc.publicnode.com",
+      "checked_utc": "2026-11-29T03:52:48.460832+00:00"
+    },
+    {
+      "bank": 475076043,
+      "mainnet_block_time": 1795895140,
+      "rpc": "https://solana-rpc.publicnode.com",
+      "checked_utc": "2026-11-29T03:52:49.624149+00:00"
+    },
+    {
+      "bank": 475076171,
+      "mainnet_block_time": 1795895167,
+      "rpc": "https://solana-rpc.publicnode.com",
+      "checked_utc": "2026-11-29T03:52:50.991102+00:00"
+    },
+    {
+      "bank": 475076299,
+      "mainnet_block_time": 1795895195,
+      "rpc": "https://api.mainnet-beta.solana.com",
+      "checked_utc": "2026-11-29T03:52:51.954685+00:00"
+    },
+    {
+      "bank": 475076427,
+      "mainnet_block_time": 1795895222,
+      "rpc": "https://api.mainnet-beta.solana.com",
+      "checked_utc": "2026-11-29T03:52:52.716797+00:00"
+    },
+    {
+      "bank": 475076555,
+      "mainnet_block_time": 1795895249,
+      "rpc": "https://solana-rpc.publicnode.com",
+      "checked_utc": "2026-11-29T03:52:54.063159+00:00"
+    },
+    {
+      "bank": 475076683,
+      "mainnet_block_time": 1795895276,
+      "rpc": "https://api.mainnet-beta.solana.com",
+      "checked_utc": "2026-11-29T03:52:54.934317+00:00"
+    },
+    {
+      "bank": 475076811,
+      "mainnet_block_time": 1795895304,
+      "rpc": "https://api.mainnet-beta.solana.com",
+      "checked_utc": "2026-11-29T03:52:55.686714+00:00"
+    },
+    {
+      "bank": 475076939,
+      "mainnet_block_time": 1795895332,
+      "rpc": "https://api.mainnet-beta.solana.com",
+      "checked_utc": "2026-11-29T03:52:56.425178+00:00"
+    },
+    {
+      "bank": 475077067,
+      "mainnet_block_time": 1795895360,
+      "rpc": "https://api.mainnet-beta.solana.com",
+      "checked_utc": "2026-11-29T03:52:57.017611+00:00"
+    },
+    {
+      "bank": 475077195,
+      "mainnet_block_time": 1795895387,
+      "rpc": "https://api.mainnet-beta.solana.com",
+      "checked_utc": "2026-11-29T03:52:57.721970+00:00"
+    },
+    {
+      "bank": 475077323,
+      "mainnet_block_time": 1795895415,
+      "rpc": "https://solana-rpc.publicnode.com",
+      "checked_utc": "2026-11-29T03:52:59.032175+00:00"
+    },
+    {
+      "bank": 475077451,
+      "mainnet_block_time": 1795895442,
+      "rpc": "https://api.mainnet-beta.solana.com",
+      "checked_utc": "2026-11-29T03:52:59.652744+00:00"
+    },
+    {
+      "bank": 475077579,
+      "mainnet_block_time": 1795895470,
+      "rpc": "https://solana-rpc.publicnode.com",
+      "checked_utc": "2026-11-29T03:53:00.927046+00:00"
+    },
+    {
+      "bank": 475077707,
+      "mainnet_block_time": 1795895498,
+      "rpc": "https://api.mainnet-beta.solana.com",
+      "checked_utc": "2026-11-29T03:53:01.627030+00:00"
+    },
+    {
+      "bank": 475077835,
+      "mainnet_block_time": 1795895525,
+      "rpc": "https://solana-rpc.publicnode.com",
+      "checked_utc": "2026-11-29T03:53:02.963569+00:00"
+    },
+    {
+      "bank": 475077963,
+      "mainnet_block_time": 1795895552,
+      "rpc": "https://api.mainnet-beta.solana.com",
+      "checked_utc": "2026-11-29T03:53:03.686877+00:00"
+    },
+    {
+      "bank": 475078091,
+      "mainnet_block_time": 1795895580,
+      "rpc": "https://solana-rpc.publicnode.com",
+      "checked_utc": "2026-11-29T03:53:04.901129+00:00"
+    },
+    {
+      "bank": 475078219,
+      "mainnet_block_time": 1795895607,
+      "rpc": "https://solana-rpc.publicnode.com",
+      "checked_utc": "2026-11-29T03:53:06.168098+00:00"
+    },
+    {
+      "bank": 475078347,
+      "mainnet_block_time": 1795895635,
+      "rpc": "https://api.mainnet-beta.solana.com",
+      "checked_utc": "2026-11-29T03:53:06.851588+00:00"
+    },
+    {
+      "bank": 475078475,
+      "mainnet_block_time": 1795895663,
+      "rpc": "https://solana-rpc.publicnode.com",
+      "checked_utc": "2026-11-29T03:53:08.003014+00:00"
+    }
+  ],
+  "comparison_resolution": "Finalized getBlockTime one-second resolution at the base and every 128 Banks. The native timestamps refer to freeze of each Bank; complete-phase speed includes process shutdown.",
+  "speed_ratio_to_bank_freeze_by_half": [
+    0.7004250548560832,
+    1.279702299626104
+  ],
+  "overall_historical_speed_ratio_including_shutdown": 0.8032353739094373,
+  "replay_start_to_last_durable_manifest_seconds": 971.4038803577423,
+  "complete_ledger_processing_seconds": 971.42381203,
+  "overall_historical_speed_ratio_to_ledger_completion": 0.905886791225603,
+  "native_ledger_processed_log": "[2026-11-29T03:57:03.477843298Z INFO  solana_ledger::blockstore_processor] ledger processed in 16 minutes, 11 seconds, 423 ms, 812 µs and 30 ns. root slot is 475078475, 1 bank: 475078475",
+  "job_resources": {
+    "first_sample": "2026-11-29T01:37:47.893693+00:00",
+    "last_sample": "2026-11-29T03:59:07.643284+00:00",
+    "sample_count": 4165,
+    "cgroup_lifetime_peak_bytes": 60130930688,
+    "max_native_process_VmHWM_bytes": 46269861888,
+    "max_native_open_fds_sampled": 514918,
+    "max_file_row_mapped_capacity_bytes": 68719476736,
+    "max_native_row_file_count": 8192,
+    "max_cgroup_anon_file_kernel_sampled_separately": {
+      "anon": 22855147520,
+      "file": 57517658112,
+      "kernel": 2856169472
+    },
+    "final_cgroup_events": {
+      "low": 0,
+      "high": 94068,
+      "max": 0,
+      "oom": 0,
+      "oom_kill": 0,
+      "oom_group_kill": 0
+    },
+    "max_swap_bytes": 0,
+    "limits": {
+      "memory_max": 68719476736,
+      "memory_high": 60129542144,
+      "cpu_max": "800000 100000",
+      "allowed_cpus": "0-7",
+      "swap_max": 0
+    },
+    "native_start_unix": 1795916276.6998653
+  },
+  "successor_counts": {
+    "signed_transactions": 1805198,
+    "failed_transactions": 808505,
+    "changed_account_values": 6027568,
+    "canonical_bytes": 30839202473
+  }
+}

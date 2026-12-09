@@ -390,7 +390,11 @@ impl TransactionStatusService {
                 if !bank.is_frozen() {
                     return Err(Error::NonFrozenBank(bank.slot()));
                 }
-                Self::write_block_meta(&bank, blockstore)?;
+                // Geyser-only ledger replay can notify transactions against a
+                // read-only blockstore without writing RPC block metadata.
+                if config.enable_rpc_transaction_history || blockstore.is_primary_access() {
+                    Self::write_block_meta(&bank, blockstore)?;
+                }
                 max_complete_transaction_status_slot.fetch_max(bank.slot(), Ordering::SeqCst);
 
                 Ok(true)

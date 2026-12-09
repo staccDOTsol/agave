@@ -1,0 +1,139 @@
+{
+  "observed_on_utc": "2026-12-03",
+  "vote_account": "MJnfCZPZFDjKVMDSiNAug4gdeURDM1CpJQtFyL23NL9",
+  "getVoteAccounts_config": {
+    "commitment": "finalized",
+    "votePubkey": "MJnfCZPZFDjKVMDSiNAug4gdeURDM1CpJQtFyL23NL9",
+    "keepUnstakedDelinquents": true
+  },
+  "getVoteAccounts_responses": {
+    "https://api.mainnet-beta.solana.com": {
+      "jsonrpc": "2.0",
+      "result": {
+        "current": [],
+        "delinquent": [
+          {
+            "activatedStake": 305374085260,
+            "commission": 0,
+            "epochCredits": [
+              [
+                1101,
+                8246751,
+                0
+              ]
+            ],
+            "epochVoteAccount": false,
+            "inflationRewardsCommissionBps": 0,
+            "lastVote": 475793801,
+            "nodePubkey": "EimgziyPcdpPeQArPdAf1FBLh8G4Mtw8payWdEaXn7cv",
+            "rootSlot": 475793801,
+            "votePubkey": "MJnfCZPZFDjKVMDSiNAug4gdeURDM1CpJQtFyL23NL9"
+          }
+        ]
+      },
+      "id": 1
+    },
+    "https://solana-rpc.publicnode.com": {
+      "jsonrpc": "2.0",
+      "result": {
+        "current": [],
+        "delinquent": [
+          {
+            "activatedStake": 305374085260,
+            "commission": 0,
+            "epochCredits": [
+              [
+                1101,
+                8246751,
+                0
+              ]
+            ],
+            "epochVoteAccount": false,
+            "inflationRewardsCommissionBps": 0,
+            "lastVote": 475793801,
+            "nodePubkey": "EimgziyPcdpPeQArPdAf1FBLh8G4Mtw8payWdEaXn7cv",
+            "rootSlot": 475793801,
+            "votePubkey": "MJnfCZPZFDjKVMDSiNAug4gdeURDM1CpJQtFyL23NL9"
+          }
+        ]
+      },
+      "id": 1
+    }
+  },
+  "official_rpc_additional_requests": {
+    "epoch": [
+      "getEpochInfo",
+      [
+        {
+          "commitment": "finalized"
+        }
+      ]
+    ],
+    "start": [
+      "getBlockTime",
+      [
+        475632000
+      ]
+    ],
+    "last": [
+      "getBlockTime",
+      [
+        475793801
+      ]
+    ],
+    "balance": [
+      "getBalance",
+      [
+        "MJnfCZPZFDjKVMDSiNAug4gdeURDM1CpJQtFyL23NL9",
+        {
+          "commitment": "finalized"
+        }
+      ]
+    ]
+  },
+  "official_rpc_additional_responses": {
+    "epoch": {
+      "jsonrpc": "2.0",
+      "result": {
+        "absoluteSlot": 477131987,
+        "blockHeight": 455142801,
+        "epoch": 1104,
+        "slotIndex": 203987,
+        "slotsInEpoch": 432000,
+        "transactionCount": 569562547253
+      },
+      "id": "epoch"
+    },
+    "start": {
+      "jsonrpc": "2.0",
+      "result": 1796013874,
+      "id": "start"
+    },
+    "last": {
+      "jsonrpc": "2.0",
+      "result": 1796048509,
+      "id": "last"
+    },
+    "balance": {
+      "jsonrpc": "2.0",
+      "result": {
+        "context": {
+          "apiVersion": "4.4.2",
+          "slot": 477131987
+        },
+        "value": 19761200
+      },
+      "id": "balance"
+    }
+  },
+  "derived": {
+    "epoch": 1101,
+    "start_slot": 475632000,
+    "start_utc": "2026-11-30T04:44:34Z",
+    "credits_earned": 8246751,
+    "last_vote_and_root_slot": 475793801,
+    "last_vote_and_root_block_utc": "2026-11-30T14:21:49Z",
+    "seconds_from_epoch_start_to_last_root": 34635
+  },
+  "limits": "Vote credits are not a count of individual messages. Start-to-last-root is elapsed time from the epoch boundary, not measured uptime. These public RPC reads do not identify the voting host, network link or concurrent workload."
+}
