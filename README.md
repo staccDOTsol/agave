@@ -1,3 +1,9 @@
+<a href="https://fullstacc.fun"><img src="https://fullstacc.fun/hero.svg" alt="FullStacc Radio — Night Shift 24/7. Listen live." width="100%"></a>
+
+▶ **[Listen live — FullStacc Radio 24/7](https://fullstacc.fun)** · [Embed the player](https://fullstacc.fun/embed) · [Stream URL](https://fullstacc.fun/stream)
+
+---
+
 # Holosol
 
 This fork builds a Solana validator with a relational E8 archive and cumulative reference fees on outer program calls. The Holosol guide describes how client adoption can carry a consensus change, reproduces a fee calculation and explains what is live on mainnet. [Current mainnet status](STATUS.md) · [Read the Holosol guide](holosol/README.md)
